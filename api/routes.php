@@ -5,9 +5,12 @@ declare(strict_types=1);
 use CoachAtleet\Controllers\AthleteInviteController;
 use CoachAtleet\Controllers\AuthController;
 use CoachAtleet\Controllers\CoachController;
+use CoachAtleet\Controllers\CoachOverviewController;
+use CoachAtleet\Controllers\GroupController;
 use CoachAtleet\Controllers\LinksController;
 use CoachAtleet\Controllers\OnboardingController;
 use CoachAtleet\Controllers\PushController;
+use CoachAtleet\Controllers\TrainingController;
 use CoachAtleet\Database;
 use CoachAtleet\Response;
 use CoachAtleet\Router;
@@ -45,5 +48,30 @@ $router->post('/api/links/request', [LinksController::class, 'request']);
 $router->delete('/api/links/:id', [LinksController::class, 'cancel']);
 
 $router->get('/api/athlete-invites/me', [AthleteInviteController::class, 'getOrCreate']);
+
+// Sectie 2 — coach: plannen & uploaden (zie docs/screens.md).
+$router->get('/api/coach/overview', [CoachOverviewController::class, 'show']);
+
+$router->get('/api/groups', [GroupController::class, 'index']);
+$router->post('/api/groups', [GroupController::class, 'create']);
+$router->get('/api/groups/:id', [GroupController::class, 'show']);
+$router->put('/api/groups/:id', [GroupController::class, 'update']);
+$router->delete('/api/groups/:id/members/:athleteId', [GroupController::class, 'removeMember']);
+$router->get('/api/groups/:id/join-link', [GroupController::class, 'joinLink']);
+$router->post('/api/groups/join', [GroupController::class, 'joinByCode']);
+
+$router->get('/api/trainings', [TrainingController::class, 'index']);
+$router->get('/api/templates', [TrainingController::class, 'templates']);
+$router->post('/api/trainings', [TrainingController::class, 'create']);
+$router->get('/api/trainings/:id', [TrainingController::class, 'show']);
+$router->put('/api/trainings/:id', [TrainingController::class, 'update']);
+$router->post('/api/trainings/:id/publish', [TrainingController::class, 'publish']);
+$router->post('/api/trainings/:id/cancel', [TrainingController::class, 'cancel']);
+$router->post('/api/trainings/:id/move', [TrainingController::class, 'move']);
+$router->post('/api/trainings/:id/blocks', [TrainingController::class, 'createBlock']);
+$router->delete('/api/blocks/:id', [TrainingController::class, 'deleteBlock']);
+$router->post('/api/blocks/:id/exercises', [TrainingController::class, 'createExercise']);
+$router->delete('/api/exercises/:id', [TrainingController::class, 'deleteExercise']);
+$router->post('/api/exercises/:id/series', [TrainingController::class, 'setSeries']);
 
 return $router;
