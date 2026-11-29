@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './lib/AuthContext'
 import { ComponentsPage } from './dev/ComponentsPage'
@@ -15,6 +16,24 @@ import { Placeholder } from './routes/Placeholder'
 import { RequireCoach } from './lib/RequireAuth'
 import { Overview } from './routes/coach/Overview'
 import { WeekPlanning } from './routes/coach/WeekPlanning'
+import { Athletes } from './routes/coach/Athletes'
+import { AthleteProfile } from './routes/coach/AthleteProfile'
+import { Completions } from './routes/coach/Completions'
+import { CompletionDetail } from './routes/coach/CompletionDetail'
+import { ComplaintDetail } from './routes/coach/ComplaintDetail'
+import { Presence } from './routes/coach/Presence'
+import { Chats } from './routes/coach/Chats'
+import { ChatThread } from './routes/coach/ChatThread'
+import { LinkRequests } from './routes/coach/LinkRequests'
+import { GroupManage } from './routes/coach/GroupManage'
+import { InviteAthletes } from './routes/coach/InviteAthletes'
+import { CoachProfile } from './routes/coach/CoachProfile'
+import { GroupMessage } from './routes/coach/GroupMessage'
+import { Privacy } from './routes/coach/Privacy'
+
+function Coach({ children }: { children: ReactNode }) {
+  return <RequireCoach>{children}</RequireCoach>
+}
 
 export default function App() {
   return (
@@ -35,22 +54,24 @@ export default function App() {
         <Route path="/coach-zoeken" element={<FindCoach />} />
 
         {/* Sectie 2 — coach: plannen & uploaden (zie docs/screens.md) */}
-        <Route
-          path="/overzicht"
-          element={
-            <RequireCoach>
-              <Overview />
-            </RequireCoach>
-          }
-        />
-        <Route
-          path="/planning"
-          element={
-            <RequireCoach>
-              <WeekPlanning />
-            </RequireCoach>
-          }
-        />
+        <Route path="/overzicht" element={<Coach><Overview /></Coach>} />
+        <Route path="/planning" element={<Coach><WeekPlanning /></Coach>} />
+
+        {/* Sectie 3 — coach: opvolgen & atleten (zie docs/screens.md) */}
+        <Route path="/atleten" element={<Coach><Athletes /></Coach>} />
+        <Route path="/atleet/:id" element={<Coach><AthleteProfile /></Coach>} />
+        <Route path="/afrondingen" element={<Coach><Completions /></Coach>} />
+        <Route path="/afronding/:id" element={<Coach><CompletionDetail /></Coach>} />
+        <Route path="/klacht/:id" element={<Coach><ComplaintDetail /></Coach>} />
+        <Route path="/presentie" element={<Coach><Presence /></Coach>} />
+        <Route path="/chats" element={<Coach><Chats /></Coach>} />
+        <Route path="/chat/:id" element={<Coach><ChatThread /></Coach>} />
+        <Route path="/koppelverzoeken" element={<Coach><LinkRequests /></Coach>} />
+        <Route path="/groep/:id/beheren" element={<Coach><GroupManage /></Coach>} />
+        <Route path="/groep/:id/uitnodigen" element={<Coach><InviteAthletes /></Coach>} />
+        <Route path="/bericht-aan-groep" element={<Coach><GroupMessage /></Coach>} />
+        <Route path="/profiel" element={<Coach><CoachProfile /></Coach>} />
+        <Route path="/privacy" element={<Coach><Privacy /></Coach>} />
 
         {/* Nog niet gebouwd — volgt in latere secties van fase 1 */}
         <Route path="/vandaag" element={<Placeholder title="Vandaag" section="sectie 4 (atleet)" />} />
@@ -59,9 +80,10 @@ export default function App() {
         <Route path="/planning/week-kopieren" element={<Placeholder title="Week kopiëren" section="sectie 2 (coach)" />} />
         <Route path="/upload" element={<Placeholder title="Schema uploaden" section="sectie 2 (coach)" />} />
         <Route path="/training/:id/bewerken" element={<Placeholder title="Training bewerken" section="sectie 2 (coach)" />} />
-        <Route path="/afrondingen" element={<Placeholder title="Afrondingen" section="sectie 3 (coach)" />} />
-        <Route path="/koppelverzoeken" element={<Placeholder title="Koppelverzoeken" section="sectie 3 (coach)" />} />
-        <Route path="/klacht/:id" element={<Placeholder title="Klachtmelding" section="sectie 3 (coach)" />} />
+        <Route path="/training/:id/aanpassen/:athleteId" element={<Placeholder title="Aanpassen voor één atleet" section="sectie 2 (coach)" />} />
+        <Route path="/privacy/mijn-gegevens" element={<Placeholder title="Mijn gegevens" section="sectie 3 (coach)" />} />
+        <Route path="/account/verwijderen" element={<Placeholder title="Account verwijderen" section="sectie 5 (atleet)" />} />
+        <Route path="/help" element={<Placeholder title="Help & contact" section="sectie 5 (atleet)" />} />
 
         <Route path="*" element={<Welcome />} />
       </Routes>

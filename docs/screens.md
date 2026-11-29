@@ -58,20 +58,29 @@ wel al af en getest in de API — zie de commit-geschiedenis.
 
 ## 3 · Coach — Opvolgen & atleten
 
-| Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
+| Route | Mobiel scherm(en) | Web scherm(en) | API | Status |
 |---|---|---|---|---|
-| `/afrondingen` | 3.1 Afrondingen (`12:343`) · 3.2 Afgeronde training, detail (`12:441`) | 8.18 (`203:2089`) | `GET /api/completions` | todo |
-| `/klacht/:id` | 3.3 Klachtmelding (`12:570`) | 8.19 (`203:2259`) | `GET /api/complaints/:id` | todo |
-| `/presentie` | 3.4 (`103:950`) | 8.20 (`203:2386`) | `GET /api/attendance` | todo |
-| `/chats` | 3.5 Chats (`147:1284`) | 8.21 Chat, lijst+paneel (`203:2539`) | `GET /api/chats` | todo |
-| `/chat/:id` | 3.6 Chat met atleet (`133:850`) | 8.21 (`203:2539`) | `GET/POST /api/chats/:id/messages` | todo |
-| `/atleten` | 3.7 Atleten (`159:1133`) · 3.9 Koppelverzoeken (`12:727`) | 8.23 Atleten & groepen (`203:2819`) | `GET /api/athletes` · `GET/POST /api/links/requests` | todo |
-| `/atleet/:id` | 3.8 Atleetprofiel (`12:634`) | paneel binnen 8.23 | `GET /api/athletes/:id` | todo |
-| `/groep/:id/beheren` | 3.10 Groep beheren (`159:1253`) · 3.12 Atleten uitnodigen (`185:1424`) | 8.24 Groep beheren & uitnodigen (`203:3015`) | `GET/PUT /api/groups/:id` · `POST /api/groups/:id/invite` | todo |
-| `/groep/:id/bericht` | 3.13 Bericht aan groep (`185:1643`) | 8.22 (`203:2665`) | `POST /api/groups/:id/messages` | todo |
-| `/profiel` (coach) | 3.11 Profiel coach (`159:1324`) | 8.25 Profiel & instellingen (`203:3311`) | `GET/PUT /api/profile` | todo |
-| `/privacy` (coach) | 3.14 Privacy & account (`185:1691`) | onderdeel van 8.25 | `GET/PUT /api/privacy-settings` | todo |
-| `/account/verwijderen` (coach) | — | 8.26 (`203:3445`) | `POST /api/account/delete` | todo |
+| `/afrondingen` | 3.1 Afrondingen (`12:343`) | 8.18 (`203:2089`) | `GET /api/completions` · `POST /api/completions/reminders` | klaar (mobiel) |
+| `/afronding/:id` | 3.2 Afgeronde training, detail (`12:441`) | paneel binnen 8.18 | `GET /api/completions/:id` | klaar (mobiel) |
+| `/klacht/:id` | 3.3 Klachtmelding (`12:570`) | 8.19 (`203:2259`) | `GET /api/complaints/:id` | klaar (mobiel) |
+| `/presentie` | 3.4 (`103:950`) | 8.20 (`203:2386`) | `GET /api/presence` | klaar (mobiel)* |
+| `/chats` | 3.5 Chats (`147:1284`) | 8.21 Chat, lijst+paneel (`203:2539`) | `GET /api/chats` | klaar (mobiel) |
+| `/chat/:id` | 3.6 Chat met atleet (`133:850`) | 8.21 (`203:2539`) | `GET/POST /api/chats/:id/messages` · `GET /api/chats/with/:userId` | klaar (mobiel)** |
+| `/atleten` | 3.7 Atleten (`159:1133`) | 8.23 Atleten & groepen (`203:2819`) | `GET /api/athletes` | klaar (mobiel) |
+| `/atleet/:id` | 3.8 Atleetprofiel (`12:634`) | paneel binnen 8.23 | `GET /api/athletes/:id` | klaar (mobiel)*** |
+| `/koppelverzoeken` | 3.9 Koppelverzoeken (`12:727`) | onderdeel van 8.23 | `GET /api/links/requests` · `POST /api/links/:id/{accept,decline}` | klaar (mobiel) |
+| `/groep/:id/beheren` | 3.10 Groep beheren (`159:1253`) | 8.24 Groep beheren & uitnodigen (`203:3015`) | `GET/PUT /api/groups/:id` · `DELETE /api/groups/:id/members/:athleteId` | klaar (mobiel) |
+| `/profiel` (coach) | 3.11 Profiel coach (`159:1324`) | 8.25 Profiel & instellingen (`203:3311`) | `GET/PUT /api/coach/profile` · `POST /api/profile/switch-role` | klaar (mobiel) |
+| `/groep/:id/uitnodigen` | 3.12 Atleten uitnodigen (`185:1424`) | onderdeel van 8.24 | `GET /api/groups/:id/join-link` · `POST /api/groups/join` | klaar (mobiel) |
+| `/bericht-aan-groep` | 3.13 Bericht aan groep (`185:1643`) | 8.22 (`203:2665`) | `POST /api/groups/:id/messages` | klaar (mobiel) |
+| `/privacy` (coach) | 3.14 Privacy & account (`185:1691`) | onderdeel van 8.25 | `GET /api/privacy/my-data` · `POST /api/privacy/export` | klaar (mobiel)**** |
+| `/account/verwijderen` (coach) | — | 8.26 (`203:3445`) | `POST /api/account/delete` | API klaar, scherm todo |
+
+`*` Presentie: CSV-export-knop is nog niet functioneel (geen endpoint). `**` Chat: alleen tekst; video-bijlagen en
+systeemberichten (audit-regel bij schema-wijziging) zijn in Figma gezien maar bewust niet gebouwd — zie
+`ChatBubble.tsx`. `***` Atleetprofiel: PR-tegels en recente trainingen werken; de voortgangsgrafiek (staafdiagram) uit
+Figma is nog niet gebouwd. `****` Privacy: "Mijn gegevens bekijken" en "Account verwijderen" linken naar schermen die
+nog niet bestaan (ze horen bij sectie 5, zie hieronder) — de API's bestaan al (`PrivacyController`).
 
 ## 4 · Atleet — Vóór de training
 

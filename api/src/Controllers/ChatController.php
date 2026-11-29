@@ -111,15 +111,24 @@ final class ChatController
             }
         }
 
-        Response::json(['messages' => array_map(static fn (array $m) => [
-            'id' => (int) $m['id'],
-            'senderId' => (int) $m['sender_id'],
-            'mine' => (int) $m['sender_id'] === $userId,
-            'body' => $m['body'],
-            'trainingId' => $m['training_id'] !== null ? (int) $m['training_id'] : null,
-            'trainingTitle' => $m['training_title'],
-            'createdAt' => $m['created_at'],
-        ], $messages)]);
+        $other = $pdo->prepare(
+            'SELECT u.name FROM chat_participants cp JOIN users u ON u.id = cp.user_id
+             WHERE cp.chat_id = ? AND cp.user_id != ?'
+        );
+        $other->execute([$chatId, $userId]);
+
+        Response::json([
+            'otherUserName' => $other->fetchColumn() ?: null,
+            'messages' => array_map(static fn (array $m) => [
+                'id' => (int) $m['id'],
+                'senderId' => (int) $m['sender_id'],
+                'mine' => (int) $m['sender_id'] === $userId,
+                'body' => $m['body'],
+                'trainingId' => $m['training_id'] !== null ? (int) $m['training_id'] : null,
+                'trainingTitle' => $m['training_title'],
+                'createdAt' => $m['created_at'],
+            ], $messages),
+        ]);
     }
 
     public static function send(string $chatId): void
