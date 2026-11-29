@@ -1,0 +1,114 @@
+# Schermen — routes, endpoints, status
+
+Bron: Figma fileKey `ufuEqDdbolQruZKhxWAUPf`, root node `7:35`. Volledige node-ID-lijst (machine-leesbaar) staat in
+[`figma-node-map.json`](figma-node-map.json); letterlijke tekst van sectie 0 staat in [`figma-fase0-notes.md`](figma-fase0-notes.md).
+
+**Eén route per functie, responsive.** Mobiel (< 1024px) = tab-balk onderaan. Laptop (≥ 1024px) = donkere zijbalk +
+panelen naast elkaar, kleine stappen als dialog. "Web: n.v.t." betekent dat die stap op laptop niet als los scherm
+bestaat (opgelost via een andere route, of niet nodig op dat formaat).
+
+Status: `todo` (nog niet gebouwd) / `klaar` (gebouwd, tegen `coach-atleet-test` geverifieerd met Playwright-screenshot
+vs. Figma). Sectie 7 ("Fase 2 – later": Ochtendcheck `135:1087`, Koppelingen `135:998`) wordt **niet gebouwd**.
+
+## 1 · Onboarding, inloggen & koppelen
+
+| Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
+|---|---|---|---|---|
+| `/welkom` | 1.1 Welkom – rol kiezen (`9:195`) | n.v.t. (web begint bij `/inloggen`) | — | todo |
+| `/registreren` | 1.2 Account aanmaken (`9:235`) · 1.3 Account aanmaken – coach (`100:797`) | 8.2 Account aanmaken (`201:1746`) | `POST /api/auth/register` | todo |
+| `/inloggen` | 1.4 Inloggen (`9:292`) | 8.1 Inloggen (`201:1695`) | `POST /api/auth/login` | todo |
+| `/ontgrendelen` | 1.5 Snel ontgrendelen (`169:1224`) | n.v.t. | `POST /api/auth/unlock` | todo |
+| `/onboarding/leeftijd` | 1.6 Leeftijd en ouder (`183:1227`) | 9.1 (`206:2622`) | `POST /api/onboarding/age` | todo |
+| `/onboarding/toestemming-klachten` | 1.7 Toestemming klachtgegevens (`183:1255`) | 9.2 (`206:2642`) | `POST /api/onboarding/consent/health` | todo |
+| `/onboarding/meldingen` | 1.8 Meldingen toestaan (`183:1303`) | 9.4 (`206:2674`) | `POST /api/push/subscribe` | todo |
+| `/wachtwoord-vergeten` | 1.9 (`183:1345`) | 8.3 (`203:2025`) | `POST /api/auth/password/forgot` | todo |
+| `/wachtwoord-vergeten/verzonden` | 1.10 Check je mail (`183:1366`) | 8.4 (`206:2389`) | — | todo |
+| `/coach-zoeken` | 4.1 Coach zoeken (`13:498`) | 9.3 (`204:2145`) | `GET /api/coaches/search` · `POST /api/links/request` | todo |
+| `/coach-toevoegen` | 4.15 Coach uitnodigen (`186:1469`) | 9.22 Coach toevoegen (`206:3469`) | `POST /api/links/invite` | todo |
+
+## 2 · Coach — Planning & uploaden
+
+| Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
+|---|---|---|---|---|
+| `/overzicht` | 2.1 Overzicht (coach) (`10:124`) · 2.15 Eerste keer, lege staat (`185:1259`) | 8.6 Overzicht (`201:1883`) · 8.7 meldingen (`206:2453`) · 8.5 Eerste keer (`201:1805`) | `GET /api/coach/overview` | todo |
+| `/planning` | 2.2 Weekplanning (`10:225`) | 8.8 Planning – week (`189:1503`) | `GET /api/trainings?week=` | todo |
+| `/planning/week-kiezen` | 2.3 (`133:907`) | 8.9 (`201:2035`, dialog) | — (client datumlogica) | todo |
+| `/planning/week-kopieren` | 2.4 (`159:1386`) | 8.11 (`202:1879`, dialog) | `POST /api/trainings/weeks/copy` | todo |
+| `/training/nieuw` (en `/training/:id/bewerken`) | 2.5 Sjabloon kiezen (`169:1244`) · 2.6 Training maken (`10:327`) · 2.7 Blok toevoegen (`10:447`) · 2.8 Oefening bewerken (`10:511`) · 2.9 Oefening – per serie (`88:801`) | 8.10 Training maken (`202:1680`, alles-in-1 dialog) | `GET /api/templates` · `POST /api/trainings` · `POST /api/trainings/:id/blocks` · `PUT /api/exercises/:id` | todo |
+| `/upload` | 2.10 Uploaden – bron kiezen (`11:280`) | 8.14 Uploaden (`202:2501`) | `POST /api/uploads` | todo |
+| `/upload/:id/verwerken` | 2.11 (`11:359`) | onderdeel van 8.14/8.15 | `GET /api/uploads/:id/status` | todo |
+| `/upload/:id/controleren` | 2.12 (`11:419`) | 8.15 Controleren (`202:2587`) | `GET/PUT /api/uploads/:id/rows` | todo |
+| `/upload/:id/toewijzen` | 2.13 Toewijzen & publiceren (`11:522`) | 8.16 (`202:2723`) | `POST /api/uploads/:id/assign` · `POST /api/trainings/:id/publish` | todo |
+| `/upload/beheren` | 2.14 (`103:854`) | 8.17 (`202:2891`) | `GET/DELETE /api/uploads` | todo |
+| `/training/:id/afgelasten-verplaatsen` | 2.16 (`185:1326`) | 8.12 (`202:2082`, dialog) | `PUT /api/trainings/:id/status` · `PUT /api/trainings/:id/move` | todo |
+| `/training/:id/aanpassen/:athleteId` | 2.17 (`185:1360`) | 8.13 (`202:2288`, dialog) | `POST /api/trainings/:id/overrides` | todo |
+
+## 3 · Coach — Opvolgen & atleten
+
+| Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
+|---|---|---|---|---|
+| `/afrondingen` | 3.1 Afrondingen (`12:343`) · 3.2 Afgeronde training, detail (`12:441`) | 8.18 (`203:2089`) | `GET /api/completions` | todo |
+| `/klacht/:id` | 3.3 Klachtmelding (`12:570`) | 8.19 (`203:2259`) | `GET /api/complaints/:id` | todo |
+| `/presentie` | 3.4 (`103:950`) | 8.20 (`203:2386`) | `GET /api/attendance` | todo |
+| `/chats` | 3.5 Chats (`147:1284`) | 8.21 Chat, lijst+paneel (`203:2539`) | `GET /api/chats` | todo |
+| `/chat/:id` | 3.6 Chat met atleet (`133:850`) | 8.21 (`203:2539`) | `GET/POST /api/chats/:id/messages` | todo |
+| `/atleten` | 3.7 Atleten (`159:1133`) · 3.9 Koppelverzoeken (`12:727`) | 8.23 Atleten & groepen (`203:2819`) | `GET /api/athletes` · `GET/POST /api/links/requests` | todo |
+| `/atleet/:id` | 3.8 Atleetprofiel (`12:634`) | paneel binnen 8.23 | `GET /api/athletes/:id` | todo |
+| `/groep/:id/beheren` | 3.10 Groep beheren (`159:1253`) · 3.12 Atleten uitnodigen (`185:1424`) | 8.24 Groep beheren & uitnodigen (`203:3015`) | `GET/PUT /api/groups/:id` · `POST /api/groups/:id/invite` | todo |
+| `/groep/:id/bericht` | 3.13 Bericht aan groep (`185:1643`) | 8.22 (`203:2665`) | `POST /api/groups/:id/messages` | todo |
+| `/profiel` (coach) | 3.11 Profiel coach (`159:1324`) | 8.25 Profiel & instellingen (`203:3311`) | `GET/PUT /api/profile` | todo |
+| `/privacy` (coach) | 3.14 Privacy & account (`185:1691`) | onderdeel van 8.25 | `GET/PUT /api/privacy-settings` | todo |
+| `/account/verwijderen` (coach) | — | 8.26 (`203:3445`) | `POST /api/account/delete` | todo |
+
+## 4 · Atleet — Vóór de training
+
+| Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
+|---|---|---|---|---|
+| `/vandaag` | 4.2 wachten op coach (`159:1496`) · 4.3 vóór de training (`13:560`) · 4.4 na de training (`156:1236`) · 4.5 rustdag (`159:1447`) · 4.13 zonder internet (`186:1333`) · 4.14 afgelast (`186:1412`) · 4.16 donkere modus (`186:1487`) | 9.5 wachten op coach (`206:2699`) · 9.6 Vandaag en week (`193:1556`) · 9.7 na de training (`206:2758`) · 9.9 afgerond (`206:2917`) · 9.12 rustdag (`206:2996`) · 9.13 afgelast (`204:2696`) | `GET /api/athlete/today` | todo |
+| `/week` | 4.6 Week (`13:701`) · 4.7 Eerdere trainingen (`144:963`) | 9.6 (`193:1556`, gecombineerd paneel) · 9.14 Week & eerdere trainingen (`204:2776`) | `GET /api/athlete/trainings` | todo |
+| `/training/:id/terugkijken` | 4.8 (`144:1104`) | 9.15 (`204:2908`) | `GET /api/trainings/:id` | todo |
+| `/afmelden` | 4.9 (`169:1331`) · 4.11 Afgemeld, bevestiging (`169:1369`) | 9.10 (`204:2477`, dialog) | `POST /api/trainings/:id/signout` | todo |
+| `/klacht/vooraf` | 4.10 (`13:799`) | 9.11 (`206:3074`, dialog) | `POST /api/complaints` | todo |
+| `/pr/invullen` | 4.12 (`159:1558`) | onderdeel van 9.20 | `POST /api/prs` | todo |
+
+*(4.1 Coach zoeken en 4.15 Coach uitnodigen staan bij sectie 1.)*
+
+## 5 · Atleet — Ná de training, chat & profiel
+
+| Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
+|---|---|---|---|---|
+| `/afronden/:trainingId` | 5.1 snel (`156:1153`) · 5.2 hoe ging het (`14:608`) · 5.3 klachten (`14:808`) · 5.4 resultaten (`14:685`) · 5.5 versturen (`14:906`) · 5.6 Verzonden (`14:957`) | 9.8 Afronden – uitgebreid (`204:2178`) · 9.9 Vandaag – afgerond (`206:2917`) | `POST /api/completions` | todo |
+| `/nog-invullen` | 5.7 (`169:1472`) | onderdeel van `/vandaag` / `/afrondingen` | `GET /api/athlete/pending-completions` | todo |
+| `/chat` | 5.18 Chats (`187:1588`) | 9.16 Chat (`205:2352`) | `GET /api/chats` | todo |
+| `/chat/:id` | 5.8 Chat met coach (`147:1077`) · 5.9 Training koppelen (`147:1169`) · 5.19 Toevoegen aan bericht (`187:1652`) | 9.16 (`205:2352`) · 9.17 Toevoegen aan bericht (`206:3344`) | `GET/POST /api/chats/:id/messages` | todo |
+| `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/athlete/progress` | todo |
+| `/prs` | 5.12 Mijn PR's (`88:943`) | 9.19 (`205:2450`) | `GET /api/prs` | todo |
+| `/profiel` (atleet) | 5.13 Profiel (`14:1072`) | 9.21 Profiel & instellingen (`205:2692`) | `GET/PUT /api/profile` | todo |
+| `/wedstrijd/afronden` | 5.14 (`187:1428`) | 9.20 Wedstrijd invullen & nieuw PR (`205:2558`) | `POST /api/competitions` | todo |
+| `/pr/nieuw` | 5.15 Nieuw PR (`187:1472`) | onderdeel van 9.20 | `POST /api/prs` | todo |
+| `/afronding/:id/wijzigen` | 5.16 (`187:1496`) | bewerk-actie binnen 8.18/9.9 | `PUT /api/completions/:id` | todo |
+| `/opgeslagen-offline` | 5.17 (`187:1566`) | n.v.t. | — (lokale wachtrij) | todo |
+| `/privacy` (atleet) | 5.20 (`188:1482`) | onderdeel van 9.21 | `GET/PUT /api/privacy-settings` | todo |
+| `/account/verwijderen` (atleet) | 5.21 (`188:1529`) | 9.24 (`206:3630`) | `POST /api/account/delete` | todo |
+| `/instellingen` | 5.22 (`188:1546`) | onderdeel van 8.25/9.21 | `GET/PUT /api/settings` | todo |
+| `/help` | 5.23 Help & contact (`188:1607`) | 9.23 (`205:2836`) | — (statisch) | todo |
+
+## 6 · Buiten de app (pushmeldingen — fase 2, OS-niveau, geen routes)
+
+| Scherm | Node | Deeplink-doel | Status |
+|---|---|---|---|
+| 6.1 Melding – hoe ging het | `169:1507` | `/afronden/:trainingId` | fase 2 |
+| 6.2 Melding – verstuurd | `169:1532` | — | fase 2 |
+| 6.3 Widget op beginscherm | `169:1549` | n.v.t. — hoort niet bij de PWA, lijst voor later | later |
+| 6.4 Coach – dagsamenvatting | `169:1590` | `/overzicht` | fase 2 |
+| 6.5 Melding – training afgelast | `186:1571` | `/vandaag` | fase 2 |
+
+## Niet bouwen
+
+Sectie 7 "Fase 2 – later": 7.1 Ochtendcheck (`135:1087`), 7.2 Koppelingen (`135:998`).
+
+## Dekking
+
+135/135 schermen uit secties 1–6, 8, 9 zijn hierboven aan een route toegewezen (10+17+14+16+23+5+26+24).
+Routes zijn een eerste ontwerp op basis van Figma-namen en -navigatie; tijdens fase 1 kan per scherm nog blijken dat
+een route moet splitsen of samenvoegen — dat wordt dan hier bijgewerkt vóór het scherm op `klaar` gaat.

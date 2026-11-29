@@ -1,0 +1,326 @@
+-- Coach Atleet — volledig schema (snapshot)
+-- Gegenereerd uit de genummerde migraties in deze map. Voor een nieuwe database: draai liever
+-- 'php database/migrate.php' (of '--test'), dat houdt bij welke migraties al zijn toegepast.
+
+-- === 001_users.sql ===
+CREATE TABLE IF NOT EXISTS `users` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `email` VARCHAR(255) NOT NULL,
+  `password_hash` VARCHAR(255) NOT NULL,
+  `name` VARCHAR(255) NOT NULL,
+  `avatar_path` VARCHAR(255) NULL,
+  `birth_date` DATE NULL,
+  `parent_email` VARCHAR(255) NULL,
+  `parent_consent_at` DATETIME NULL,
+  `health_data_consent_at` DATETIME NULL,
+  `is_coach` TINYINT(1) NOT NULL DEFAULT 0,
+  `is_athlete` TINYINT(1) NOT NULL DEFAULT 0,
+  `active_role` ENUM('coach','athlete') NOT NULL DEFAULT 'athlete',
+  `dark_mode` TINYINT(1) NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `deletion_requested_at` DATETIME NULL,
+  `scheduled_purge_at` DATETIME NULL,
+  UNIQUE KEY `uniq_users_email` (`email`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `athlete_profiles` (
+  `user_id` INT UNSIGNED NOT NULL PRIMARY KEY,
+  `discipline` VARCHAR(255) NULL,
+  CONSTRAINT `fk_athlete_profiles_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `coach_profiles` (
+  `user_id` INT UNSIGNED NOT NULL PRIMARY KEY,
+  `club_name` VARCHAR(255) NULL,
+  CONSTRAINT `fk_coach_profiles_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- === 002_links_groups.sql ===
+CREATE TABLE IF NOT EXISTS `groups` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `owner_coach_id` INT UNSIGNED NOT NULL,
+  `name` VARCHAR(255) NOT NULL,
+  `discipline` VARCHAR(255) NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_groups_owner` FOREIGN KEY (`owner_coach_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `group_coaches` (
+  `group_id` INT UNSIGNED NOT NULL,
+  `coach_id` INT UNSIGNED NOT NULL,
+  `role_label` VARCHAR(100) NULL,
+  PRIMARY KEY (`group_id`, `coach_id`),
+  CONSTRAINT `fk_group_coaches_group` FOREIGN KEY (`group_id`) REFERENCES `groups` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_group_coaches_coach` FOREIGN KEY (`coach_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `group_members` (
+  `group_id` INT UNSIGNED NOT NULL,
+  `athlete_id` INT UNSIGNED NOT NULL,
+  `joined_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`group_id`, `athlete_id`),
+  CONSTRAINT `fk_group_members_group` FOREIGN KEY (`group_id`) REFERENCES `groups` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_group_members_athlete` FOREIGN KEY (`athlete_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `coach_athlete_links` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `coach_id` INT UNSIGNED NOT NULL,
+  `athlete_id` INT UNSIGNED NOT NULL,
+  `status` ENUM('pending', 'accepted', 'declined') NOT NULL DEFAULT 'pending',
+  `initiated_by` ENUM('coach', 'athlete') NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `accepted_at` DATETIME NULL,
+  UNIQUE KEY `uniq_coach_athlete` (`coach_id`, `athlete_id`),
+  CONSTRAINT `fk_links_coach` FOREIGN KEY (`coach_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_links_athlete` FOREIGN KEY (`athlete_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `invites` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `coach_id` INT UNSIGNED NOT NULL,
+  `group_id` INT UNSIGNED NULL,
+  `code` VARCHAR(64) NOT NULL,
+  `type` ENUM('code', 'link', 'qr') NOT NULL DEFAULT 'code',
+  `expires_at` DATETIME NULL,
+  `used_by_user_id` INT UNSIGNED NULL,
+  `used_at` DATETIME NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `uniq_invites_code` (`code`),
+  CONSTRAINT `fk_invites_coach` FOREIGN KEY (`coach_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_invites_group` FOREIGN KEY (`group_id`) REFERENCES `groups` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_invites_used_by` FOREIGN KEY (`used_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- === 003_trainings.sql ===
+CREATE TABLE IF NOT EXISTS `trainings` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `created_by_coach_id` INT UNSIGNED NOT NULL,
+  `group_id` INT UNSIGNED NULL,
+  `title` VARCHAR(255) NOT NULL,
+  `training_date` DATE NULL,
+  `training_time` TIME NULL,
+  `location` VARCHAR(255) NULL,
+  `status` ENUM('concept', 'gepubliceerd', 'afgelast') NOT NULL DEFAULT 'concept',
+  `is_template` TINYINT(1) NOT NULL DEFAULT 0,
+  `template_name` VARCHAR(255) NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_trainings_coach` FOREIGN KEY (`created_by_coach_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_trainings_group` FOREIGN KEY (`group_id`) REFERENCES `groups` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `blocks` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `training_id` INT UNSIGNED NOT NULL,
+  `title` VARCHAR(255) NOT NULL,
+  `icon` VARCHAR(100) NULL,
+  `sort_order` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  CONSTRAINT `fk_blocks_training` FOREIGN KEY (`training_id`) REFERENCES `trainings` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `exercises` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `block_id` INT UNSIGNED NOT NULL,
+  `name` VARCHAR(255) NOT NULL,
+  `series_mode` ENUM('gelijk', 'per_serie') NOT NULL DEFAULT 'gelijk',
+  `sort_order` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  CONSTRAINT `fk_exercises_block` FOREIGN KEY (`block_id`) REFERENCES `blocks` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Kolomlabel in de UI is "Doel" (letterlijke Figma-tekst) — het veld heet in code/DB `intensity` (Engels).
+CREATE TABLE IF NOT EXISTS `schema_rows` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `exercise_id` INT UNSIGNED NOT NULL,
+  `series_label` VARCHAR(50) NULL,
+  `volume` VARCHAR(100) NULL,
+  `intensity` VARCHAR(100) NULL,
+  `rest` VARCHAR(50) NULL,
+  `sort_order` SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  CONSTRAINT `fk_schema_rows_exercise` FOREIGN KEY (`exercise_id`) REFERENCES `exercises` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `training_assignments` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `training_id` INT UNSIGNED NOT NULL,
+  `athlete_id` INT UNSIGNED NOT NULL,
+  `source` ENUM('group', 'individual', 'override') NOT NULL DEFAULT 'group',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `uniq_training_athlete` (`training_id`, `athlete_id`),
+  CONSTRAINT `fk_assignments_training` FOREIGN KEY (`training_id`) REFERENCES `trainings` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_assignments_athlete` FOREIGN KEY (`athlete_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `assignment_overrides` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `training_assignment_id` INT UNSIGNED NOT NULL,
+  `schema_row_id` INT UNSIGNED NOT NULL,
+  `volume` VARCHAR(100) NULL,
+  `intensity` VARCHAR(100) NULL,
+  `rest` VARCHAR(50) NULL,
+  CONSTRAINT `fk_overrides_assignment` FOREIGN KEY (`training_assignment_id`) REFERENCES `training_assignments` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_overrides_row` FOREIGN KEY (`schema_row_id`) REFERENCES `schema_rows` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- === 004_completions_complaints.sql ===
+CREATE TABLE IF NOT EXISTS `completions` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `training_id` INT UNSIGNED NOT NULL,
+  `athlete_id` INT UNSIGNED NOT NULL,
+  `status` ENUM('gedaan', 'deels', 'gestopt', 'niet_gedaan', 'afgemeld', 'niet_ingevuld') NOT NULL,
+  `note` TEXT NULL,
+  `perceived_effort` TINYINT UNSIGNED NULL,
+  `source` ENUM('app', 'melding', 'widget') NOT NULL DEFAULT 'app',
+  `submitted_at` DATETIME NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY `uniq_training_athlete_completion` (`training_id`, `athlete_id`),
+  CONSTRAINT `fk_completions_training` FOREIGN KEY (`training_id`) REFERENCES `trainings` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_completions_athlete` FOREIGN KEY (`athlete_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `completion_results` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `completion_id` INT UNSIGNED NOT NULL,
+  `schema_row_id` INT UNSIGNED NOT NULL,
+  `result_value` VARCHAR(100) NULL,
+  CONSTRAINT `fk_results_completion` FOREIGN KEY (`completion_id`) REFERENCES `completions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_results_row` FOREIGN KEY (`schema_row_id`) REFERENCES `schema_rows` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `complaints` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `athlete_id` INT UNSIGNED NOT NULL,
+  `training_id` INT UNSIGNED NULL,
+  `context` ENUM('vooraf', 'na_afloop') NOT NULL DEFAULT 'na_afloop',
+  `body_location` VARCHAR(100) NOT NULL,
+  `side` ENUM('links', 'rechts', 'n.v.t.') NOT NULL DEFAULT 'n.v.t.',
+  `pain_level` TINYINT UNSIGNED NOT NULL,
+  `onset` ENUM('plotseling', 'geleidelijk') NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_complaints_athlete` FOREIGN KEY (`athlete_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_complaints_training` FOREIGN KEY (`training_id`) REFERENCES `trainings` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- === 005_prs_competitions.sql ===
+CREATE TABLE IF NOT EXISTS `competitions` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `athlete_id` INT UNSIGNED NOT NULL,
+  `name` VARCHAR(255) NOT NULL,
+  `competition_date` DATE NULL,
+  `location` VARCHAR(255) NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_competitions_athlete` FOREIGN KEY (`athlete_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `prs` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `athlete_id` INT UNSIGNED NOT NULL,
+  `exercise_name` VARCHAR(255) NOT NULL,
+  `value` VARCHAR(100) NOT NULL,
+  `achieved_at` DATE NULL,
+  `competition_id` INT UNSIGNED NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_prs_athlete` FOREIGN KEY (`athlete_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_prs_competition` FOREIGN KEY (`competition_id`) REFERENCES `competitions` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- === 006_chat.sql ===
+CREATE TABLE IF NOT EXISTS `chats` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `type` ENUM('direct', 'group') NOT NULL DEFAULT 'direct',
+  `group_id` INT UNSIGNED NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_chats_group` FOREIGN KEY (`group_id`) REFERENCES `groups` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `chat_participants` (
+  `chat_id` INT UNSIGNED NOT NULL,
+  `user_id` INT UNSIGNED NOT NULL,
+  PRIMARY KEY (`chat_id`, `user_id`),
+  CONSTRAINT `fk_participants_chat` FOREIGN KEY (`chat_id`) REFERENCES `chats` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_participants_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `messages` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `chat_id` INT UNSIGNED NOT NULL,
+  `sender_id` INT UNSIGNED NOT NULL,
+  `body` TEXT NULL,
+  `training_id` INT UNSIGNED NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_messages_chat` FOREIGN KEY (`chat_id`) REFERENCES `chats` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_messages_sender` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_messages_training` FOREIGN KEY (`training_id`) REFERENCES `trainings` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `message_reads` (
+  `message_id` INT UNSIGNED NOT NULL,
+  `user_id` INT UNSIGNED NOT NULL,
+  `read_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`message_id`, `user_id`),
+  CONSTRAINT `fk_reads_message` FOREIGN KEY (`message_id`) REFERENCES `messages` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_reads_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `attachments` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `message_id` INT UNSIGNED NULL,
+  `storage_path` VARCHAR(500) NOT NULL,
+  `original_filename` VARCHAR(255) NOT NULL,
+  `mime_type` VARCHAR(100) NULL,
+  `size_bytes` INT UNSIGNED NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_attachments_message` FOREIGN KEY (`message_id`) REFERENCES `messages` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- === 007_uploads.sql ===
+CREATE TABLE IF NOT EXISTS `uploads` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `coach_id` INT UNSIGNED NOT NULL,
+  `source_type` ENUM('excel', 'csv', 'pdf', 'foto') NOT NULL,
+  `original_filename` VARCHAR(255) NOT NULL,
+  `storage_path` VARCHAR(500) NOT NULL,
+  `status` ENUM('verwerken', 'controleren', 'toegewezen', 'concept', 'mislukt') NOT NULL DEFAULT 'verwerken',
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_uploads_coach` FOREIGN KEY (`coach_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- UI-label "Doel" — veldnaam blijft `parsed_intensity` (Engels), zie 003_trainings.sql.
+CREATE TABLE IF NOT EXISTS `upload_rows` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `upload_id` INT UNSIGNED NOT NULL,
+  `raw_data` JSON NULL,
+  `parsed_date` DATE NULL,
+  `parsed_time` TIME NULL,
+  `parsed_exercise` VARCHAR(255) NULL,
+  `parsed_volume` VARCHAR(100) NULL,
+  `parsed_intensity` VARCHAR(100) NULL,
+  `parsed_rest` VARCHAR(50) NULL,
+  `needs_review` TINYINT(1) NOT NULL DEFAULT 0,
+  `reviewed` TINYINT(1) NOT NULL DEFAULT 0,
+  `assigned_training_id` INT UNSIGNED NULL,
+  CONSTRAINT `fk_upload_rows_upload` FOREIGN KEY (`upload_id`) REFERENCES `uploads` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_upload_rows_training` FOREIGN KEY (`assigned_training_id`) REFERENCES `trainings` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- === 008_push_notifications.sql ===
+CREATE TABLE IF NOT EXISTS `push_subscriptions` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT UNSIGNED NOT NULL,
+  `endpoint` VARCHAR(500) NOT NULL,
+  `public_key` VARCHAR(255) NULL,
+  `auth_token` VARCHAR(255) NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_push_subscriptions_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `notification_settings` (
+  `user_id` INT UNSIGNED NOT NULL PRIMARY KEY,
+  `reminder_1h_before` TINYINT(1) NOT NULL DEFAULT 1,
+  `reminder_21h` TINYINT(1) NOT NULL DEFAULT 1,
+  `daily_summary` TINYINT(1) NOT NULL DEFAULT 1,
+  CONSTRAINT `fk_notification_settings_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+

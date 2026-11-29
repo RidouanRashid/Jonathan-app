@@ -1,0 +1,12 @@
+# Voorkom dat gevoelige bestanden in deze projectmap (die onder htdocs staat) via de
+# browser opgevraagd kunnen worden. Alleen /api hoort via Apache bereikbaar te zijn.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "\.(sql|md|lock)$">
+    Require all denied
+</FilesMatch>
+
+RewriteEngine On
+RewriteRule ^database/ - [F,L]

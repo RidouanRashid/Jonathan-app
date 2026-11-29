@@ -1,2 +1,20 @@
 Dit is het README-bestand voor het project. Hier vindt u informatie over de installatie, configuratie en het gebruik van de software. Volg de onderstaande instructies om aan de slag te gaan.
 
+## Coach Atleet
+
+Dit project is de **Coach Atleet** app: een atletiek-app voor coaches en atleten, nagebouwd vanuit een Figma-ontwerp.
+De volledige projectregels (omgeving, databases, structuur, design tokens, domeinregels, rechten en testen) staan in `CLAUDE.md`.
+De schermenlijst met status staat in `docs/screens.md`.
+
+### Omgeving
+
+- XAMPP (Apache, PHP 8.2, MariaDB) op Windows. Projectmap: `C:\xampp\htdocs\Jonathan-app`, bereikbaar via `http://localhost/Jonathan-app/`.
+- Database `coach-atleet` (productie, leeg schema) en `coach-atleet-test` (alleen testdata) in phpMyAdmin (`http://localhost/phpmyadmin`).
+- PHP/Composer staan niet in de systeem-PATH; gebruik `C:\xampp\php\php.exe` (en `C:\xampp\php\composer.phar` voor Composer).
+
+### Starten (komt per fase verder aan)
+
+- `/api` — PHP REST API (Composer, PDO)
+- `/database` — schema + migraties
+- `/frontend` — React + TypeScript + Vite + Tailwind (PWA)
+

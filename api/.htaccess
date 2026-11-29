@@ -1,0 +1,12 @@
+RewriteEngine On
+
+# Blokkeer directe toegang tot interne mappen, ook als het bestaande bestanden zijn.
+RewriteRule ^(vendor|src)/ - [F,L]
+
+<FilesMatch "composer\.(json|lock)$">
+    Require all denied
+</FilesMatch>
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [QSA,L]
