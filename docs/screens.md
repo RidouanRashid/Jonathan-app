@@ -41,20 +41,27 @@ altijd terug op de wachtwoordlink. Apple/Google-knoppen op `/inloggen` zijn zich
 | `/planning` | 2.2 Weekplanning (`10:225`) | 8.8 Planning – week (`189:1503`) | `GET /api/trainings?week=&group_id=` | klaar (mobiel) |
 | `/planning/week-kiezen` | 2.3 (`133:907`) | 8.9 (`201:2035`, dialog) | — (client datumlogica) | todo |
 | `/planning/week-kopieren` | 2.4 (`159:1386`) | 8.11 (`202:1879`, dialog) | `POST /api/trainings/weeks/copy` | todo |
-| `/training/nieuw` (en `/training/:id/bewerken`) | 2.5 Sjabloon kiezen (`169:1244`) · 2.6 Training maken (`10:327`) · 2.7 Blok toevoegen (`10:447`) · 2.8 Oefening bewerken (`10:511`) · 2.9 Oefening – per serie (`88:801`) | 8.10 Training maken (`202:1680`, alles-in-1 dialog) | `GET /api/templates` · `POST /api/trainings` · `POST /api/trainings/:id/{publish,cancel,move}` · `POST /api/trainings/:id/blocks` · `POST /api/blocks/:id/exercises` · `POST /api/exercises/:id/series` — **API klaar en getest**, frontend-scherm nog niet gebouwd | todo (frontend) |
+| `/planning/sjabloon-kiezen` | 2.5 Sjabloon kiezen (`169:1244`) | onderdeel van 8.10 | `GET /api/templates` · `POST /api/trainings` | klaar (mobiel) |
+| `/training/nieuw` (en `/training/:id/bewerken`) | 2.6 Training maken (`10:327`) · 2.7 Blok toevoegen (`10:447`, dialog) · 2.8 Oefening bewerken (`10:511`, dialog) · 2.9 Oefening – per serie (`88:801`, dialog) | 8.10 Training maken (`202:1680`, alles-in-1 dialog) | `GET/PUT /api/trainings/:id` · `POST /api/trainings/:id/{publish,blocks}` · `POST /api/blocks/:id/exercises` · `POST /api/exercises/:id/series` | klaar (mobiel) |
 | `/upload` | 2.10 Uploaden – bron kiezen (`11:280`) | 8.14 Uploaden (`202:2501`) | `POST /api/uploads` | todo |
 | `/upload/:id/verwerken` | 2.11 (`11:359`) | onderdeel van 8.14/8.15 | `GET /api/uploads/:id/status` | todo |
 | `/upload/:id/controleren` | 2.12 (`11:419`) | 8.15 Controleren (`202:2587`) | `GET/PUT /api/uploads/:id/rows` | todo |
 | `/upload/:id/toewijzen` | 2.13 Toewijzen & publiceren (`11:522`) | 8.16 (`202:2723`) | `POST /api/uploads/:id/assign` · `POST /api/trainings/:id/publish` | todo |
 | `/upload/beheren` | 2.14 (`103:854`) | 8.17 (`202:2891`) | `GET/DELETE /api/uploads` | todo |
-| `/training/:id/afgelasten-verplaatsen` | 2.16 (`185:1326`) | 8.12 (`202:2082`, dialog) | `PUT /api/trainings/:id/status` · `PUT /api/trainings/:id/move` | todo |
-| `/training/:id/aanpassen/:athleteId` | 2.17 (`185:1360`) | 8.13 (`202:2288`, dialog) | `POST /api/trainings/:id/overrides` | todo |
+| `/training/:id/bewerken` (dialog erbinnen) | 2.16 Afgelasten of verplaatsen (`185:1326`) | 8.12 (`202:2082`, dialog) | `POST /api/trainings/:id/{cancel,move}` | klaar (mobiel) |
+| `/training/:id/aanpassen/:athleteId` | 2.17 (`185:1360`) | 8.13 (`202:2288`, dialog) | `GET /api/trainings/:id/athletes/:athleteId` · `POST /api/trainings/:id/athletes/:athleteId/overrides` | klaar (mobiel) |
 
 `*` 2.15 "Eerste keer (coach)" (de lege-staat met het 3-stappen-onboarding-lijstje) is nog niet als aparte leeg-staat
-op `/overzicht` gebouwd — nu toont `/overzicht` gewoon lege secties als er niets is. Groepen (3.10) en atleten
-uitnodigen (3.12) bestaan ook nog niet als scherm, dus de genoemde stappen zijn nog niet allemaal bereikbaar.
-`GroupController` (groepen + instant-accept join-link/QR) en de volledige trainingsbouwer (`TrainingController`) zijn
-wel al af en getest in de API — zie de commit-geschiedenis.
+op `/overzicht` gebouwd — nu toont `/overzicht` gewoon lege secties als er niets is.
+
+**Nog open in sectie 2:** alleen de upload-flow (2.10–2.14) en week-kiezen/week-kopiëren (2.3/2.4) — dat zijn de
+laatste 6 routes. De hele trainingsbouwer (2.5–2.9, 2.16, 2.17) is klaar: Playwright liep de volledige flow
+(sjabloon kiezen → leeg beginnen → blok + oefening "alle series gelijk" én "per serie" toevoegen → opslaan als
+concept, en apart: publiceren → afgelasten, en aanpassen voor één atleet) tegen `coach-atleet-test` door.
+
+Onderweg gefixt: `/overzicht`'s "+ Training" en Weekplanning's lege dagen gaven geen datum mee aan de nieuwe
+training, waardoor die nergens in de weekweergave verscheen — nu krijgt een nieuwe training altijd een datum
+(vandaag, of de aangetikte dag).
 
 ## 3 · Coach — Opvolgen & atleten
 

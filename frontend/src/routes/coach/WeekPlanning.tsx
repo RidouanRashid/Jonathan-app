@@ -89,7 +89,13 @@ export function WeekPlanning() {
             <button
               key={dateStr}
               type="button"
-              onClick={() => (training ? navigate(`/training/${training.id}/bewerken`) : undefined)}
+              onClick={() =>
+                training
+                  ? navigate(`/training/${training.id}/bewerken`)
+                  : navigate('/planning/sjabloon-kiezen', {
+                      state: { date: dateStr, groupId: activeGroup ?? undefined, groupName: groups.find((g) => g.id === activeGroup)?.name },
+                    })
+              }
               className="flex w-full items-center justify-between p-3 text-left"
             >
               <span className="w-8 shrink-0 text-xs font-semibold text-muted">

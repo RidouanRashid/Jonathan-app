@@ -75,6 +75,8 @@ $router->put('/api/trainings/:id', [TrainingController::class, 'update']);
 $router->post('/api/trainings/:id/publish', [TrainingController::class, 'publish']);
 $router->post('/api/trainings/:id/cancel', [TrainingController::class, 'cancel']);
 $router->post('/api/trainings/:id/move', [TrainingController::class, 'move']);
+$router->get('/api/trainings/:id/athletes/:athleteId', [TrainingController::class, 'showForAthlete']);
+$router->post('/api/trainings/:id/athletes/:athleteId/overrides', [TrainingController::class, 'setAthleteOverride']);
 $router->post('/api/trainings/:id/blocks', [TrainingController::class, 'createBlock']);
 $router->delete('/api/blocks/:id', [TrainingController::class, 'deleteBlock']);
 $router->post('/api/blocks/:id/exercises', [TrainingController::class, 'createExercise']);

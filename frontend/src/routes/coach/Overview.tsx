@@ -4,6 +4,7 @@ import { Button } from '../../components/Button'
 import { Tag } from '../../components/Tag'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/AuthContext'
+import { toDateKey } from '../../lib/isoWeek'
 import { CoachLayout } from './CoachLayout'
 
 interface Overview {
@@ -37,7 +38,10 @@ export function Overview() {
         <h1 className="font-heading text-2xl font-bold">Overzicht</h1>
 
         <div className="mt-4 flex gap-2">
-          <Button variant="primary" onClick={() => navigate('/planning/sjabloon-kiezen')}>
+          <Button
+            variant="primary"
+            onClick={() => navigate('/planning/sjabloon-kiezen', { state: { date: toDateKey(new Date()) } })}
+          >
             + Training
           </Button>
           <Button variant="outline" onClick={() => navigate('/upload')}>

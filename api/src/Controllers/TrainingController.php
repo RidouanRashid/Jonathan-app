@@ -261,6 +261,100 @@ final class TrainingController
         Response::json(['status' => 'ok']);
     }
 
+    // 2.17 "Aanpassen voor één atleet": het groepsschema + eventuele aanpassingen van
+    // deze ene atleet ernaast, zodat de groep het gewone schema houdt.
+    public static function showForAthlete(string $id, string $athleteId): void
+    {
+        $coachId = Auth::requireLogin();
+        if ($coachId === null) {
+            return;
+        }
+        $pdo = Database::connection();
+        if (!self::coachOwnsTraining($pdo, $coachId, (int) $id)) {
+            Response::error('forbidden', 403);
+            return;
+        }
+
+        $assignment = $pdo->prepare('SELECT id FROM training_assignments WHERE training_id = ? AND athlete_id = ?');
+        $assignment->execute([$id, $athleteId]);
+        $assignmentId = $assignment->fetchColumn();
+
+        $rows = $pdo->prepare(
+            'SELECT sr.id AS schema_row_id, e.name AS exercise_name, sr.volume, sr.intensity, sr.rest,
+                    ao.id AS override_id, ao.action, ao.volume AS override_volume, ao.intensity AS override_intensity,
+                    ao.rest AS override_rest, ao.note
+             FROM schema_rows sr
+             JOIN exercises e ON e.id = sr.exercise_id
+             JOIN blocks b ON b.id = e.block_id
+             LEFT JOIN assignment_overrides ao ON ao.schema_row_id = sr.id AND ao.training_assignment_id = ?
+             WHERE b.training_id = ?
+             ORDER BY b.sort_order, e.sort_order, sr.sort_order'
+        );
+        $rows->execute([$assignmentId ?: 0, $id]);
+
+        Response::json(['assignmentId' => $assignmentId !== false ? (int) $assignmentId : null, 'rows' => array_map(static fn (array $r) => [
+            'schemaRowId' => (int) $r['schema_row_id'],
+            'exerciseName' => $r['exercise_name'],
+            'volume' => $r['override_volume'] ?? $r['volume'],
+            'intensity' => $r['override_intensity'] ?? $r['intensity'],
+            'rest' => $r['override_rest'] ?? $r['rest'],
+            'action' => $r['action'],
+            'note' => $r['note'],
+        ], $rows->fetchAll())]);
+    }
+
+    public static function setAthleteOverride(string $id, string $athleteId): void
+    {
+        $coachId = Auth::requireLogin();
+        if ($coachId === null) {
+            return;
+        }
+        $pdo = Database::connection();
+        if (!self::coachOwnsTraining($pdo, $coachId, (int) $id)) {
+            Response::error('forbidden', 403);
+            return;
+        }
+
+        $input = Json::body();
+        $schemaRowId = (int) ($input['schema_row_id'] ?? 0);
+        $action = (string) ($input['action'] ?? '');
+        if (!in_array($action, ['overgeslagen', 'vervangen', 'minder_volume', 'opmerking', 'nieuw'], true)) {
+            Response::error('invalid_action', 422);
+            return;
+        }
+
+        $pdo->prepare(
+            "INSERT INTO training_assignments (training_id, athlete_id, source) VALUES (?, ?, 'override')
+             ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)"
+        )->execute([$id, $athleteId]);
+        $assignmentId = (int) $pdo->lastInsertId();
+
+        $existing = $pdo->prepare('SELECT id FROM assignment_overrides WHERE training_assignment_id = ? AND schema_row_id = ?');
+        $existing->execute([$assignmentId, $schemaRowId]);
+        $overrideId = $existing->fetchColumn();
+
+        $params = [
+            $action,
+            self::nullable($input['volume'] ?? null),
+            self::nullable($input['intensity'] ?? null),
+            self::nullable($input['rest'] ?? null),
+            self::nullable($input['note'] ?? null),
+        ];
+
+        if ($overrideId !== false) {
+            $pdo->prepare('UPDATE assignment_overrides SET action = ?, volume = ?, intensity = ?, rest = ?, note = ? WHERE id = ?')
+                ->execute([...$params, $overrideId]);
+        } else {
+            $pdo->prepare(
+                'INSERT INTO assignment_overrides (training_assignment_id, schema_row_id, action, volume, intensity, rest, note)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)'
+            )->execute([$assignmentId, $schemaRowId, ...$params]);
+        }
+
+        // Atleet krijgt een melding (toggle in 2.17) — echte verzending is fase 2 (web-push).
+        Response::json(['status' => 'ok', 'notified' => !empty($input['notify'])]);
+    }
+
     // --- Blokken -------------------------------------------------------------
 
     public static function createBlock(string $trainingId): void

@@ -30,6 +30,9 @@ import { InviteAthletes } from './routes/coach/InviteAthletes'
 import { CoachProfile } from './routes/coach/CoachProfile'
 import { GroupMessage } from './routes/coach/GroupMessage'
 import { Privacy } from './routes/coach/Privacy'
+import { TemplatePicker } from './routes/coach/TemplatePicker'
+import { TrainingEditor } from './routes/coach/TrainingEditor'
+import { AthleteOverride } from './routes/coach/AthleteOverride'
 
 function Coach({ children }: { children: ReactNode }) {
   return <RequireCoach>{children}</RequireCoach>
@@ -72,15 +75,16 @@ export default function App() {
         <Route path="/bericht-aan-groep" element={<Coach><GroupMessage /></Coach>} />
         <Route path="/profiel" element={<Coach><CoachProfile /></Coach>} />
         <Route path="/privacy" element={<Coach><Privacy /></Coach>} />
+        <Route path="/planning/sjabloon-kiezen" element={<Coach><TemplatePicker /></Coach>} />
+        <Route path="/training/nieuw" element={<Coach><TrainingEditor /></Coach>} />
+        <Route path="/training/:id/bewerken" element={<Coach><TrainingEditor /></Coach>} />
+        <Route path="/training/:id/aanpassen/:athleteId" element={<Coach><AthleteOverride /></Coach>} />
 
         {/* Nog niet gebouwd — volgt in latere secties van fase 1 */}
         <Route path="/vandaag" element={<Placeholder title="Vandaag" section="sectie 4 (atleet)" />} />
-        <Route path="/planning/sjabloon-kiezen" element={<Placeholder title="Nieuwe training" section="sectie 2 (coach)" />} />
         <Route path="/planning/week-kiezen" element={<Placeholder title="Week kiezen" section="sectie 2 (coach)" />} />
         <Route path="/planning/week-kopieren" element={<Placeholder title="Week kopiëren" section="sectie 2 (coach)" />} />
         <Route path="/upload" element={<Placeholder title="Schema uploaden" section="sectie 2 (coach)" />} />
-        <Route path="/training/:id/bewerken" element={<Placeholder title="Training bewerken" section="sectie 2 (coach)" />} />
-        <Route path="/training/:id/aanpassen/:athleteId" element={<Placeholder title="Aanpassen voor één atleet" section="sectie 2 (coach)" />} />
         <Route path="/privacy/mijn-gegevens" element={<Placeholder title="Mijn gegevens" section="sectie 3 (coach)" />} />
         <Route path="/account/verwijderen" element={<Placeholder title="Account verwijderen" section="sectie 5 (atleet)" />} />
         <Route path="/help" element={<Placeholder title="Help & contact" section="sectie 5 (atleet)" />} />
