@@ -14,10 +14,25 @@ final class Auth
         }
     }
 
-    public static function login(int $userId): void
+    /** $remember = "Blijf ingelogd" (1.4): cookie overleeft het sluiten van de browser. */
+    public static function login(int $userId, bool $remember = false): void
     {
-        session_regenerate_id(true);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_regenerate_id(true);
+        }
         $_SESSION['user_id'] = $userId;
+
+        if ($remember) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), session_id(), [
+                'expires' => time() + 60 * 60 * 24 * 30,
+                'path' => $params['path'],
+                'domain' => $params['domain'],
+                'secure' => $params['secure'],
+                'httponly' => true,
+                'samesite' => 'Lax',
+            ]);
+        }
     }
 
     public static function logout(): void
@@ -31,13 +46,17 @@ final class Auth
         return $_SESSION['user_id'] ?? null;
     }
 
-    /** Stuurt zelf een 401 + stopt de uitvoering als er niemand is ingelogd. */
-    public static function requireLogin(): int
+    /**
+     * Stuurt zelf een 401 als er niemand is ingelogd en geeft dan `null` terug — de
+     * aanroeper moet daarna zelf stoppen (`if ($userId === null) { return; }`). Geen
+     * `exit()` hier: dat zou in PHPUnit niet alleen de test maar het hele testproces stoppen.
+     */
+    public static function requireLogin(): ?int
     {
         $userId = self::userId();
         if ($userId === null) {
-            Response::error('Niet ingelogd', 401);
-            exit;
+            Response::error('not_authenticated', 401);
+            return null;
         }
 
         return $userId;

@@ -23,7 +23,7 @@ export function InputField({
 }: InputFieldProps) {
   return (
     <label className="flex flex-col gap-1">
-      <span className="text-xs font-semibold text-muted-2">{label}</span>
+      {label && <span className="text-xs font-semibold text-muted-2">{label}</span>}
       <input className={`h-12 rounded-lg px-3 text-ink ${stateClasses[state]} ${className}`} {...props} />
     </label>
   )

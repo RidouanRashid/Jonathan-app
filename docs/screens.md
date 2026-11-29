@@ -7,22 +7,31 @@ Bron: Figma fileKey `ufuEqDdbolQruZKhxWAUPf`, root node `7:35`. Volledige node-I
 panelen naast elkaar, kleine stappen als dialog. "Web: n.v.t." betekent dat die stap op laptop niet als los scherm
 bestaat (opgelost via een andere route, of niet nodig op dat formaat).
 
-Status: `todo` (nog niet gebouwd) / `klaar` (gebouwd, tegen `coach-atleet-test` geverifieerd met Playwright-screenshot
-vs. Figma). Sectie 7 ("Fase 2 – later": Ochtendcheck `135:1087`, Koppelingen `135:998`) wordt **niet gebouwd**.
+Status: `todo` (nog niet gebouwd) / `klaar (mobiel)` (mobiele laag gebouwd + getest tegen `coach-atleet-test`,
+Playwright-screenshot vergeleken met Figma) / `klaar` (mobiel én laptop klaar). Sectie 8/9 (laptoplayouts) komen pas in
+de laatste stap van fase 1, dus "klaar (mobiel)" is de normale eindstatus tot die stap. Sectie 7 ("Fase 2 – later":
+Ochtendcheck `135:1087`, Koppelingen `135:998`) wordt **niet gebouwd**.
 
 ## 1 · Onboarding, inloggen & koppelen
 
-| Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
+| Route | Mobiel scherm(en) | Web scherm(en) | API | Status |
 |---|---|---|---|---|
-| `/welkom` | 1.1 Welkom – rol kiezen (`9:195`) | n.v.t. (web begint bij `/inloggen`) | — | todo |
-| `/registreren` | 1.2 Account aanmaken (`9:235`) · 1.3 Account aanmaken – coach (`100:797`) | 8.2 Account aanmaken (`201:1746`) | `POST /api/auth/register` | todo |
-| `/inloggen` | 1.4 Inloggen (`9:292`) | 8.1 Inloggen (`201:1695`) | `POST /api/auth/login` | todo |
-| `/ontgrendelen` | 1.5 Snel ontgrendelen (`169:1224`) | n.v.t. | `POST /api/auth/unlock` | todo |
-| `/onboarding/leeftijd` | 1.6 Leeftijd en ouder (`183:1227`) | 9.1 (`206:2622`) | `POST /api/onboarding/age` | todo |
-| `/onboarding/toestemming-klachten` | 1.7 Toestemming klachtgegevens (`183:1255`) | 9.2 (`206:2642`) | `POST /api/onboarding/consent/health` | todo |
-| `/onboarding/meldingen` | 1.8 Meldingen toestaan (`183:1303`) | 9.4 (`206:2674`) | `POST /api/push/subscribe` | todo |
-| `/wachtwoord-vergeten` | 1.9 (`183:1345`) | 8.3 (`203:2025`) | `POST /api/auth/password/forgot` | todo |
-| `/wachtwoord-vergeten/verzonden` | 1.10 Check je mail (`183:1366`) | 8.4 (`206:2389`) | — | todo |
+| `/welkom` | 1.1 Welkom – rol kiezen (`9:195`) | n.v.t. (web begint bij `/inloggen`) | — | klaar (mobiel) |
+| `/registreren` | 1.2 Account aanmaken (`9:235`) · 1.3 Account aanmaken – coach (`100:797`) | 8.2 Account aanmaken (`201:1746`) | `POST /api/auth/register` | klaar (mobiel) |
+| `/inloggen` | 1.4 Inloggen (`9:292`) | 8.1 Inloggen (`201:1695`) | `POST /api/auth/login` | klaar (mobiel) |
+| `/ontgrendelen` | 1.5 Snel ontgrendelen (`169:1224`) | n.v.t. | — (client-only, zie opmerking) | klaar (mobiel)* |
+| `/onboarding/leeftijd` | 1.6 Leeftijd en ouder (`183:1227`) | 9.1 (`206:2622`) | `POST /api/onboarding/age` | klaar (mobiel) |
+| `/onboarding/toestemming-klachten` | 1.7 Toestemming klachtgegevens (`183:1255`) | 9.2 (`206:2642`) | `POST /api/onboarding/consent/health` | klaar (mobiel) |
+| `/onboarding/meldingen` | 1.8 Meldingen toestaan (`183:1303`) | 9.4 (`206:2674`) | `POST /api/push/subscribe` | klaar (mobiel) |
+| `/wachtwoord-vergeten` | 1.9 (`183:1345`) | 8.3 (`203:2025`) | `POST /api/auth/password/forgot` | klaar (mobiel) |
+| `/wachtwoord-vergeten/verzonden` | 1.10 Check je mail (`183:1366`) | 8.4 (`206:2389`) | — | klaar (mobiel) |
+| `/coach-zoeken` | 4.1 Coach zoeken (`13:498`) | 9.3 (`204:2145`) | `GET /api/coaches/search`, `GET /api/coaches/by-code/:code` | klaar (mobiel) |
+| `/coach-toevoegen` (dialog op `/coach-zoeken`) | 4.15 Coach uitnodigen (`186:1469`) | 9.22 Coach toevoegen (`206:3469`) | `GET /api/athlete-invites/me` | klaar (mobiel) |
+
+`*` 1.5 is visueel gebouwd en geprobeerd met WebAuthn (`navigator.credentials.get`), maar er bestaat nergens in Figma
+een registratiescherm voor een platform-credential — zonder een eerder geregistreerde credential valt dit scherm dus
+altijd terug op de wachtwoordlink. Apple/Google-knoppen op `/inloggen` zijn zichtbaar maar bewust niet functioneel
+(optioneel, "later" volgens de opdracht).
 | `/coach-zoeken` | 4.1 Coach zoeken (`13:498`) | 9.3 (`204:2145`) | `GET /api/coaches/search` · `POST /api/links/request` | todo |
 | `/coach-toevoegen` | 4.15 Coach uitnodigen (`186:1469`) | 9.22 Coach toevoegen (`206:3469`) | `POST /api/links/invite` | todo |
 
