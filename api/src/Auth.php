@@ -38,7 +38,9 @@ final class Auth
     public static function logout(): void
     {
         $_SESSION = [];
-        session_destroy();
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_destroy();
+        }
     }
 
     public static function userId(): ?int

@@ -81,4 +81,77 @@ final class LinksController
         $pdo->prepare('DELETE FROM coach_athlete_links WHERE id = ?')->execute([$id]);
         Response::json(['status' => 'ok']);
     }
+
+    // 3.9 "Koppelverzoeken" — coach-kant.
+    public static function pendingForCoach(): void
+    {
+        $coachId = Auth::requireLogin();
+        if ($coachId === null) {
+            return;
+        }
+
+        $pdo = Database::connection();
+        $stmt = $pdo->prepare(
+            "SELECT l.id, u.id AS athlete_id, u.name, ap.discipline
+             FROM coach_athlete_links l JOIN users u ON u.id = l.athlete_id
+             LEFT JOIN athlete_profiles ap ON ap.user_id = u.id
+             WHERE l.coach_id = ? AND l.status = 'pending' ORDER BY l.created_at"
+        );
+        $stmt->execute([$coachId]);
+
+        Response::json(['requests' => array_map(static fn (array $r) => [
+            'id' => (int) $r['id'],
+            'athleteId' => (int) $r['athlete_id'],
+            'athleteName' => $r['name'],
+            'discipline' => $r['discipline'],
+        ], $stmt->fetchAll())]);
+    }
+
+    // Accepteren koppelt direct ook aan een groep, zoals 3.9 laat zien.
+    public static function accept(string $id): void
+    {
+        $coachId = Auth::requireLogin();
+        if ($coachId === null) {
+            return;
+        }
+
+        $pdo = Database::connection();
+        $stmt = $pdo->prepare("SELECT athlete_id FROM coach_athlete_links WHERE id = ? AND coach_id = ? AND status = 'pending'");
+        $stmt->execute([$id, $coachId]);
+        $row = $stmt->fetch();
+        if ($row === false) {
+            Response::error('not_found', 404);
+            return;
+        }
+
+        $pdo->prepare("UPDATE coach_athlete_links SET status = 'accepted', accepted_at = NOW() WHERE id = ?")->execute([$id]);
+
+        $input = Json::body();
+        $groupId = $input['group_id'] ?? null;
+        if ($groupId !== null && GroupController::coachCanAccessGroup($pdo, $coachId, (int) $groupId)) {
+            $pdo->prepare('INSERT IGNORE INTO group_members (group_id, athlete_id) VALUES (?, ?)')
+                ->execute([$groupId, $row['athlete_id']]);
+        }
+
+        Response::json(['status' => 'accepted']);
+    }
+
+    public static function decline(string $id): void
+    {
+        $coachId = Auth::requireLogin();
+        if ($coachId === null) {
+            return;
+        }
+
+        $pdo = Database::connection();
+        $stmt = $pdo->prepare("UPDATE coach_athlete_links SET status = 'declined' WHERE id = ? AND coach_id = ? AND status = 'pending'");
+        $stmt->execute([$id, $coachId]);
+
+        if ($stmt->rowCount() === 0) {
+            Response::error('not_found', 404);
+            return;
+        }
+
+        Response::json(['status' => 'declined']);
+    }
 }

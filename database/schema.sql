@@ -415,3 +415,18 @@ ALTER TABLE `trainings`
 ALTER TABLE `notification_settings`
   ADD COLUMN `complaint_alerts` TINYINT(1) NOT NULL DEFAULT 1 AFTER `daily_summary`;
 
+-- === 012_groups_and_chat.sql ===
+-- 3.10 "Groep beheren": standaardinstellingen per groep (herinnering afronden, melding bij klacht).
+ALTER TABLE `groups`
+  ADD COLUMN `reminder_enabled` TINYINT(1) NOT NULL DEFAULT 1 AFTER `discipline`,
+  ADD COLUMN `complaint_notify_enabled` TINYINT(1) NOT NULL DEFAULT 1 AFTER `reminder_enabled`;
+
+-- === 013_completion_acknowledgement.sql ===
+-- 3.1 "Afrondingen": filter "Ongelezen" = coach heeft deze afronding nog niet bekeken/afgehandeld.
+ALTER TABLE `completions`
+  ADD COLUMN `acknowledged_at` DATETIME NULL AFTER `submitted_at`;
+
+-- 3.3 "Klachtmelding": coach kan reageren; status van opvolging.
+ALTER TABLE `complaints`
+  ADD COLUMN `acknowledged_at` DATETIME NULL AFTER `created_at`;
+

@@ -2,13 +2,20 @@
 
 declare(strict_types=1);
 
+use CoachAtleet\Controllers\AthleteController;
 use CoachAtleet\Controllers\AthleteInviteController;
 use CoachAtleet\Controllers\AuthController;
+use CoachAtleet\Controllers\ChatController;
 use CoachAtleet\Controllers\CoachController;
 use CoachAtleet\Controllers\CoachOverviewController;
+use CoachAtleet\Controllers\CoachProfileController;
+use CoachAtleet\Controllers\CompletionController;
+use CoachAtleet\Controllers\ComplaintController;
 use CoachAtleet\Controllers\GroupController;
 use CoachAtleet\Controllers\LinksController;
 use CoachAtleet\Controllers\OnboardingController;
+use CoachAtleet\Controllers\PresenceController;
+use CoachAtleet\Controllers\PrivacyController;
 use CoachAtleet\Controllers\PushController;
 use CoachAtleet\Controllers\TrainingController;
 use CoachAtleet\Database;
@@ -73,5 +80,35 @@ $router->delete('/api/blocks/:id', [TrainingController::class, 'deleteBlock']);
 $router->post('/api/blocks/:id/exercises', [TrainingController::class, 'createExercise']);
 $router->delete('/api/exercises/:id', [TrainingController::class, 'deleteExercise']);
 $router->post('/api/exercises/:id/series', [TrainingController::class, 'setSeries']);
+
+// Sectie 3 — coach: opvolgen & atleten (zie docs/screens.md).
+$router->get('/api/completions', [CompletionController::class, 'index']);
+$router->get('/api/completions/:id', [CompletionController::class, 'show']);
+$router->post('/api/completions/reminders', [CompletionController::class, 'sendReminders']);
+
+$router->get('/api/complaints/:id', [ComplaintController::class, 'show']);
+
+$router->get('/api/presence', [PresenceController::class, 'show']);
+
+$router->get('/api/chats', [ChatController::class, 'index']);
+$router->get('/api/chats/with/:userId', [ChatController::class, 'withUser']);
+$router->get('/api/chats/:id/messages', [ChatController::class, 'messages']);
+$router->post('/api/chats/:id/messages', [ChatController::class, 'send']);
+$router->post('/api/groups/:id/messages', [ChatController::class, 'sendToGroup']);
+
+$router->get('/api/athletes', [AthleteController::class, 'index']);
+$router->get('/api/athletes/:id', [AthleteController::class, 'show']);
+
+$router->get('/api/links/requests', [LinksController::class, 'pendingForCoach']);
+$router->post('/api/links/:id/accept', [LinksController::class, 'accept']);
+$router->post('/api/links/:id/decline', [LinksController::class, 'decline']);
+
+$router->get('/api/coach/profile', [CoachProfileController::class, 'show']);
+$router->put('/api/coach/profile', [CoachProfileController::class, 'update']);
+$router->post('/api/profile/switch-role', [CoachProfileController::class, 'switchRole']);
+
+$router->get('/api/privacy/my-data', [PrivacyController::class, 'myData']);
+$router->post('/api/privacy/export', [PrivacyController::class, 'requestExport']);
+$router->post('/api/account/delete', [PrivacyController::class, 'requestDeletion']);
 
 return $router;

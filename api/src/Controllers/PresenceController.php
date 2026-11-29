@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CoachAtleet\Controllers;
+
+use CoachAtleet\Auth;
+use CoachAtleet\Database;
+use CoachAtleet\Response;
+
+// 3.4 Presentie. Formule exact uit Figma sectie 0.3: (gedaan + deels) ÷ (gepland − afgemeld).
+final class PresenceController
+{
+    public static function show(): void
+    {
+        $coachId = Auth::requireLogin();
+        if ($coachId === null) {
+            return;
+        }
+
+        $period = (string) ($_GET['period'] ?? 'maand'); // 'week' of 'maand'
+        $pdo = Database::connection();
+
+        $dateFilter = $period === 'week'
+            ? 't.training_date >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)'
+            : "t.training_date >= DATE_FORMAT(CURDATE(), '%Y-%m-01')";
+
+        $athletes = $pdo->prepare(
+            "SELECT u.id, u.name FROM coach_athlete_links l JOIN users u ON u.id = l.athlete_id
+             WHERE l.coach_id = ? AND l.status = 'accepted' ORDER BY u.name"
+        );
+        $athletes->execute([$coachId]);
+
+        $countsStmt = $pdo->prepare(
+            "SELECT c.status, COUNT(*) AS n
+             FROM completions c
+             JOIN trainings t ON t.id = c.training_id
+             WHERE t.created_by_coach_id = ? AND c.athlete_id = ? AND {$dateFilter}
+             GROUP BY c.status"
+        );
+
+        $rows = [];
+        foreach ($athletes->fetchAll() as $athlete) {
+            $countsStmt->execute([$coachId, $athlete['id']]);
+            $counts = array_fill_keys(['gedaan', 'deels', 'gestopt', 'niet_gedaan', 'afgemeld', 'niet_ingevuld'], 0);
+            foreach ($countsStmt->fetchAll() as $row) {
+                $counts[$row['status']] = (int) $row['n'];
+            }
+
+            $planned = array_sum($counts);
+            $denominator = $planned - $counts['afgemeld'];
+            $percentage = $denominator > 0 ? (int) round((($counts['gedaan'] + $counts['deels']) / $denominator) * 100) : null;
+
+            $rows[] = [
+                'athleteId' => (int) $athlete['id'],
+                'athleteName' => $athlete['name'],
+                'counts' => $counts,
+                'percentage' => $percentage,
+            ];
+        }
+
+        $withPercentage = array_filter($rows, static fn (array $r) => $r['percentage'] !== null);
+        $average = $withPercentage !== []
+            ? (int) round(array_sum(array_column($withPercentage, 'percentage')) / count($withPercentage))
+            : null;
+
+        Response::json([
+            'period' => $period,
+            'averagePercentage' => $average,
+            'athletes' => $rows,
+        ]);
+    }
+}

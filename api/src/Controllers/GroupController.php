@@ -70,7 +70,7 @@ final class GroupController
             return;
         }
 
-        $group = $pdo->prepare('SELECT id, name, discipline FROM `groups` WHERE id = ?');
+        $group = $pdo->prepare('SELECT id, name, discipline, reminder_enabled, complaint_notify_enabled FROM `groups` WHERE id = ?');
         $group->execute([$id]);
         $groupRow = $group->fetch();
 
@@ -86,6 +86,8 @@ final class GroupController
             'id' => (int) $groupRow['id'],
             'name' => $groupRow['name'],
             'discipline' => $groupRow['discipline'],
+            'reminderEnabled' => (bool) $groupRow['reminder_enabled'],
+            'complaintNotifyEnabled' => (bool) $groupRow['complaint_notify_enabled'],
             'members' => array_map(static fn (array $m) => [
                 'id' => (int) $m['id'],
                 'name' => $m['name'],
@@ -114,7 +116,19 @@ final class GroupController
             return;
         }
 
-        $pdo->prepare('UPDATE `groups` SET name = ? WHERE id = ?')->execute([$name, $id]);
+        // 3.10 "Standaard voor deze groep": herinnering afronden + melding bij klacht.
+        // COALESCE behoudt de huidige waarde als het veld niet is meegestuurd.
+        $pdo->prepare(
+            'UPDATE `groups` SET name = :name,
+                reminder_enabled = COALESCE(:reminder_enabled, reminder_enabled),
+                complaint_notify_enabled = COALESCE(:complaint_notify_enabled, complaint_notify_enabled)
+             WHERE id = :id'
+        )->execute([
+            'name' => $name,
+            'reminder_enabled' => array_key_exists('reminder_enabled', $input) ? (int) (bool) $input['reminder_enabled'] : null,
+            'complaint_notify_enabled' => array_key_exists('complaint_notify_enabled', $input) ? (int) (bool) $input['complaint_notify_enabled'] : null,
+            'id' => $id,
+        ]);
         Response::json(['status' => 'ok']);
     }
 
