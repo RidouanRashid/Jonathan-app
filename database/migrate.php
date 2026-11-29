@@ -82,7 +82,10 @@ foreach ($files as $file) {
     }
 
     $sql = file_get_contents($file);
-    $statements = array_filter(array_map('trim', explode(';', $sql)));
+    // Strip '-- ...' commentaarregels vóór het splitsen op ';' — anders breekt een
+    // toevallige ';' in Nederlandstalige commentaartekst de boel (gebeurde eerder tweemaal).
+    $withoutComments = preg_replace('/^--.*$/m', '', $sql);
+    $statements = array_filter(array_map('trim', explode(';', $withoutComments)));
 
     try {
         foreach ($statements as $statement) {

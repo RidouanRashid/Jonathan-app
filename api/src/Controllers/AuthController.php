@@ -89,7 +89,7 @@ final class AuthController
             }
             if ($isCoach) {
                 $pdo->prepare('INSERT INTO coach_profiles (user_id, club_name, code) VALUES (?, ?, ?)')
-                    ->execute([$userId, $clubName, self::generateCoachCode($pdo)]);
+                    ->execute([$userId, $clubName, self::generateCoachCode($pdo, $name)]);
             }
 
             // 4.15: als een COACH zich aanmeldt via de persoonlijke uitnodigingslink van een atleet,
@@ -253,11 +253,24 @@ final class AuthController
         ];
     }
 
-    private static function generateCoachCode(PDO $pdo): string
+    // Formaat "MK-4821" (initialen-koppelteken-4 cijfers), zoals getoond op 3.11/3.12.
+    private static function generateCoachCode(PDO $pdo, string $name): string
     {
+        $words = array_values(array_filter(preg_split('/\s+/', trim($name)) ?: []));
+        $initials = '';
+        foreach (array_slice($words, 0, 2) as $word) {
+            $letter = preg_replace('/[^a-zA-Z]/', '', $word);
+            if ($letter !== '') {
+                $initials .= strtoupper($letter[0]);
+            }
+        }
+        if ($initials === '') {
+            $initials = 'CA';
+        }
+
+        $exists = $pdo->prepare('SELECT 1 FROM coach_profiles WHERE code = ?');
         do {
-            $code = strtoupper(substr(bin2hex(random_bytes(4)), 0, 6));
-            $exists = $pdo->prepare('SELECT 1 FROM coach_profiles WHERE code = ?');
+            $code = $initials . '-' . str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
             $exists->execute([$code]);
         } while ($exists->fetch() !== false);
 
