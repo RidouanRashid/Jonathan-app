@@ -32,18 +32,16 @@ Ochtendcheck `135:1087`, Koppelingen `135:998`) wordt **niet gebouwd**.
 een registratiescherm voor een platform-credential — zonder een eerder geregistreerde credential valt dit scherm dus
 altijd terug op de wachtwoordlink. Apple/Google-knoppen op `/inloggen` zijn zichtbaar maar bewust niet functioneel
 (optioneel, "later" volgens de opdracht).
-| `/coach-zoeken` | 4.1 Coach zoeken (`13:498`) | 9.3 (`204:2145`) | `GET /api/coaches/search` · `POST /api/links/request` | todo |
-| `/coach-toevoegen` | 4.15 Coach uitnodigen (`186:1469`) | 9.22 Coach toevoegen (`206:3469`) | `POST /api/links/invite` | todo |
 
 ## 2 · Coach — Planning & uploaden
 
 | Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
 |---|---|---|---|---|
-| `/overzicht` | 2.1 Overzicht (coach) (`10:124`) · 2.15 Eerste keer, lege staat (`185:1259`) | 8.6 Overzicht (`201:1883`) · 8.7 meldingen (`206:2453`) · 8.5 Eerste keer (`201:1805`) | `GET /api/coach/overview` | todo |
-| `/planning` | 2.2 Weekplanning (`10:225`) | 8.8 Planning – week (`189:1503`) | `GET /api/trainings?week=` | todo |
+| `/overzicht` | 2.1 Overzicht (coach) (`10:124`) · 2.15 Eerste keer, lege staat (`185:1259`, **nog niet als leeg-staat gebouwd**) | 8.6 Overzicht (`201:1883`) · 8.7 meldingen (`206:2453`) · 8.5 Eerste keer (`201:1805`) | `GET /api/coach/overview` | klaar (mobiel)* |
+| `/planning` | 2.2 Weekplanning (`10:225`) | 8.8 Planning – week (`189:1503`) | `GET /api/trainings?week=&group_id=` | klaar (mobiel) |
 | `/planning/week-kiezen` | 2.3 (`133:907`) | 8.9 (`201:2035`, dialog) | — (client datumlogica) | todo |
 | `/planning/week-kopieren` | 2.4 (`159:1386`) | 8.11 (`202:1879`, dialog) | `POST /api/trainings/weeks/copy` | todo |
-| `/training/nieuw` (en `/training/:id/bewerken`) | 2.5 Sjabloon kiezen (`169:1244`) · 2.6 Training maken (`10:327`) · 2.7 Blok toevoegen (`10:447`) · 2.8 Oefening bewerken (`10:511`) · 2.9 Oefening – per serie (`88:801`) | 8.10 Training maken (`202:1680`, alles-in-1 dialog) | `GET /api/templates` · `POST /api/trainings` · `POST /api/trainings/:id/blocks` · `PUT /api/exercises/:id` | todo |
+| `/training/nieuw` (en `/training/:id/bewerken`) | 2.5 Sjabloon kiezen (`169:1244`) · 2.6 Training maken (`10:327`) · 2.7 Blok toevoegen (`10:447`) · 2.8 Oefening bewerken (`10:511`) · 2.9 Oefening – per serie (`88:801`) | 8.10 Training maken (`202:1680`, alles-in-1 dialog) | `GET /api/templates` · `POST /api/trainings` · `POST /api/trainings/:id/{publish,cancel,move}` · `POST /api/trainings/:id/blocks` · `POST /api/blocks/:id/exercises` · `POST /api/exercises/:id/series` — **API klaar en getest**, frontend-scherm nog niet gebouwd | todo (frontend) |
 | `/upload` | 2.10 Uploaden – bron kiezen (`11:280`) | 8.14 Uploaden (`202:2501`) | `POST /api/uploads` | todo |
 | `/upload/:id/verwerken` | 2.11 (`11:359`) | onderdeel van 8.14/8.15 | `GET /api/uploads/:id/status` | todo |
 | `/upload/:id/controleren` | 2.12 (`11:419`) | 8.15 Controleren (`202:2587`) | `GET/PUT /api/uploads/:id/rows` | todo |
@@ -51,6 +49,12 @@ altijd terug op de wachtwoordlink. Apple/Google-knoppen op `/inloggen` zijn zich
 | `/upload/beheren` | 2.14 (`103:854`) | 8.17 (`202:2891`) | `GET/DELETE /api/uploads` | todo |
 | `/training/:id/afgelasten-verplaatsen` | 2.16 (`185:1326`) | 8.12 (`202:2082`, dialog) | `PUT /api/trainings/:id/status` · `PUT /api/trainings/:id/move` | todo |
 | `/training/:id/aanpassen/:athleteId` | 2.17 (`185:1360`) | 8.13 (`202:2288`, dialog) | `POST /api/trainings/:id/overrides` | todo |
+
+`*` 2.15 "Eerste keer (coach)" (de lege-staat met het 3-stappen-onboarding-lijstje) is nog niet als aparte leeg-staat
+op `/overzicht` gebouwd — nu toont `/overzicht` gewoon lege secties als er niets is. Groepen (3.10) en atleten
+uitnodigen (3.12) bestaan ook nog niet als scherm, dus de genoemde stappen zijn nog niet allemaal bereikbaar.
+`GroupController` (groepen + instant-accept join-link/QR) en de volledige trainingsbouwer (`TrainingController`) zijn
+wel al af en getest in de API — zie de commit-geschiedenis.
 
 ## 3 · Coach — Opvolgen & atleten
 
