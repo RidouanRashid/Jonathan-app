@@ -40,7 +40,7 @@ export function FillPr() {
     try {
       await apiFetch('/prs', {
         method: 'POST',
-        body: JSON.stringify({ exercise_name: exerciseName, value: value.trim(), is_estimated: isEstimated }),
+        body: JSON.stringify({ exercise_name: exerciseName, value: value.trim(), is_estimated: isEstimated, category: 'kracht' }),
       })
       const rest = queue!.slice(1)
       setQueue(rest)

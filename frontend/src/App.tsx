@@ -12,12 +12,11 @@ import { NotificationsPrompt } from './routes/onboarding/NotificationsPrompt'
 import { ForgotPassword } from './routes/onboarding/ForgotPassword'
 import { CheckEmail } from './routes/onboarding/CheckEmail'
 import { FindCoach } from './routes/onboarding/FindCoach'
-import { Placeholder } from './routes/Placeholder'
 import { RequireCoach, RequireAthlete, RequireUser } from './lib/RequireAuth'
 import { Overview } from './routes/coach/Overview'
 import { WeekPlanning } from './routes/coach/WeekPlanning'
 import { Athletes } from './routes/coach/Athletes'
-import { AthleteProfile } from './routes/coach/AthleteProfile'
+import { AthleteProfile as CoachViewOfAthlete } from './routes/coach/AthleteProfile'
 import { Completions } from './routes/coach/Completions'
 import { CompletionDetail } from './routes/coach/CompletionDetail'
 import { ComplaintDetail } from './routes/coach/ComplaintDetail'
@@ -27,9 +26,7 @@ import { ChatThread } from './routes/coach/ChatThread'
 import { LinkRequests } from './routes/coach/LinkRequests'
 import { GroupManage } from './routes/coach/GroupManage'
 import { InviteAthletes } from './routes/coach/InviteAthletes'
-import { CoachProfile } from './routes/coach/CoachProfile'
 import { GroupMessage } from './routes/coach/GroupMessage'
-import { Privacy } from './routes/coach/Privacy'
 import { TemplatePicker } from './routes/coach/TemplatePicker'
 import { TrainingEditor } from './routes/coach/TrainingEditor'
 import { AthleteOverride } from './routes/coach/AthleteOverride'
@@ -49,6 +46,16 @@ import { FillPr } from './routes/athlete/FillPr'
 import { AthleteChats } from './routes/athlete/AthleteChats'
 import { Afronden } from './routes/athlete/Afronden'
 import { NogInvullen } from './routes/athlete/NogInvullen'
+import { ProfileRouter } from './routes/ProfileRouter'
+import { PrivacyRouter } from './routes/PrivacyRouter'
+import { AccountDelete } from './routes/AccountDelete'
+import { HelpContact } from './routes/HelpContact'
+import { MyData } from './routes/MyData'
+import { Settings } from './routes/athlete/Settings'
+
+function AnyUser({ children }: { children: ReactNode }) {
+  return <RequireUser>{children}</RequireUser>
+}
 
 function Coach({ children }: { children: ReactNode }) {
   return <RequireCoach>{children}</RequireCoach>
@@ -82,7 +89,7 @@ export default function App() {
 
         {/* Sectie 3 — coach: opvolgen & atleten (zie docs/screens.md) */}
         <Route path="/atleten" element={<Coach><Athletes /></Coach>} />
-        <Route path="/atleet/:id" element={<Coach><AthleteProfile /></Coach>} />
+        <Route path="/atleet/:id" element={<Coach><CoachViewOfAthlete /></Coach>} />
         <Route path="/afrondingen" element={<Coach><Completions /></Coach>} />
         <Route path="/afronding/:id" element={<Coach><CompletionDetail /></Coach>} />
         <Route path="/klacht/:id" element={<Coach><ComplaintDetail /></Coach>} />
@@ -93,8 +100,6 @@ export default function App() {
         <Route path="/groep/:id/beheren" element={<Coach><GroupManage /></Coach>} />
         <Route path="/groep/:id/uitnodigen" element={<Coach><InviteAthletes /></Coach>} />
         <Route path="/bericht-aan-groep" element={<Coach><GroupMessage /></Coach>} />
-        <Route path="/profiel" element={<Coach><CoachProfile /></Coach>} />
-        <Route path="/privacy" element={<Coach><Privacy /></Coach>} />
         <Route path="/planning/sjabloon-kiezen" element={<Coach><TemplatePicker /></Coach>} />
         <Route path="/training/nieuw" element={<Coach><TrainingEditor /></Coach>} />
         <Route path="/training/:id/bewerken" element={<Coach><TrainingEditor /></Coach>} />
@@ -119,11 +124,14 @@ export default function App() {
         {/* Sectie 5 — atleet: ná de training (zie docs/screens.md) */}
         <Route path="/afronden/:trainingId" element={<Athlete><Afronden /></Athlete>} />
         <Route path="/nog-invullen" element={<Athlete><NogInvullen /></Athlete>} />
+        <Route path="/instellingen" element={<Athlete><Settings /></Athlete>} />
 
-        {/* Nog niet gebouwd — volgt in latere secties van fase 1 */}
-        <Route path="/privacy/mijn-gegevens" element={<Placeholder title="Mijn gegevens" section="sectie 3 (coach)" />} />
-        <Route path="/account/verwijderen" element={<Placeholder title="Account verwijderen" section="sectie 5 (atleet)" />} />
-        <Route path="/help" element={<Placeholder title="Help & contact" section="sectie 5 (atleet)" />} />
+        {/* Gedeeld tussen coach en atleet (zie docs/screens.md) */}
+        <Route path="/profiel" element={<AnyUser><ProfileRouter /></AnyUser>} />
+        <Route path="/privacy" element={<AnyUser><PrivacyRouter /></AnyUser>} />
+        <Route path="/privacy/mijn-gegevens" element={<AnyUser><MyData /></AnyUser>} />
+        <Route path="/account/verwijderen" element={<AnyUser><AccountDelete /></AnyUser>} />
+        <Route path="/help" element={<AnyUser><HelpContact /></AnyUser>} />
 
         <Route path="*" element={<Welcome />} />
       </Routes>

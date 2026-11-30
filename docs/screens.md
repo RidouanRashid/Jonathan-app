@@ -143,15 +143,24 @@ in 5.3 Afronden – klachten.
 | `/chat/:id` | 5.8 Chat met coach (`147:1077`) · 5.9 Training koppelen (`147:1169`) · 5.19 Toevoegen aan bericht (`187:1652`) | 9.16 (`205:2352`) · 9.17 Toevoegen aan bericht (`206:3344`) | `GET/POST /api/chats/:id/messages` | klaar (mobiel)******* |
 | `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/athlete/progress` | todo |
 | `/prs` | 5.12 Mijn PR's (`88:943`) | 9.19 (`205:2450`) | `GET /api/prs` | todo |
-| `/profiel` (atleet) | 5.13 Profiel (`14:1072`) | 9.21 Profiel & instellingen (`205:2692`) | `GET/PUT /api/profile` | todo |
+| `/profiel` | 5.13 Profiel atleet (`14:1072`) · 3.11 Profiel coach (`159:1324`) | 9.21 Profiel & instellingen (`205:2692`) | `GET /api/athlete/profile` | klaar (mobiel)********* |
 | `/wedstrijd/afronden` | 5.14 (`187:1428`) | 9.20 Wedstrijd invullen & nieuw PR (`205:2558`) | `POST /api/competitions` | todo |
 | `/pr/nieuw` | 5.15 Nieuw PR (`187:1472`) | onderdeel van 9.20 | `POST /api/prs` | todo |
 | `/afronding/:id/wijzigen` | 5.16 (`187:1496`) | bewerk-actie binnen 8.18/9.9 | `PUT /api/completions/:id` | todo |
-| `/opgeslagen-offline` | 5.17 (`187:1566`) | n.v.t. | — (lokale wachtrij) | todo |
-| `/privacy` (atleet) | 5.20 (`188:1482`) | onderdeel van 9.21 | `GET/PUT /api/privacy-settings` | todo |
-| `/account/verwijderen` (atleet) | 5.21 (`188:1529`) | 9.24 (`206:3630`) | `POST /api/account/delete` | todo |
-| `/instellingen` | 5.22 (`188:1546`) | onderdeel van 8.25/9.21 | `GET/PUT /api/settings` | todo |
-| `/help` | 5.23 Help & contact (`188:1607`) | 9.23 (`205:2836`) | — (statisch) | todo |
+| `/opgeslagen-offline` | 5.17 (`187:1566`) | n.v.t. | — (lokale wachtrij) | todo (PWA-werk, zie 4.13) |
+| `/privacy` | 5.20 Privacy atleet (`188:1482`) · 3.14 Privacy coach (`185:1691`) | onderdeel van 9.21 | `GET/PUT /api/privacy-settings` | klaar (mobiel)********* |
+| `/privacy/mijn-gegevens` | gedeeld, geen eigen node | 9.22 | `GET /api/privacy/my-data` | klaar (mobiel) |
+| `/account/verwijderen` | 5.21 (`188:1529`) — gedeeld met coach | 9.24 (`206:3630`) | `POST /api/account/delete` | klaar (mobiel) |
+| `/instellingen` | 5.22 (`188:1546`) | onderdeel van 8.25/9.21 | `GET/PUT /api/athlete/settings` | klaar (mobiel) |
+| `/help` | 5.23 Help & contact (`188:1607`) — gedeeld met coach | 9.23 (`205:2836`) | — (statisch) | klaar (mobiel) |
+
+`*********` `/profiel` en `/privacy` zijn elk één gedeelde route voor beide rollen
+(`ProfileRouter`/`PrivacyRouter` kiezen CoachProfile/AthleteProfile resp. Privacy/
+AthletePrivacy op basis van `user.activeRole`) — zie CLAUDE.md-incident-notitie voor
+waarom dit zo is opgezet i.p.v. aparte routes per rol. PR-categorie (lopen/kracht) is
+toegevoegd aan `prs` (migratie 017) zodat 5.12 Mijn PR's straks gegroepeerd kan tonen;
+"Wissel naar atleet" (coach-kant) riep tot nu toe nooit `/api/profile/switch-role` aan —
+gefixt in dezelfde wijziging als de atleet-kant "Wissel naar coach".
 
 `********` Eén component met interne stappen i.p.v. 6 aparte routes (zie code-comment in
 `Afronden.tsx`) — de "Voorgesteld: {cijfer}, zoals je coach verwachtte"-hint (5.1) is niet

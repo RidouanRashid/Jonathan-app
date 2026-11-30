@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use CoachAtleet\Controllers\AthleteController;
 use CoachAtleet\Controllers\AthleteInviteController;
+use CoachAtleet\Controllers\AthleteProfileController;
 use CoachAtleet\Controllers\AthleteTodayController;
 use CoachAtleet\Controllers\AthleteTrainingController;
 use CoachAtleet\Controllers\AuthController;
@@ -130,6 +131,12 @@ $router->get('/api/athlete/pending-completions', [AthleteTrainingController::cla
 $router->get('/api/prs', [PrController::class, 'index']);
 $router->get('/api/prs/missing', [PrController::class, 'missing']);
 $router->post('/api/prs', [PrController::class, 'create']);
+
+$router->get('/api/athlete/profile', [AthleteProfileController::class, 'show']);
+$router->get('/api/athlete/settings', [AthleteProfileController::class, 'getSettings']);
+$router->put('/api/athlete/settings', [AthleteProfileController::class, 'updateSettings']);
+$router->get('/api/privacy-settings', [AthleteProfileController::class, 'getPrivacySettings']);
+$router->put('/api/privacy-settings', [AthleteProfileController::class, 'updatePrivacySettings']);
 
 $router->get('/api/links/requests', [LinksController::class, 'pendingForCoach']);
 $router->post('/api/links/:id/accept', [LinksController::class, 'accept']);

@@ -23,7 +23,7 @@ final class PrController
 
         // Per oefening alleen de meest recente PR (hoogste achieved_at, dan hoogste id).
         $stmt = $pdo->prepare(
-            'SELECT exercise_name, value, is_estimated, achieved_at FROM prs p1
+            'SELECT exercise_name, category, value, is_estimated, achieved_at FROM prs p1
              WHERE athlete_id = ? AND id = (
                  SELECT id FROM prs p2 WHERE p2.athlete_id = p1.athlete_id AND p2.exercise_name = p1.exercise_name
                  ORDER BY achieved_at DESC, id DESC LIMIT 1
@@ -33,6 +33,7 @@ final class PrController
 
         Response::json(['prs' => array_map(static fn (array $r) => [
             'exerciseName' => $r['exercise_name'],
+            'category' => $r['category'],
             'value' => $r['value'],
             'isEstimated' => (bool) $r['is_estimated'],
             'achievedAt' => $r['achieved_at'],
@@ -78,10 +79,14 @@ final class PrController
             return;
         }
         $isEstimated = !empty($input['is_estimated']);
+        $category = $input['category'] ?? null;
+        if ($category !== null && !in_array($category, ['lopen', 'kracht'], true)) {
+            $category = null;
+        }
 
         $pdo->prepare(
-            'INSERT INTO prs (athlete_id, exercise_name, value, is_estimated, achieved_at) VALUES (?, ?, ?, ?, CURDATE())'
-        )->execute([$athleteId, $exerciseName, $value, $isEstimated ? 1 : 0]);
+            'INSERT INTO prs (athlete_id, exercise_name, category, value, is_estimated, achieved_at) VALUES (?, ?, ?, ?, ?, CURDATE())'
+        )->execute([$athleteId, $exerciseName, $category, $value, $isEstimated ? 1 : 0]);
 
         Response::json(['id' => (int) $pdo->lastInsertId()], 201);
     }
