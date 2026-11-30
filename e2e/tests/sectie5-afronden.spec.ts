@@ -122,3 +122,44 @@ test('atleet: nog invullen toont openstaande trainingen', async ({ page, request
 
   await coachCtx.dispose()
 })
+
+test('atleet: afronding wijzigen binnen 24 uur, geweigerd daarna', async ({ page, request: athleteRequest }) => {
+  const stamp = Date.now() + 3
+  const { coachCtx, groupId } = await setupAthleteWithCoach(page, athleteRequest, stamp)
+
+  const today = new Date().toISOString().slice(0, 10)
+  const trainingRes = await coachCtx.post('/api/trainings', {
+    data: { title: 'Tempo 300m', date: today, time: '23:59', group_id: groupId },
+  })
+  const { id: trainingId } = await trainingRes.json()
+  await coachCtx.post(`/api/trainings/${trainingId}/publish`, { data: { group_id: groupId } })
+
+  await page.goto(`/afronden/${trainingId}`)
+  await page.getByText('Klaar in 2 tikken').waitFor()
+  await page.getByRole('button', { name: '6', exact: true }).click()
+  await page.getByRole('button', { name: 'Versturen naar coach' }).click()
+  await page.getByText('Verstuurd naar je coach').waitFor()
+
+  await page.getByRole('button', { name: 'Afronding wijzigen' }).click()
+  await page.getByText('Kan tot 24 uur na de training').waitFor()
+  await shot(page, '5.16-afronding-wijzigen')
+  await page.getByText('Deels', { exact: true }).click()
+  await page.getByRole('button', { name: 'Wijziging opslaan' }).click()
+  await page.waitForURL(`**/training/${trainingId}/terugkijken`)
+  await expect(page.getByText('Deels', { exact: true })).toBeVisible()
+
+  // Een training van ver in het verleden: het 24-uursvenster is al gesloten.
+  const oldTrainingRes = await coachCtx.post('/api/trainings', {
+    data: { title: 'Oude training', date: '2020-01-01', time: '10:00', group_id: groupId },
+  })
+  const { id: oldTrainingId } = await oldTrainingRes.json()
+  await coachCtx.post(`/api/trainings/${oldTrainingId}/publish`, { data: { group_id: groupId } })
+  await page.request.post('/api/completions', { data: { training_id: oldTrainingId, status: 'gedaan' } })
+
+  await page.goto(`/afronding/${oldTrainingId}/wijzigen`)
+  await page.getByText('Deels', { exact: true }).click()
+  await page.getByRole('button', { name: 'Wijziging opslaan' }).click()
+  await page.getByText(/langer dan 24 uur/).waitFor()
+
+  await coachCtx.dispose()
+})

@@ -113,6 +113,10 @@ export function TrainingReview() {
       <Button variant="dark" className="mt-6 w-full" onClick={() => openChatWith(review.coachId, navigate)}>
         Bespreek deze training
       </Button>
+
+      <button type="button" onClick={() => navigate(`/afronding/${id}/wijzigen`)} className="mt-4 block w-full text-center text-sm font-semibold text-accent-text">
+        Afronding wijzigen
+      </button>
     </div>
   )
 }

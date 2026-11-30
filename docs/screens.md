@@ -146,13 +146,18 @@ in 5.3 Afronden – klachten.
 | `/profiel` | 5.13 Profiel atleet (`14:1072`) · 3.11 Profiel coach (`159:1324`) | 9.21 Profiel & instellingen (`205:2692`) | `GET /api/athlete/profile` | klaar (mobiel)********* |
 | `/wedstrijd/afronden` | 5.14 (`187:1428`) | 9.20 Wedstrijd invullen & nieuw PR (`205:2558`) | `POST /api/competitions` | todo |
 | `/pr/nieuw` | 5.15 Nieuw PR (`187:1472`) | onderdeel van 9.20 | `POST /api/prs` | todo |
-| `/afronding/:id/wijzigen` | 5.16 (`187:1496`) | bewerk-actie binnen 8.18/9.9 | `PUT /api/completions/:id` | todo |
+| `/afronding/:trainingId/wijzigen` | 5.16 (`187:1496`) | bewerk-actie binnen 8.18/9.9 | `PUT /api/completions/:id` | klaar (mobiel)********** |
 | `/opgeslagen-offline` | 5.17 (`187:1566`) | n.v.t. | — (lokale wachtrij) | todo (PWA-werk, zie 4.13) |
 | `/privacy` | 5.20 Privacy atleet (`188:1482`) · 3.14 Privacy coach (`185:1691`) | onderdeel van 9.21 | `GET/PUT /api/privacy-settings` | klaar (mobiel)********* |
 | `/privacy/mijn-gegevens` | gedeeld, geen eigen node | 9.22 | `GET /api/privacy/my-data` | klaar (mobiel) |
 | `/account/verwijderen` | 5.21 (`188:1529`) — gedeeld met coach | 9.24 (`206:3630`) | `POST /api/account/delete` | klaar (mobiel) |
 | `/instellingen` | 5.22 (`188:1546`) | onderdeel van 8.25/9.21 | `GET/PUT /api/athlete/settings` | klaar (mobiel) |
 | `/help` | 5.23 Help & contact (`188:1607`) — gedeeld met coach | 9.23 (`205:2836`) | — (statisch) | klaar (mobiel) |
+
+`**********` Route gebruikt `:trainingId` i.p.v. `:id` (completion-id) — alle entry-points
+(4.8, 5.6) kennen de training-id al, niet per se de completion-id; `CompletionController::
+update()` haalt die er zelf bij op. Het 24-uurs-bewerkvenster wordt nu ook server-side
+afgedwongen (`409 edit_window_closed`), niet alleen als UI-tekst.
 
 `*********` `/profiel` en `/privacy` zijn elk één gedeelde route voor beide rollen
 (`ProfileRouter`/`PrivacyRouter` kiezen CoachProfile/AthleteProfile resp. Privacy/

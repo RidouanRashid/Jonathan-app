@@ -81,6 +81,24 @@ final class CompletionControllerTest extends DatabaseTestCase
         self::assertSame(404, $result['status']);
     }
 
+    public function testUpdateRejectedAfter24HourEditWindow(): void
+    {
+        $coachId = $this->createUser('mark11@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
+        $athleteId = $this->createUser('sanne11@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $this->pdo->prepare("INSERT INTO trainings (created_by_coach_id, title, training_date, status) VALUES (?, 'Tempo', '2020-01-01', 'gepubliceerd')")
+            ->execute([$coachId]);
+        $trainingId = (int) $this->pdo->lastInsertId();
+        $this->pdo->prepare("INSERT INTO completions (training_id, athlete_id, status, submitted_at) VALUES (?, ?, 'gedaan', NOW())")
+            ->execute([$trainingId, $athleteId]);
+        $completionId = (int) $this->pdo->lastInsertId();
+
+        $this->loginAs($athleteId);
+        Json::setTestBody(['status' => 'deels']);
+        $result = $this->capture(static fn () => CompletionController::update((string) $completionId));
+
+        self::assertSame(409, $result['status']);
+    }
+
     private function seedCompletion(int $coachId, int $athleteId, string $status = 'gedaan'): int
     {
         $this->pdo->prepare(

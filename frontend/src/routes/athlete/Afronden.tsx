@@ -178,6 +178,10 @@ export function Afronden() {
           </ul>
         </div>
 
+        <button type="button" onClick={() => navigate(`/afronding/${trainingId}/wijzigen`)} className="mt-4 text-sm font-semibold text-accent-text">
+          Afronding wijzigen
+        </button>
+
         <Button variant="dark" className="mt-6 w-full" onClick={() => navigate('/vandaag')}>
           Terug naar Vandaag
         </Button>

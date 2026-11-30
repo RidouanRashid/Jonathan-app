@@ -46,6 +46,7 @@ import { FillPr } from './routes/athlete/FillPr'
 import { AthleteChats } from './routes/athlete/AthleteChats'
 import { Afronden } from './routes/athlete/Afronden'
 import { NogInvullen } from './routes/athlete/NogInvullen'
+import { AfrondingWijzigen } from './routes/athlete/AfrondingWijzigen'
 import { ProfileRouter } from './routes/ProfileRouter'
 import { PrivacyRouter } from './routes/PrivacyRouter'
 import { AccountDelete } from './routes/AccountDelete'
@@ -123,6 +124,7 @@ export default function App() {
 
         {/* Sectie 5 — atleet: ná de training (zie docs/screens.md) */}
         <Route path="/afronden/:trainingId" element={<Athlete><Afronden /></Athlete>} />
+        <Route path="/afronding/:trainingId/wijzigen" element={<Athlete><AfrondingWijzigen /></Athlete>} />
         <Route path="/nog-invullen" element={<Athlete><NogInvullen /></Athlete>} />
         <Route path="/instellingen" element={<Athlete><Settings /></Athlete>} />
 

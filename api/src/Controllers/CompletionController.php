@@ -81,10 +81,22 @@ final class CompletionController
         }
 
         $pdo = Database::connection();
-        $existing = $pdo->prepare('SELECT training_id FROM completions WHERE id = ? AND athlete_id = ?');
+        $existing = $pdo->prepare(
+            'SELECT c.training_id, t.training_date, t.training_time FROM completions c
+             JOIN trainings t ON t.id = c.training_id
+             WHERE c.id = ? AND c.athlete_id = ?'
+        );
         $existing->execute([$id, $athleteId]);
-        if ($existing->fetch() === false) {
+        $row = $existing->fetch();
+        if ($row === false) {
             Response::error('not_found', 404);
+            return;
+        }
+
+        // 5.16 "Kan tot 24 uur na de training": wijzigen mag niet meer na dat venster.
+        $reference = new \DateTimeImmutable($row['training_date'] . ' ' . ($row['training_time'] ?? '00:00:00'));
+        if (new \DateTimeImmutable() > $reference->modify('+24 hours')) {
+            Response::error('edit_window_closed', 409);
             return;
         }
 
