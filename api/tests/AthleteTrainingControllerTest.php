@@ -134,6 +134,20 @@ final class AthleteTrainingControllerTest extends DatabaseTestCase
         self::assertSame('2020-01-05', $result['body']['trainings'][0]['date']);
     }
 
+    public function testFeedIncludesPastAndFutureTrainingsNewestFirst(): void
+    {
+        $coachId = $this->makeCoach();
+        $athleteId = $this->makeAthlete();
+        $this->assignTraining($coachId, $athleteId, '2020-01-05');
+        $this->assignTraining($coachId, $athleteId, '2030-06-15');
+
+        $this->loginAs($athleteId);
+        $result = $this->capture(static fn () => AthleteTrainingController::feed());
+
+        self::assertCount(2, $result['body']['trainings']);
+        self::assertSame('2030-06-15', $result['body']['trainings'][0]['date']);
+    }
+
     public function testPendingCompletionsListsPastPublishedTrainingsWithoutCompletion(): void
     {
         $coachId = $this->makeCoach();

@@ -49,6 +49,8 @@ import { NogInvullen } from './routes/athlete/NogInvullen'
 import { AfrondingWijzigen } from './routes/athlete/AfrondingWijzigen'
 import { MyPrs } from './routes/athlete/MyPrs'
 import { Progressie } from './routes/athlete/Progressie'
+import { AddToMessage } from './routes/AddToMessage'
+import { TrainingPicker } from './routes/TrainingPicker'
 import { ProfileRouter } from './routes/ProfileRouter'
 import { PrivacyRouter } from './routes/PrivacyRouter'
 import { AccountDelete } from './routes/AccountDelete'
@@ -99,6 +101,8 @@ export default function App() {
         <Route path="/presentie" element={<Coach><Presence /></Coach>} />
         <Route path="/chats" element={<Coach><Chats /></Coach>} />
         <Route path="/chat/:id" element={<RequireUser><ChatThread /></RequireUser>} />
+        <Route path="/chat/toevoegen" element={<RequireUser><AddToMessage /></RequireUser>} />
+        <Route path="/chat/training-koppelen" element={<RequireUser><TrainingPicker /></RequireUser>} />
         <Route path="/koppelverzoeken" element={<Coach><LinkRequests /></Coach>} />
         <Route path="/groep/:id/beheren" element={<Coach><GroupManage /></Coach>} />
         <Route path="/groep/:id/uitnodigen" element={<Coach><InviteAthletes /></Coach>} />

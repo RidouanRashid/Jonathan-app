@@ -140,12 +140,14 @@ in 5.3 Afronden – klachten.
 | `/afronden/:trainingId` | 5.1 snel (`156:1153`) · 5.2 hoe ging het (`14:608`) · 5.3 klachten (`14:808`) · 5.4 resultaten (`14:685`) · 5.5 versturen (`14:906`) · 5.6 Verzonden (`14:957`) | 9.8 Afronden – uitgebreid (`204:2178`) · 9.9 Vandaag – afgerond (`206:2917`) | `POST /api/completions` · `POST /api/complaints` | klaar (mobiel)******** |
 | `/nog-invullen` | 5.7 (`169:1472`) | onderdeel van `/vandaag` / `/afrondingen` | `GET /api/athlete/pending-completions` | klaar (mobiel) |
 | `/chat` | 5.18 Chats (`187:1588`) | 9.16 Chat (`205:2352`) | `GET /api/chats` | klaar (mobiel)******* |
-| `/chat/:id` | 5.8 Chat met coach (`147:1077`) · 5.9 Training koppelen (`147:1169`) · 5.19 Toevoegen aan bericht (`187:1652`) | 9.16 (`205:2352`) · 9.17 Toevoegen aan bericht (`206:3344`) | `GET/POST /api/chats/:id/messages` | klaar (mobiel)******* |
+| `/chat/:id` | 5.8 Chat met coach (`147:1077`) | 9.16 (`205:2352`) · 9.17 Toevoegen aan bericht (`206:3344`) | `GET/POST /api/chats/:id/messages` | klaar (mobiel)******* |
+| `/chat/toevoegen` | 5.19 Toevoegen aan bericht (`187:1652`) | — | — | klaar (mobiel)************* |
+| `/chat/training-koppelen` | 5.9 Training koppelen (`147:1169`) | — | `GET /api/athlete/trainings/feed` | klaar (mobiel) |
 | `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/prs` · `GET /api/athlete/profile` | klaar (mobiel)*********** |
 | `/prs` | 5.12 Mijn PR's (`88:943`) | 9.19 (`205:2450`) | `GET /api/prs` | klaar (mobiel) |
 | `/profiel` | 5.13 Profiel atleet (`14:1072`) · 3.11 Profiel coach (`159:1324`) | 9.21 Profiel & instellingen (`205:2692`) | `GET /api/athlete/profile` | klaar (mobiel)********* |
-| `/wedstrijd/afronden` | 5.14 (`187:1428`) | 9.20 Wedstrijd invullen & nieuw PR (`205:2558`) | `POST /api/competitions` | todo |
-| `/pr/nieuw` | 5.15 Nieuw PR (`187:1472`) | onderdeel van 9.20 | `POST /api/prs` | todo |
+| `/wedstrijd/afronden` | 5.14 (`187:1428`) | 9.20 Wedstrijd invullen & nieuw PR (`205:2558`) | `POST /api/competitions` | geblokkeerd************ |
+| `/pr/nieuw` | 5.15 Nieuw PR (`187:1472`) | onderdeel van 9.20 | `POST /api/prs` | geblokkeerd************ |
 | `/afronding/:trainingId/wijzigen` | 5.16 (`187:1496`) | bewerk-actie binnen 8.18/9.9 | `PUT /api/completions/:id` | klaar (mobiel)********** |
 | `/opgeslagen-offline` | 5.17 (`187:1566`) | n.v.t. | — (lokale wachtrij) | todo (PWA-werk, zie 4.13) |
 | `/privacy` | 5.20 Privacy atleet (`188:1482`) · 3.14 Privacy coach (`185:1691`) | onderdeel van 9.21 | `GET/PUT /api/privacy-settings` | klaar (mobiel)********* |
@@ -153,6 +155,26 @@ in 5.3 Afronden – klachten.
 | `/account/verwijderen` | 5.21 (`188:1529`) — gedeeld met coach | 9.24 (`206:3630`) | `POST /api/account/delete` | klaar (mobiel) |
 | `/instellingen` | 5.22 (`188:1546`) | onderdeel van 8.25/9.21 | `GET/PUT /api/athlete/settings` | klaar (mobiel) |
 | `/help` | 5.23 Help & contact (`188:1607`) — gedeeld met coach | 9.23 (`205:2836`) | — (statisch) | klaar (mobiel) |
+
+`*************` Foto/video en camera (de andere 2 opties op dit scherm) zijn bewust niet
+gebouwd: dat vereist een nieuwe upload/opslag-voorziening voor chat-bijlagen die nergens
+anders bestaat (`messages` heeft alleen een `training_id`-kolom). Alleen "Training" is
+functioneel. De rijkere, tappable trainingkaartje-in-bubbel-weergave uit het Figma-
+onderzoek (icoon + titel + meta + chevron, navigeert naar 4.8) is ook nog niet gebouwd —
+berichten tonen het gekoppelde schema nog als eenvoudige grijze pil, niet klikbaar. De
+"system"-regel-variant (audit bij schema-wijziging vanuit chat) bestaat evenmin.
+`ChatThread`/`Chats` (sectie 3) zijn hergebruikt voor beide rollen; de snelle-antwoorden
+verschillen nu wel per rol (`👍 Goed gedaan`/`Rust goed uit`/`Bel me even` voor coach,
+`👍`/`Komt goed`/`Ik kom later`/`Bedankt!` voor atleet), zoals het onderzoek liet zien.
+
+`************` Geen enkel onderzocht Figma-scherm (secties 1 t/m 5) maakt ooit een
+`competitions`-rij aan — 5.14 "Wedstrijd afronden" gaat er expliciet van uit dat de
+wedstrijd zelf al bestaat (TopBar toont alleen naam/datum/locatie, geen invoervelden
+daarvoor). Zonder een aanmaak-scherm is deze flow niet met echte data te testen zonder
+zelf een nieuwe, nergens gespecificeerde aanmaak-UI te verzinnen. Daarnaast mist het
+schema, zoals eerder vastgesteld: een plek voor het ruwe wedstrijdresultaat los van de
+PR-logica, plus `ronde`/`plaats`/`elektronische_tijd`. Keuze: niet bouwen totdat hierover
+een beslissing is — vraag het de gebruiker voordat dit opgepakt wordt.
 
 `***********` Geen apart `GET /api/athlete/progress`-endpoint — hergebruikt gewoon
 `/api/prs` + `/api/athlete/profile`, geen nieuwe data nodig. Figma's "Kilometers per

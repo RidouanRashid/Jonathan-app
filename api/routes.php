@@ -124,6 +124,7 @@ $router->post('/api/trainings/:id/signout', [AthleteTodayController::class, 'sig
 $router->delete('/api/trainings/:id/signout', [AthleteTodayController::class, 'undoSignoff']);
 $router->get('/api/athlete/trainings', [AthleteTrainingController::class, 'index']);
 $router->get('/api/athlete/trainings/history', [AthleteTrainingController::class, 'history']);
+$router->get('/api/athlete/trainings/feed', [AthleteTrainingController::class, 'feed']);
 $router->get('/api/athlete/trainings/:id', [AthleteTrainingController::class, 'show']);
 $router->get('/api/athlete/trainings/:id/review', [AthleteTodayController::class, 'completion']);
 $router->get('/api/athlete/pending-completions', [AthleteTrainingController::class, 'pendingCompletions']);

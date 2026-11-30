@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { TopBar } from '../../components/TopBar'
 import { ChatBubble } from '../../components/ChatBubble'
 import { apiFetch } from '../../lib/api'
+import { useAuth } from '../../lib/AuthContext'
 
 interface Message {
   id: number
@@ -13,18 +14,35 @@ interface Message {
   trainingTitle: string | null
   createdAt: string
 }
+interface AttachedTraining {
+  id: number
+  title: string
+}
 
-const QUICK_REPLIES = ['👍 Goed gedaan', 'Rust goed uit', 'Bel me even']
+const QUICK_REPLIES_COACH = ['👍 Goed gedaan', 'Rust goed uit', 'Bel me even']
+const QUICK_REPLIES_ATHLETE = ['👍', 'Komt goed', 'Ik kom later', 'Bedankt!']
 
-// Figma 3.6 "Chat met atleet" (node 133:850). Polling elke 5s, zoals de opdracht vraagt
-// (geen websockets).
+// Figma 3.6 "Chat met atleet" (coach, node 133:850) / 5.8 "Chat met coach" (atleet,
+// node 147:1077) — zelfde component voor beide rollen (zie CLAUDE.md-onderzoek: de
+// bubbel-stijlen zijn 1-op-1 herbruikbaar). Polling elke 5s (geen websockets).
 export function ChatThread() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
+  const { user } = useAuth()
   const [otherUserName, setOtherUserName] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
+  const [attached, setAttached] = useState<AttachedTraining | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const state = location.state as { attachedTraining?: AttachedTraining } | null
+    if (state?.attachedTraining) {
+      setAttached(state.attachedTraining)
+      navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [location.state])
 
   useEffect(() => {
     let cancelled = false
@@ -48,11 +66,14 @@ export function ChatThread() {
 
   async function send(body: string) {
     if (!body.trim()) return
-    await apiFetch(`/chats/${id}/messages`, { method: 'POST', body: JSON.stringify({ body }) })
+    await apiFetch(`/chats/${id}/messages`, { method: 'POST', body: JSON.stringify({ body, training_id: attached?.id }) })
     setDraft('')
+    setAttached(null)
     const res = await apiFetch<{ messages: Message[] }>(`/chats/${id}/messages`)
     setMessages(res.messages)
   }
+
+  const quickReplies = user?.activeRole === 'coach' ? QUICK_REPLIES_COACH : QUICK_REPLIES_ATHLETE
 
   return (
     <div className="flex min-h-screen flex-col bg-bg text-ink">
@@ -73,8 +94,16 @@ export function ChatThread() {
       </div>
 
       <div className="border-t border-line bg-card px-4 py-3">
+        {attached && (
+          <div className="mb-2 flex items-center justify-between rounded-lg bg-accent-soft px-3 py-2 text-xs text-accent-text">
+            <span>🏃 Over: {attached.title}</span>
+            <button type="button" onClick={() => setAttached(null)} aria-label="Koppeling verwijderen">
+              ✕
+            </button>
+          </div>
+        )}
         <div className="mb-2 flex gap-2 overflow-x-auto">
-          {QUICK_REPLIES.map((reply) => (
+          {quickReplies.map((reply) => (
             <button
               key={reply}
               type="button"
@@ -86,6 +115,14 @@ export function ChatThread() {
           ))}
         </div>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => navigate('/chat/toevoegen', { state: { returnTo: location.pathname } })}
+            aria-label="Toevoegen"
+            className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full bg-subtle text-lg"
+          >
+            +
+          </button>
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}

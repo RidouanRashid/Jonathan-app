@@ -196,6 +196,34 @@ final class AthleteTrainingController
     // 4.9/4.11 Afmelden zit in AthleteTodayController::signoff()/undoSignoff() (reden-enum
     // + late_minutes, matcht het gemigreerde schema en de Figma-kaarten Ziek/Kan niet/Later).
 
+    // 5.9 Training koppelen: alle trainingen (verleden én toekomst), nieuwste eerst —
+    // de chat-composer koppelt een training aan een bericht, ongeacht de status.
+    // Wedstrijden horen functioneel in dezelfde feed (zie Figma-onderzoek) maar
+    // ontbreken hier: er bestaat nog geen scherm dat een `competitions`-rij aanmaakt,
+    // zie docs/screens.md 5.14/5.15.
+    public static function feed(): void
+    {
+        $athleteId = Auth::requireLogin();
+        if ($athleteId === null) {
+            return;
+        }
+
+        $pdo = Database::connection();
+        $stmt = $pdo->prepare(
+            'SELECT t.id, t.title, t.training_date, t.training_time, t.location, t.status,
+                    c.status AS completion_status, c.id AS completion_id
+             FROM training_assignments ta
+             JOIN trainings t ON t.id = ta.training_id
+             LEFT JOIN completions c ON c.training_id = t.id AND c.athlete_id = ta.athlete_id
+             WHERE ta.athlete_id = ? AND t.status != \'concept\'
+             ORDER BY t.training_date DESC, t.training_time DESC
+             LIMIT 30'
+        );
+        $stmt->execute([$athleteId]);
+
+        Response::json(['trainings' => array_map(static fn (array $t) => self::formatRow($t), $stmt->fetchAll())]);
+    }
+
     // 5.7 Nog invullen: gepubliceerde trainingen van vandaag of eerder, zonder eigen
     // completion-rij — de "zo lui mogelijk" lijst van wat nog open staat.
     public static function pendingCompletions(): void
