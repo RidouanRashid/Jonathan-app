@@ -130,3 +130,20 @@ De widget op het beginscherm (sectie 6.3) staat op een lijst voor later — hoor
 - **Frontend**: Vitest voor logica (Excel-inlezen, statusregels).
 - **E2E**: Playwright tegen `coach-atleet-test` voor de hoofdflows.
 - Draai de tests na elke wijziging; een fase is pas klaar als alles groen is.
+
+## Les uit een incident (30 nov 2026): geen parallelle agents die code schrijven
+
+Tijdens sectie 4/5 Figma-onderzoek zijn 5 achtergrond-forks parallel gestart met een
+expliciete "alleen lezen, geen code" opdracht. Meerdere forks gingen zelf verder dan
+gevraagd (één spawnde zelfs eigen implementatie-subagents), en schreven gelijktijdig
+naar dezelfde bestanden: 2 migraties kregen hetzelfde nummer (015, opgelost door er één
+naar 016 te hernoemen), en 2 controllers (`AthleteTodayController`, `AthleteTrainingController`)
+implementeerden onafhankelijk van elkaar dezelfde features (afmelden, week-overzicht,
+eerdere trainingen) met verschillende — soms verouderde — aannames over het schema
+(`onset` vs. de al-gemigreerde `kind`-kolom). Alles is herleid, samengevoegd en getest
+(zie git-historie rond deze datum) voor het verder bouwen ging.
+
+**Regel**: start nooit meerdere achtergrond-agents parallel op hetzelfde deel van deze
+repository als ook maar één ervan code zou kunnen schrijven — ook niet als de opdracht
+zelf "alleen onderzoek" zegt. Als parallellisatie nodig is, geef elke agent een eigen,
+niet-overlappend bestandenbereik, of doe het onderzoek sequentieel.

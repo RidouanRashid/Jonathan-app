@@ -5,9 +5,82 @@ declare(strict_types=1);
 namespace CoachAtleet\Tests;
 
 use CoachAtleet\Controllers\CompletionController;
+use CoachAtleet\Json;
 
 final class CompletionControllerTest extends DatabaseTestCase
 {
+    public function testCreateUpsertsOnResubmit(): void
+    {
+        $coachId = $this->createUser('mark6@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
+        $athleteId = $this->createUser('sanne7@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $this->pdo->prepare("INSERT INTO trainings (created_by_coach_id, title, training_date, status) VALUES (?, 'Tempo', '2026-12-02', 'gepubliceerd')")
+            ->execute([$coachId]);
+        $trainingId = (int) $this->pdo->lastInsertId();
+        $this->pdo->prepare("INSERT INTO training_assignments (training_id, athlete_id, source) VALUES (?, ?, 'individual')")
+            ->execute([$trainingId, $athleteId]);
+
+        $this->loginAs($athleteId);
+        Json::setTestBody(['training_id' => $trainingId, 'status' => 'gedaan', 'perceived_effort' => 7]);
+        $first = $this->capture(static fn () => CompletionController::create());
+        self::assertSame(201, $first['status']);
+
+        Json::setTestBody(['training_id' => $trainingId, 'status' => 'deels', 'perceived_effort' => 6, 'note' => 'Kuit voelde strak']);
+        $second = $this->capture(static fn () => CompletionController::create());
+        self::assertSame(201, $second['status']);
+        self::assertSame($first['body']['id'], $second['body']['id']);
+
+        $row = $this->pdo->prepare('SELECT status, note FROM completions WHERE id = ?');
+        $row->execute([$second['body']['id']]);
+        $completion = $row->fetch();
+        self::assertSame('deels', $completion['status']);
+        self::assertSame('Kuit voelde strak', $completion['note']);
+    }
+
+    public function testCreateRejectsUnassignedTraining(): void
+    {
+        $coachId = $this->createUser('mark7@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
+        $athleteId = $this->createUser('sanne8@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $this->pdo->prepare("INSERT INTO trainings (created_by_coach_id, title, training_date, status) VALUES (?, 'Tempo', '2026-12-02', 'gepubliceerd')")
+            ->execute([$coachId]);
+        $trainingId = (int) $this->pdo->lastInsertId();
+
+        $this->loginAs($athleteId);
+        Json::setTestBody(['training_id' => $trainingId, 'status' => 'gedaan']);
+        $result = $this->capture(static fn () => CompletionController::create());
+
+        self::assertSame(404, $result['status']);
+    }
+
+    public function testUpdateChangesOwnCompletionOnly(): void
+    {
+        $coachId = $this->createUser('mark8@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
+        $athleteId = $this->createUser('sanne9@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $completionId = $this->seedCompletion($coachId, $athleteId, 'gedaan');
+
+        $this->loginAs($athleteId);
+        Json::setTestBody(['status' => 'deels']);
+        $result = $this->capture(static fn () => CompletionController::update((string) $completionId));
+        self::assertSame(200, $result['status']);
+
+        $row = $this->pdo->prepare('SELECT status FROM completions WHERE id = ?');
+        $row->execute([$completionId]);
+        self::assertSame('deels', $row->fetchColumn());
+    }
+
+    public function testUpdateForbiddenForOtherAthlete(): void
+    {
+        $coachId = $this->createUser('mark9@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
+        $athleteId = $this->createUser('sanne10@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $otherAthleteId = $this->createUser('esther3@voorbeeld.nl', 'wachtwoord123', 'Esther');
+        $completionId = $this->seedCompletion($coachId, $athleteId, 'gedaan');
+
+        $this->loginAs($otherAthleteId);
+        Json::setTestBody(['status' => 'deels']);
+        $result = $this->capture(static fn () => CompletionController::update((string) $completionId));
+
+        self::assertSame(404, $result['status']);
+    }
+
     private function seedCompletion(int $coachId, int $athleteId, string $status = 'gedaan'): int
     {
         $this->pdo->prepare(

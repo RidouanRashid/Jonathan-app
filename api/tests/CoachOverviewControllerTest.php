@@ -23,7 +23,7 @@ final class CoachOverviewControllerTest extends DatabaseTestCase
              VALUES (?, ?, 'accepted', 'athlete', NOW())"
         )->execute([$coachId, $athleteId]);
         $this->pdo->prepare(
-            "INSERT INTO complaints (athlete_id, context, body_location, side, pain_level, onset)
+            "INSERT INTO complaints (athlete_id, context, body_location, side, pain_level, kind)
              VALUES (?, 'na_afloop', 'Enkel', 'links', 6, 'plotseling')"
         )->execute([$athleteId]);
         $this->pdo->prepare(

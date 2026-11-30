@@ -6,12 +6,117 @@ namespace CoachAtleet\Controllers;
 
 use CoachAtleet\Auth;
 use CoachAtleet\Database;
+use CoachAtleet\Json;
 use CoachAtleet\Response;
 use PDO;
 
-// 3.1 Afrondingen, 3.2 Afgeronde training.
+// 3.1 Afrondingen, 3.2 Afgeronde training. 5.1-5.6 Afronden (atleet-kant), 5.16 Afronding
+// wijzigen.
 final class CompletionController
 {
+    private const STATUSES = ['gedaan', 'deels', 'gestopt', 'niet_gedaan', 'afgemeld', 'niet_ingevuld'];
+
+    // 5.1-5.6 "Afronden": één keer opslaan/overschrijven per training+atleet (UNIQUE-key),
+    // zodat opnieuw indienen (of 5.16 wijzigen) gewoon hetzelfde endpoint hergebruikt.
+    public static function create(): void
+    {
+        $athleteId = Auth::requireLogin();
+        if ($athleteId === null) {
+            return;
+        }
+
+        $input = Json::body();
+        $trainingId = (int) ($input['training_id'] ?? 0);
+        $status = (string) ($input['status'] ?? '');
+
+        if (!in_array($status, self::STATUSES, true)) {
+            Response::error('invalid_status', 422);
+            return;
+        }
+
+        $pdo = Database::connection();
+        $owns = $pdo->prepare('SELECT 1 FROM training_assignments WHERE training_id = ? AND athlete_id = ?');
+        $owns->execute([$trainingId, $athleteId]);
+        if ($owns->fetch() === false) {
+            Response::error('not_found', 404);
+            return;
+        }
+
+        $perceivedEffort = self::nullableInt($input['perceived_effort'] ?? null);
+        $note = self::nullableString($input['note'] ?? null);
+
+        $pdo->prepare(
+            "INSERT INTO completions (training_id, athlete_id, status, note, perceived_effort, source, submitted_at)
+             VALUES (?, ?, ?, ?, ?, 'app', NOW())
+             ON DUPLICATE KEY UPDATE status = VALUES(status), note = VALUES(note),
+                 perceived_effort = VALUES(perceived_effort), submitted_at = NOW(), acknowledged_at = NULL"
+        )->execute([$trainingId, $athleteId, $status, $note, $perceivedEffort]);
+
+        $idStmt = $pdo->prepare('SELECT id FROM completions WHERE training_id = ? AND athlete_id = ?');
+        $idStmt->execute([$trainingId, $athleteId]);
+        $completionId = (int) $idStmt->fetchColumn();
+
+        $results = (array) ($input['results'] ?? []);
+        if ($results !== []) {
+            $pdo->prepare('DELETE FROM completion_results WHERE completion_id = ?')->execute([$completionId]);
+            $insert = $pdo->prepare('INSERT INTO completion_results (completion_id, schema_row_id, result_value) VALUES (?, ?, ?)');
+            foreach ($results as $r) {
+                $schemaRowId = (int) ($r['schema_row_id'] ?? 0);
+                if ($schemaRowId === 0) {
+                    continue;
+                }
+                $insert->execute([$completionId, $schemaRowId, self::nullableString($r['result_value'] ?? null)]);
+            }
+        }
+
+        Response::json(['id' => $completionId, 'status' => $status], 201);
+    }
+
+    // 5.16 Afronding wijzigen: zelfde als create() maar expliciet op een bestaande completion-id.
+    public static function update(string $id): void
+    {
+        $athleteId = Auth::requireLogin();
+        if ($athleteId === null) {
+            return;
+        }
+
+        $pdo = Database::connection();
+        $existing = $pdo->prepare('SELECT training_id FROM completions WHERE id = ? AND athlete_id = ?');
+        $existing->execute([$id, $athleteId]);
+        if ($existing->fetch() === false) {
+            Response::error('not_found', 404);
+            return;
+        }
+
+        $input = Json::body();
+        $set = [];
+        $params = [];
+        if (array_key_exists('status', $input)) {
+            if (!in_array($input['status'], self::STATUSES, true)) {
+                Response::error('invalid_status', 422);
+                return;
+            }
+            $set[] = 'status = ?';
+            $params[] = $input['status'];
+        }
+        if (array_key_exists('perceived_effort', $input)) {
+            $set[] = 'perceived_effort = ?';
+            $params[] = self::nullableInt($input['perceived_effort']);
+        }
+        if (array_key_exists('note', $input)) {
+            $set[] = 'note = ?';
+            $params[] = self::nullableString($input['note']);
+        }
+        if ($set === []) {
+            Response::json(['status' => 'ok']);
+            return;
+        }
+        $params[] = $id;
+        $pdo->prepare('UPDATE completions SET ' . implode(', ', $set) . ' WHERE id = ?')->execute($params);
+
+        Response::json(['status' => 'ok']);
+    }
+
     public static function index(): void
     {
         $coachId = Auth::requireLogin();
@@ -133,5 +238,15 @@ final class CompletionController
         $stmt->execute([$coachId]);
 
         Response::json(['remindedCount' => count($stmt->fetchAll(PDO::FETCH_COLUMN))]);
+    }
+
+    private static function nullableInt(mixed $value): ?int
+    {
+        return $value === null || $value === '' ? null : (int) $value;
+    }
+
+    private static function nullableString(mixed $value): ?string
+    {
+        return $value === null || $value === '' ? null : (string) $value;
     }
 }

@@ -6,11 +6,79 @@ namespace CoachAtleet\Controllers;
 
 use CoachAtleet\Auth;
 use CoachAtleet\Database;
+use CoachAtleet\Json;
 use CoachAtleet\Response;
 
 // 3.3 Klachtmelding. Alleen zichtbaar voor coaches van de atleet (zie CLAUDE.md — rechten).
 final class ComplaintController
 {
+    // 4.10 Klacht vooraf (context='vooraf') en 5.3 Klachten, onderdeel van afronden
+    // (context='na_afloop', meestal met training_id erbij).
+    public static function create(): void
+    {
+        $athleteId = Auth::requireLogin();
+        if ($athleteId === null) {
+            return;
+        }
+
+        $input = Json::body();
+        $bodyLocation = trim((string) ($input['body_location'] ?? ''));
+        $painLevel = $input['pain_level'] ?? null;
+        $kind = (string) ($input['kind'] ?? '');
+        $context = (string) ($input['context'] ?? 'na_afloop');
+        $side = (string) ($input['side'] ?? 'n.v.t.');
+        $capability = $input['capability'] ?? null;
+
+        if ($bodyLocation === '') {
+            Response::error('body_location_required', 422);
+            return;
+        }
+        if (!in_array($context, ['vooraf', 'na_afloop'], true)) {
+            Response::error('invalid_context', 422);
+            return;
+        }
+        if (!in_array($side, ['links', 'rechts', 'n.v.t.'], true)) {
+            Response::error('invalid_side', 422);
+            return;
+        }
+        if ($kind !== '' && !in_array($kind, ['plotseling', 'stijfheid', 'kramp', 'zeurend', 'oude_blessure', 'weet_niet'], true)) {
+            Response::error('invalid_kind', 422);
+            return;
+        }
+        if ($capability !== null && !in_array($capability, ['alleen_kracht', 'alleen_loopwerk', 'niets'], true)) {
+            Response::error('invalid_capability', 422);
+            return;
+        }
+        if (!is_int($painLevel) && !is_numeric($painLevel)) {
+            Response::error('pain_level_required', 422);
+            return;
+        }
+        $painLevel = (int) $painLevel;
+        if ($painLevel < 0 || $painLevel > 10) {
+            Response::error('invalid_pain_level', 422);
+            return;
+        }
+
+        $trainingId = $input['training_id'] ?? null;
+        if ($trainingId !== null) {
+            $pdo = Database::connection();
+            $owns = $pdo->prepare('SELECT 1 FROM training_assignments WHERE training_id = ? AND athlete_id = ?');
+            $owns->execute([$trainingId, $athleteId]);
+            if ($owns->fetch() === false) {
+                Response::error('forbidden', 403);
+                return;
+            }
+        }
+
+        $pdo = Database::connection();
+        $pdo->prepare(
+            'INSERT INTO complaints (athlete_id, training_id, context, body_location, side, pain_level, kind, capability)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+        )->execute([$athleteId, $trainingId, $context, $bodyLocation, $side, $painLevel, $kind !== '' ? $kind : null, $capability]);
+
+        Response::json(['id' => (int) $pdo->lastInsertId()], 201);
+    }
+
     public static function show(string $id): void
     {
         $coachId = Auth::requireLogin();
@@ -55,7 +123,8 @@ final class ComplaintController
             'bodyLocation' => $complaint['body_location'],
             'side' => $complaint['side'],
             'painLevel' => (int) $complaint['pain_level'],
-            'onset' => $complaint['onset'],
+            'kind' => $complaint['kind'],
+            'capability' => $complaint['capability'],
             'createdAt' => $complaint['created_at'],
             'upcomingTrainings' => array_map(static fn (array $t) => [
                 'id' => (int) $t['id'],

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use CoachAtleet\Controllers\AthleteController;
 use CoachAtleet\Controllers\AthleteInviteController;
+use CoachAtleet\Controllers\AthleteTodayController;
+use CoachAtleet\Controllers\AthleteTrainingController;
 use CoachAtleet\Controllers\AuthController;
 use CoachAtleet\Controllers\ChatController;
 use CoachAtleet\Controllers\CoachController;
@@ -15,6 +17,7 @@ use CoachAtleet\Controllers\GroupController;
 use CoachAtleet\Controllers\LinksController;
 use CoachAtleet\Controllers\OnboardingController;
 use CoachAtleet\Controllers\PresenceController;
+use CoachAtleet\Controllers\PrController;
 use CoachAtleet\Controllers\PrivacyController;
 use CoachAtleet\Controllers\PushController;
 use CoachAtleet\Controllers\TrainingController;
@@ -98,6 +101,10 @@ $router->get('/api/completions/:id', [CompletionController::class, 'show']);
 $router->post('/api/completions/reminders', [CompletionController::class, 'sendReminders']);
 
 $router->get('/api/complaints/:id', [ComplaintController::class, 'show']);
+$router->post('/api/complaints', [ComplaintController::class, 'create']);
+
+$router->post('/api/completions', [CompletionController::class, 'create']);
+$router->put('/api/completions/:id', [CompletionController::class, 'update']);
 
 $router->get('/api/presence', [PresenceController::class, 'show']);
 
@@ -109,6 +116,20 @@ $router->post('/api/groups/:id/messages', [ChatController::class, 'sendToGroup']
 
 $router->get('/api/athletes', [AthleteController::class, 'index']);
 $router->get('/api/athletes/:id', [AthleteController::class, 'show']);
+
+// Sectie 4/5 — atleet: vóór en ná de training (zie docs/screens.md).
+$router->get('/api/athlete/today', [AthleteTodayController::class, 'today']);
+$router->post('/api/trainings/:id/signout', [AthleteTodayController::class, 'signoff']);
+$router->delete('/api/trainings/:id/signout', [AthleteTodayController::class, 'undoSignoff']);
+$router->get('/api/athlete/trainings', [AthleteTrainingController::class, 'index']);
+$router->get('/api/athlete/trainings/history', [AthleteTrainingController::class, 'history']);
+$router->get('/api/athlete/trainings/:id', [AthleteTrainingController::class, 'show']);
+$router->get('/api/athlete/trainings/:id/review', [AthleteTodayController::class, 'completion']);
+$router->get('/api/athlete/pending-completions', [AthleteTrainingController::class, 'pendingCompletions']);
+
+$router->get('/api/prs', [PrController::class, 'index']);
+$router->get('/api/prs/missing', [PrController::class, 'missing']);
+$router->post('/api/prs', [PrController::class, 'create']);
 
 $router->get('/api/links/requests', [LinksController::class, 'pendingForCoach']);
 $router->post('/api/links/:id/accept', [LinksController::class, 'accept']);

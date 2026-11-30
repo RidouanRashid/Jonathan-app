@@ -134,7 +134,15 @@ export function CoachProfile() {
           Help &amp; contact
         </button>
         {user?.isAthlete && (
-          <button type="button" onClick={() => navigate('/vandaag')} className="p-3 text-left font-semibold">
+          <button
+            type="button"
+            onClick={async () => {
+              await apiFetch('/profile/switch-role', { method: 'POST', body: JSON.stringify({ role: 'athlete' }) })
+              setUser({ ...user, activeRole: 'athlete' })
+              navigate('/vandaag')
+            }}
+            className="p-3 text-left font-semibold"
+          >
             Wissel naar atleet
           </button>
         )}
