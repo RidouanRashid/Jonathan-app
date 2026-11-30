@@ -98,7 +98,7 @@ training, waardoor die nergens in de weekweergave verscheen — nu krijgt een ni
 | `/groep/:id/uitnodigen` | 3.12 Atleten uitnodigen (`185:1424`) | onderdeel van 8.24 | `GET /api/groups/:id/join-link` · `POST /api/groups/join` | klaar (mobiel) |
 | `/bericht-aan-groep` | 3.13 Bericht aan groep (`185:1643`) | 8.22 (`203:2665`) | `POST /api/groups/:id/messages` | klaar (mobiel) |
 | `/privacy` (coach) | 3.14 Privacy & account (`185:1691`) | onderdeel van 8.25 | `GET /api/privacy/my-data` · `POST /api/privacy/export` | klaar (mobiel)**** |
-| `/account/verwijderen` (coach) | — | 8.26 (`203:3445`) | `POST /api/account/delete` | API klaar, scherm todo |
+| `/account/verwijderen` (coach) | — | 8.26 (`203:3445`) | `POST /api/account/delete` | klaar (mobiel) — zie sectie 5, gedeelde route |
 
 `*` Presentie: CSV-export-knop is nog niet functioneel (geen endpoint). `**` Chat: alleen tekst; video-bijlagen en
 systeemberichten (audit-regel bij schema-wijziging) zijn in Figma gezien maar bewust niet gebouwd — zie
