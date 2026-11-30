@@ -170,8 +170,8 @@ final class TrainingController
         $pdo->prepare(
             'INSERT INTO trainings
                 (created_by_coach_id, group_id, title, training_date, training_time, end_time_estimate, location,
-                 is_template, template_name, note_for_athletes, source_template_id)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                 is_template, template_name, note_for_athletes, source_template_id, is_competition)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([
             $coachId,
             self::nullable($input['group_id'] ?? null),
@@ -184,6 +184,7 @@ final class TrainingController
             self::nullable($input['template_name'] ?? null),
             self::nullable($input['note_for_athletes'] ?? null),
             self::nullable($input['source_template_id'] ?? null),
+            !empty($input['is_competition']) ? 1 : 0,
         ]);
         $trainingId = (int) $pdo->lastInsertId();
 
@@ -227,7 +228,6 @@ final class TrainingController
         }
 
         $input = Json::body();
-        $fields = ['title', 'training_date' => 'date', 'training_time' => 'time', 'end_time_estimate', 'location', 'note_for_athletes'];
         $set = [];
         $params = [];
         foreach (['title' => 'title', 'training_date' => 'date', 'training_time' => 'time', 'end_time_estimate' => 'end_time_estimate', 'location' => 'location', 'note_for_athletes' => 'note_for_athletes'] as $column => $key) {
@@ -235,6 +235,10 @@ final class TrainingController
                 $set[] = "`{$column}` = ?";
                 $params[] = self::nullable($input[$key]);
             }
+        }
+        if (array_key_exists('is_competition', $input)) {
+            $set[] = '`is_competition` = ?';
+            $params[] = !empty($input['is_competition']) ? 1 : 0;
         }
         if ($set === []) {
             Response::json(['status' => 'ok']);
@@ -693,6 +697,7 @@ final class TrainingController
             'noteForAthletes' => $training['note_for_athletes'],
             'isTemplate' => (bool) $training['is_template'],
             'templateName' => $training['template_name'],
+            'isCompetition' => (bool) $training['is_competition'],
             'blocks' => [],
         ];
 

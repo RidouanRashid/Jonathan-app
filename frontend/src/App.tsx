@@ -49,6 +49,8 @@ import { NogInvullen } from './routes/athlete/NogInvullen'
 import { AfrondingWijzigen } from './routes/athlete/AfrondingWijzigen'
 import { MyPrs } from './routes/athlete/MyPrs'
 import { Progressie } from './routes/athlete/Progressie'
+import { WedstrijdAfronden } from './routes/athlete/WedstrijdAfronden'
+import { NieuwPr } from './routes/athlete/NieuwPr'
 import { AddToMessage } from './routes/AddToMessage'
 import { TrainingPicker } from './routes/TrainingPicker'
 import { ProfileRouter } from './routes/ProfileRouter'
@@ -136,6 +138,8 @@ export default function App() {
         <Route path="/instellingen" element={<Athlete><Settings /></Athlete>} />
         <Route path="/prs" element={<Athlete><MyPrs /></Athlete>} />
         <Route path="/progressie" element={<Athlete><Progressie /></Athlete>} />
+        <Route path="/wedstrijd/afronden/:trainingId" element={<Athlete><WedstrijdAfronden /></Athlete>} />
+        <Route path="/pr/nieuw" element={<Athlete><NieuwPr /></Athlete>} />
 
         {/* Gedeeld tussen coach en atleet (zie docs/screens.md) */}
         <Route path="/profiel" element={<AnyUser><ProfileRouter /></AnyUser>} />

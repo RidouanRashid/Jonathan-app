@@ -156,8 +156,8 @@ in 5.3 Afronden – klachten.
 | `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/prs` · `GET /api/athlete/profile` | klaar (mobiel)*********** |
 | `/prs` | 5.12 Mijn PR's (`88:943`) | 9.19 (`205:2450`) | `GET /api/prs` | klaar (mobiel) |
 | `/profiel` | 5.13 Profiel atleet (`14:1072`) · 3.11 Profiel coach (`159:1324`) | 9.21 Profiel & instellingen (`205:2692`) | `GET /api/athlete/profile` | klaar (mobiel)********* |
-| `/wedstrijd/afronden` | 5.14 (`187:1428`) | 9.20 Wedstrijd invullen & nieuw PR (`205:2558`) | `POST /api/competitions` | geblokkeerd************ |
-| `/pr/nieuw` | 5.15 Nieuw PR (`187:1472`) | onderdeel van 9.20 | `POST /api/prs` | geblokkeerd************ |
+| `/wedstrijd/afronden/:trainingId` | 5.14 (`187:1428`) | 9.20 Wedstrijd invullen & nieuw PR (`205:2558`) | `POST/GET /api/trainings/:id/competition` | klaar (mobiel)************ |
+| `/pr/nieuw` | 5.15 Nieuw PR (`187:1472`) | onderdeel van 9.20 | — (navigatie-state vanuit 5.14) | klaar (mobiel) |
 | `/afronding/:trainingId/wijzigen` | 5.16 (`187:1496`) | bewerk-actie binnen 8.18/9.9 | `PUT /api/completions/:id` | klaar (mobiel)********** |
 | `/opgeslagen-offline` | 5.17 (`187:1566`) | n.v.t. | — (lokale wachtrij) | todo (PWA-werk, zie 4.13) |
 | `/privacy` | 5.20 Privacy atleet (`188:1482`) · 3.14 Privacy coach (`185:1691`) | onderdeel van 9.21 | `GET/PUT /api/privacy-settings` | klaar (mobiel)********* |
@@ -177,14 +177,21 @@ berichten tonen het gekoppelde schema nog als eenvoudige grijze pil, niet klikba
 verschillen nu wel per rol (`👍 Goed gedaan`/`Rust goed uit`/`Bel me even` voor coach,
 `👍`/`Komt goed`/`Ik kom later`/`Bedankt!` voor atleet), zoals het onderzoek liet zien.
 
-`************` Geen enkel onderzocht Figma-scherm (secties 1 t/m 5) maakt ooit een
-`competitions`-rij aan — 5.14 "Wedstrijd afronden" gaat er expliciet van uit dat de
-wedstrijd zelf al bestaat (TopBar toont alleen naam/datum/locatie, geen invoervelden
-daarvoor). Zonder een aanmaak-scherm is deze flow niet met echte data te testen zonder
-zelf een nieuwe, nergens gespecificeerde aanmaak-UI te verzinnen. Daarnaast mist het
-schema, zoals eerder vastgesteld: een plek voor het ruwe wedstrijdresultaat los van de
-PR-logica, plus `ronde`/`plaats`/`elektronische_tijd`. Keuze: niet bouwen totdat hierover
-een beslissing is — vraag het de gebruiker voordat dit opgepakt wordt.
+`************` Opgelost als: een wedstrijd is een gewone `trainings`-rij met `is_competition=1`
+(migratie 019) — geen Figma-scherm maakt ooit een losse `competitions`-rij aan, maar 4.6/4.7/5.9
+tonen een wedstrijd al als training-met-"Wedstrijd"-tag, dus dat bleek ook functioneel zo bedoeld.
+De coach zet de vlag via een toggle in `TrainingEditor.tsx` ("Dit is een wedstrijd") — geen apart
+aanmaak-scherm nodig. Vandaag's "Training afronden"-knop wordt "Wedstrijd afronden" zodra
+`training.isCompetition` waar is en routeert naar dit scherm i.p.v. de gewone Afronden-wizard.
+
+Nieuwe tabel `competition_results` (migratie 019) voor het ruwe resultaat los van de PR-logica:
+`round`/`placing`/`electronic_timing`. `POST /api/trainings/:id/competition` upsert't zowel de
+`competitions`-rij (gekoppeld via het nieuwe `competitions.training_id`) als het resultaat, en
+bepaalt of het een nieuw PR is: alleen bij elektronische tijd (handtijd telt expliciet niet, zoals
+de Figma-tekst zegt) en alleen als de nieuwe tijd LAGER is dan de vorige PR voor diezelfde
+oefening-naam (looptijden: sneller = beter — de aanname dat alle wedstrijd-PR's looptijden zijn,
+geen sprongen/worpen, is een bewuste vereenvoudiging passend bij de rest van de voorbeelddata
+in het project). Bij een nieuwe PR navigeert 5.14 naar 5.15 met de vergelijking in navigatie-state.
 
 `***********` Geen apart `GET /api/athlete/progress`-endpoint — hergebruikt gewoon
 `/api/prs` + `/api/athlete/profile`, geen nieuwe data nodig. Figma's "Kilometers per

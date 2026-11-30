@@ -365,6 +365,7 @@ final class AthleteTodayController
             'time' => $trainingRow['training_time'],
             'endTimeEstimate' => $trainingRow['end_time_estimate'],
             'location' => $trainingRow['location'],
+            'isCompetition' => (bool) $trainingRow['is_competition'],
             'blocks' => $blockList,
         ];
     }

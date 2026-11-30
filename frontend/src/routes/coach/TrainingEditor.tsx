@@ -17,6 +17,7 @@ interface TrainingDetail {
   location: string | null
   status: 'concept' | 'gepubliceerd' | 'afgelast'
   noteForAthletes: string | null
+  isCompetition: boolean
   blocks: Array<{
     id: number
     title: string
@@ -170,6 +171,22 @@ export function TrainingEditor() {
           className="mt-1 w-full rounded-lg border border-line bg-white p-3 text-sm"
         />
       </div>
+
+      <label className="mt-4 flex items-center justify-between rounded-lg bg-card p-3">
+        <span>
+          <span className="block text-sm font-semibold">Dit is een wedstrijd</span>
+          <span className="block text-xs text-muted">Toont "Wedstrijd afronden" in plaats van het gewone afrond-scherm</span>
+        </span>
+        <input
+          type="checkbox"
+          checked={training.isCompetition}
+          onChange={async (e) => {
+            setTraining({ ...training, isCompetition: e.target.checked })
+            await apiFetch(`/trainings/${training.id}`, { method: 'PUT', body: JSON.stringify({ is_competition: e.target.checked }) })
+          }}
+          className="h-5 w-5 accent-ink"
+        />
+      </label>
 
       {training.status !== 'afgelast' && (
         <button type="button" onClick={() => setShowCancelMove(true)} className="mt-4 block text-sm text-accent">

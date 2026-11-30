@@ -36,6 +36,7 @@ interface TrainingDetail {
   time: string | null
   endTimeEstimate: string | null
   location: string | null
+  isCompetition: boolean
   blocks: BlockData[]
 }
 interface NextTraining {
@@ -297,11 +298,13 @@ function renderVandaag(
           <div className="mt-4">
             <button
               type="button"
-              onClick={() => navigate(`/afronden/${training.id}`)}
+              onClick={() => navigate(training.isCompetition ? `/wedstrijd/afronden/${training.id}` : `/afronden/${training.id}`)}
               className="block w-full rounded-2xl bg-ink p-5 text-left text-white"
             >
-              <span className="block font-heading text-xl font-bold">Training klaar?</span>
-              <span className="block text-sm text-muted">Ging alles volgens schema? Dan ben je in 2 tikken klaar.</span>
+              <span className="block font-heading text-xl font-bold">{training.isCompetition ? 'Wedstrijd gehad?' : 'Training klaar?'}</span>
+              <span className="block text-sm text-muted">
+                {training.isCompetition ? 'Vul je tijd in, dan checken we meteen je PR.' : 'Ging alles volgens schema? Dan ben je in 2 tikken klaar.'}
+              </span>
             </button>
 
             <p className="mt-6 text-xs font-semibold text-muted">SCHEMA VAN VANDAAG</p>
@@ -314,8 +317,12 @@ function renderVandaag(
               ))}
             </div>
 
-            <Button variant="primary" className="mt-6 w-full" onClick={() => navigate(`/afronden/${training.id}`)}>
-              Training afronden
+            <Button
+              variant="primary"
+              className="mt-6 w-full"
+              onClick={() => navigate(training.isCompetition ? `/wedstrijd/afronden/${training.id}` : `/afronden/${training.id}`)}
+            >
+              {training.isCompetition ? 'Wedstrijd afronden' : 'Training afronden'}
             </Button>
           </div>
         ) : (

@@ -12,6 +12,7 @@ use CoachAtleet\Controllers\ChatController;
 use CoachAtleet\Controllers\CoachController;
 use CoachAtleet\Controllers\CoachOverviewController;
 use CoachAtleet\Controllers\CoachProfileController;
+use CoachAtleet\Controllers\CompetitionController;
 use CoachAtleet\Controllers\CompletionController;
 use CoachAtleet\Controllers\ComplaintController;
 use CoachAtleet\Controllers\GroupController;
@@ -130,6 +131,9 @@ $router->get('/api/athlete/trainings/feed', [AthleteTrainingController::class, '
 $router->get('/api/athlete/trainings/:id', [AthleteTrainingController::class, 'show']);
 $router->get('/api/athlete/trainings/:id/review', [AthleteTodayController::class, 'completion']);
 $router->get('/api/athlete/pending-completions', [AthleteTrainingController::class, 'pendingCompletions']);
+
+$router->post('/api/trainings/:id/competition', [CompetitionController::class, 'complete']);
+$router->get('/api/trainings/:id/competition', [CompetitionController::class, 'show']);
 
 $router->get('/api/prs', [PrController::class, 'index']);
 $router->get('/api/prs/missing', [PrController::class, 'missing']);
