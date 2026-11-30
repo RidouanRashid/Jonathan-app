@@ -30,6 +30,29 @@ final class ChatControllerTest extends DatabaseTestCase
         self::assertFalse($messages['body']['messages'][0]['mine']);
     }
 
+    public function testMessagesIncludeTrainingCardDetailsViaTheAthleteParticipant(): void
+    {
+        $coachId = $this->createUser('mark4@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
+        $athleteId = $this->createUser('sanne4@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $this->pdo->prepare("INSERT INTO trainings (created_by_coach_id, title, training_date, status) VALUES (?, 'Tempo 4x300m', '2026-11-26', 'gepubliceerd')")
+            ->execute([$coachId]);
+        $trainingId = (int) $this->pdo->lastInsertId();
+        $this->pdo->prepare("INSERT INTO completions (training_id, athlete_id, status, perceived_effort, submitted_at) VALUES (?, ?, 'deels', 8, NOW())")
+            ->execute([$trainingId, $athleteId]);
+
+        $this->loginAs($athleteId);
+        $chatId = $this->capture(static fn () => ChatController::withUser((string) $coachId))['body']['chatId'];
+        Json::setTestBody(['body' => 'Waarom haalde ik rep 4 niet meer?', 'training_id' => $trainingId]);
+        $this->capture(static fn () => ChatController::send((string) $chatId));
+
+        $messages = $this->capture(static fn () => ChatController::messages((string) $chatId));
+        $message = $messages['body']['messages'][0];
+
+        self::assertSame('Tempo 4x300m', $message['trainingTitle']);
+        self::assertSame('deels', $message['completionStatus']);
+        self::assertSame(8, $message['perceivedEffort']);
+    }
+
     public function testMessagesForbiddenForNonParticipant(): void
     {
         $coachId = $this->createUser('mark2@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);

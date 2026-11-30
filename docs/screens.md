@@ -169,13 +169,19 @@ in 5.3 Afronden – klachten.
 `*************` Foto/video en camera (de andere 2 opties op dit scherm) zijn bewust niet
 gebouwd: dat vereist een nieuwe upload/opslag-voorziening voor chat-bijlagen die nergens
 anders bestaat (`messages` heeft alleen een `training_id`-kolom). Alleen "Training" is
-functioneel. De rijkere, tappable trainingkaartje-in-bubbel-weergave uit het Figma-
-onderzoek (icoon + titel + meta + chevron, navigeert naar 4.8) is ook nog niet gebouwd —
-berichten tonen het gekoppelde schema nog als eenvoudige grijze pil, niet klikbaar. De
-"system"-regel-variant (audit bij schema-wijziging vanuit chat) bestaat evenmin.
-`ChatThread`/`Chats` (sectie 3) zijn hergebruikt voor beide rollen; de snelle-antwoorden
-verschillen nu wel per rol (`👍 Goed gedaan`/`Rust goed uit`/`Bel me even` voor coach,
-`👍`/`Komt goed`/`Ik kom later`/`Bedankt!` voor atleet), zoals het onderzoek liet zien.
+functioneel. `ChatThread`/`Chats` (sectie 3) zijn hergebruikt voor beide rollen; de
+snelle-antwoorden verschillen nu per rol (`👍 Goed gedaan`/`Rust goed uit`/`Bel me even`
+voor coach, `👍`/`Komt goed`/`Ik kom later`/`Bedankt!` voor atleet), zoals het onderzoek
+liet zien.
+
+Het trainingkaartje in een bubbel is nu de rijkere, tappable kaart uit het Figma-onderzoek
+(`ChatTrainingCard`: icoon in accent-vierkant + titel + "{datum} · {status} · zwaarte
+{cijfer}" + chevron, donkerdere achtergrond op de bubbel-achtergrond) i.p.v. de eenvoudige
+grijze pil — navigeert naar 4.8 (atleet) of de training-editor (coach, want
+`/training/:id/terugkijken` is atleet-only). De "system"-regel-variant (audit bij
+schema-wijziging vanuit chat) is bewust niet gebouwd: er is geen duidelijk triggerpunt
+(welke wijzigingen precies, welke exacte tekst) om dit betrouwbaar te genereren zonder
+te verzinnen.
 
 `************` Opgelost als: een wedstrijd is een gewone `trainings`-rij met `is_competition=1`
 (migratie 019) — geen Figma-scherm maakt ooit een losse `competitions`-rij aan, maar 4.6/4.7/5.9

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { TopBar } from '../../components/TopBar'
-import { ChatBubble } from '../../components/ChatBubble'
+import { ChatBubble, ChatTrainingCard } from '../../components/ChatBubble'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/AuthContext'
 
@@ -12,6 +12,9 @@ interface Message {
   body: string
   trainingId: number | null
   trainingTitle: string | null
+  trainingDate: string | null
+  completionStatus: string | null
+  perceivedEffort: number | null
   createdAt: string
 }
 interface AttachedTraining {
@@ -84,8 +87,18 @@ export function ChatThread() {
       <div className="flex-1 space-y-3 overflow-y-auto px-6 pb-4">
         {messages.map((m) => (
           <ChatBubble key={m.id} variant={m.mine ? 'mine' : 'other'} time={new Date(m.createdAt).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}>
-            {m.trainingTitle && (
-              <div className="mb-1 rounded bg-black/5 px-2 py-1 text-xs font-semibold">🏃 {m.trainingTitle}</div>
+            {m.trainingTitle && m.trainingDate && (
+              <ChatTrainingCard
+                mine={m.mine}
+                title={m.trainingTitle}
+                date={m.trainingDate}
+                completionStatus={m.completionStatus}
+                perceivedEffort={m.perceivedEffort}
+                onClick={() =>
+                  m.trainingId &&
+                  navigate(user?.activeRole === 'coach' ? `/training/${m.trainingId}/bewerken` : `/training/${m.trainingId}/terugkijken`)
+                }
+              />
             )}
             {m.body}
           </ChatBubble>

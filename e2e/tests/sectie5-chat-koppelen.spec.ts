@@ -36,6 +36,7 @@ test('atleet: training koppelen aan een chatbericht', async ({ page, request: at
   })
   const { id: trainingId } = await trainingRes.json()
   await coachCtx.post(`/api/trainings/${trainingId}/publish`, { data: { group_id: groupId } })
+  await page.request.post('/api/completions', { data: { training_id: trainingId, status: 'deels', perceived_effort: 8 } })
 
   await page.goto('/chat')
   await page.getByText('coaches').waitFor()
@@ -62,9 +63,16 @@ test('atleet: training koppelen aan een chatbericht', async ({ page, request: at
   await page.getByRole('button', { name: 'Versturen' }).click()
   await expect(page.getByText('Over: Tempo 4x300m')).not.toBeVisible()
 
+  // Het trainingkaartje in de verstuurde bubbel toont nu datum · status · zwaarte.
+  await page.getByText('Tempo 4x300m').waitFor()
+  await expect(page.getByText(/deels.*zwaarte 8/)).toBeVisible()
+  await shot(page, '5.8-chat-trainingkaartje')
+
   const messages = await (await coachCtx.get(`/api/chats/${chatId}/messages`)).json()
   const last = messages.messages[messages.messages.length - 1]
   expect(last.trainingTitle).toBe('Tempo 4x300m')
+  expect(last.completionStatus).toBe('deels')
+  expect(last.perceivedEffort).toBe(8)
   expect(last.body).toBe('Waarom haalde ik rep 4 niet meer in tempo?')
 
   await coachCtx.dispose()

@@ -94,10 +94,20 @@ final class ChatController
             return;
         }
 
+        // Trainingkaartje in een bubbel toont ook datum/status/zwaarte — via de completion
+        // van de ATLEET-deelnemer van deze chat (1-op-1, dus altijd eenduidig wie dat is).
         $stmt = $pdo->prepare(
-            'SELECT m.id, m.sender_id, m.body, m.training_id, m.created_at, t.title AS training_title
-             FROM messages m LEFT JOIN trainings t ON t.id = m.training_id
-             WHERE m.chat_id = ? ORDER BY m.created_at'
+            "SELECT m.id, m.sender_id, m.body, m.training_id, m.created_at,
+                    t.title AS training_title, t.training_date AS training_date,
+                    c.status AS completion_status, c.perceived_effort
+             FROM messages m
+             LEFT JOIN trainings t ON t.id = m.training_id
+             LEFT JOIN completions c ON c.training_id = m.training_id
+                 AND c.athlete_id = (
+                     SELECT cp.user_id FROM chat_participants cp JOIN users u ON u.id = cp.user_id
+                     WHERE cp.chat_id = m.chat_id AND u.is_athlete = 1 LIMIT 1
+                 )
+             WHERE m.chat_id = ? ORDER BY m.created_at"
         );
         $stmt->execute([$chatId]);
         $messages = $stmt->fetchAll();
@@ -126,6 +136,9 @@ final class ChatController
                 'body' => $m['body'],
                 'trainingId' => $m['training_id'] !== null ? (int) $m['training_id'] : null,
                 'trainingTitle' => $m['training_title'],
+                'trainingDate' => $m['training_date'],
+                'completionStatus' => $m['completion_status'],
+                'perceivedEffort' => $m['perceived_effort'] !== null ? (int) $m['perceived_effort'] : null,
                 'createdAt' => $m['created_at'],
             ], $messages),
         ]);
