@@ -39,8 +39,8 @@ altijd terug op de wachtwoordlink. Apple/Google-knoppen op `/inloggen` zijn zich
 |---|---|---|---|---|
 | `/overzicht` | 2.1 Overzicht (coach) (`10:124`) · 2.15 Eerste keer, lege staat (`185:1259`, **nog niet als leeg-staat gebouwd**) | 8.6 Overzicht (`201:1883`) · 8.7 meldingen (`206:2453`) · 8.5 Eerste keer (`201:1805`) | `GET /api/coach/overview` | klaar (mobiel)* |
 | `/planning` | 2.2 Weekplanning (`10:225`) | 8.8 Planning – week (`189:1503`) | `GET /api/trainings?week=&group_id=` | klaar (mobiel) |
-| `/planning/week-kiezen` | 2.3 (`133:907`) | 8.9 (`201:2035`, dialog) | — (client datumlogica) | todo |
-| `/planning/week-kopieren` | 2.4 (`159:1386`) | 8.11 (`202:1879`, dialog) | `POST /api/trainings/weeks/copy` | todo |
+| `/planning` (dialog erbinnen) | 2.3 Week kiezen (`133:907`) | 8.9 (`201:2035`, dialog) | — (client datumlogica) | klaar (mobiel) |
+| `/planning/week-kopieren` | 2.4 (`159:1386`) | 8.11 (`202:1879`, dialog) | `POST /api/trainings/weeks/copy` | klaar (mobiel) |
 | `/planning/sjabloon-kiezen` | 2.5 Sjabloon kiezen (`169:1244`) | onderdeel van 8.10 | `GET /api/templates` · `POST /api/trainings` | klaar (mobiel) |
 | `/training/nieuw` (en `/training/:id/bewerken`) | 2.6 Training maken (`10:327`) · 2.7 Blok toevoegen (`10:447`, dialog) · 2.8 Oefening bewerken (`10:511`, dialog) · 2.9 Oefening – per serie (`88:801`, dialog) | 8.10 Training maken (`202:1680`, alles-in-1 dialog) | `GET/PUT /api/trainings/:id` · `POST /api/trainings/:id/{publish,blocks}` · `POST /api/blocks/:id/exercises` · `POST /api/exercises/:id/series` | klaar (mobiel) |
 | `/upload` | 2.10 Uploaden – bron kiezen (`11:280`) | 8.14 Uploaden (`202:2501`) | `POST /api/uploads` | klaar (mobiel)** |
@@ -59,6 +59,15 @@ Volume, Intensiteit/Doel, Rust), PDF (`smalot/pdfparser`), foto (lokale OCR via 
 winget, taalbestanden nld/eng projectlokaal in `api/storage/tessdata`, zie `database/setup-ocr.php`), en tekst
 plakken. PDF/foto/tekst delen één heuristische regel-parser (`ScheduleRowParser`) die nooit perfecte herkenning
 claimt — onzekere regels komen in 2.12 terecht voor handmatige correctie, precies zoals Figma het bedoelt.
+
+**Sectie 2 is nu volledig klaar (mobiel) — alle 20 routes.** Playwright liep ook 2.3/2.4 door: een week kiezen via
+de kalender-dialoog, en een week met een gepubliceerde training kopiëren naar een andere week (geverifieerd dat de
+kopie — met blok en oefening — daadwerkelijk in de doelweek staat, als Concept).
+
+Bug gevonden tijdens het testen: `copyWeek()` gebruikte `new DateTimeImmutable()` (huidige tijdstip) gevolgd door
+`setISODate()`, dat alleen de datum verandert — de tijd-component bleef "nu" staan. Daardoor rondde
+`diff()->days` tussen twee datums soms naar beneden af (bv. 1 dag i.p.v. 2), wat een kopie op de verkeerde
+weekdag zette. Opgelost met een expliciete `setTime(0,0,0)`.
 
 **Nog open in sectie 2:** alleen week-kiezen/week-kopiëren (2.3/2.4) — 2 van de 20 routes. Trainingsbouwer én
 upload-flow zijn allebei klaar: Playwright liep de volledige upload-flow door (tekst plakken → verwerken →

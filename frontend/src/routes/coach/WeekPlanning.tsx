@@ -6,6 +6,7 @@ import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
 import { addWeeks, DAY_NAMES, isoWeekKey, startOfIsoWeek, toDateKey, weekLabel } from '../../lib/isoWeek'
 import { CoachLayout } from './CoachLayout'
+import { WeekPickerDialog } from './WeekPickerDialog'
 
 interface Training {
   id: number
@@ -32,6 +33,7 @@ export function WeekPlanning() {
   const [groups, setGroups] = useState<Group[]>([])
   const [activeGroup, setActiveGroup] = useState<number | null>(null)
   const [trainings, setTrainings] = useState<Training[]>([])
+  const [showWeekPicker, setShowWeekPicker] = useState(false)
 
   useEffect(() => {
     apiFetch<{ groups: Group[] }>('/groups').then((res) => setGroups(res.groups))
@@ -63,7 +65,7 @@ export function WeekPlanning() {
           </button>
           <button
             type="button"
-            onClick={() => navigate('/planning/week-kiezen')}
+            onClick={() => setShowWeekPicker(true)}
             className="flex-1 text-center font-semibold"
           >
             {weekLabel(anchor)}
@@ -119,7 +121,11 @@ export function WeekPlanning() {
         </div>
 
         <div className="mt-4 flex gap-2">
-          <Button variant="outline" onClick={() => navigate('/planning/week-kopieren')} className="flex-1">
+          <Button
+            variant="outline"
+            onClick={() => navigate('/planning/week-kopieren', { state: { week: isoWeekKey(anchor), groupId: activeGroup } })}
+            className="flex-1"
+          >
             Week kopiëren
           </Button>
           <Button variant="outline" onClick={() => navigate('/upload')} className="flex-1">
@@ -127,6 +133,16 @@ export function WeekPlanning() {
           </Button>
         </div>
       </div>
+
+      {showWeekPicker && (
+        <WeekPickerDialog
+          onClose={() => setShowWeekPicker(false)}
+          onSelect={(weekStart) => {
+            setAnchor(weekStart)
+            setShowWeekPicker(false)
+          }}
+        />
+      )}
     </CoachLayout>
   )
 }

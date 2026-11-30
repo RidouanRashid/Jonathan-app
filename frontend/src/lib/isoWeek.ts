@@ -36,6 +36,14 @@ export function weekLabel(date: Date): string {
 
 export const DAY_NAMES = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo']
 
+// Omgekeerde van isoWeekKey: "2026-W49" -> de maandag van die week. 4 januari ligt per
+// ISO-8601 altijd in week 1, dus de maandag van week 1 + (week-1) weken geeft het antwoord.
+export function mondayOfIsoWeek(weekKey: string): Date {
+  const [yearStr, weekStr] = weekKey.split('-W')
+  const jan4 = new Date(Number(yearStr), 0, 4)
+  return addWeeks(startOfIsoWeek(jan4), Number(weekStr) - 1)
+}
+
 // "2026-11-29" in LOKALE tijd — nooit .toISOString() voor een datum-sleutel gebruiken:
 // die converteert naar UTC en kan de dag terugschuiven (bv. in een tijdzone ten oosten
 // van UTC, zoals Nederland, wordt lokale middernacht de vorige dag 23:00 UTC).

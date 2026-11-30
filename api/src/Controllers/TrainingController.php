@@ -8,6 +8,8 @@ use CoachAtleet\Auth;
 use CoachAtleet\Database;
 use CoachAtleet\Json;
 use CoachAtleet\Response;
+use DateInterval;
+use DateTimeImmutable;
 use PDO;
 
 // Sectie 2: 2.2 Weekplanning, 2.6 Training maken, 2.7 Blok toevoegen, 2.8/2.9 Oefening
@@ -79,6 +81,75 @@ final class TrainingController
             'blockCount' => (int) $t['block_count'],
             'updatedAt' => $t['updated_at'],
         ], $stmt->fetchAll())]);
+    }
+
+    // 2.4 "Week kopiëren": kopieert elke training uit de bronweek naar dezelfde weekdag
+    // in elke gekozen doelweek, altijd als Concept (atleten zien niets tot publiceren).
+    public static function copyWeek(): void
+    {
+        $coachId = Auth::requireLogin();
+        if ($coachId === null) {
+            return;
+        }
+
+        $input = Json::body();
+        $groupId = self::nullable($input['group_id'] ?? null);
+        $fromWeek = (string) ($input['from_week'] ?? '');
+        $toWeeks = (array) ($input['to_weeks'] ?? []);
+        $copyTimesLocation = (bool) ($input['copy_times_location'] ?? true);
+        $copyNotes = (bool) ($input['copy_notes'] ?? false);
+
+        if (preg_match('/^(\d{4})-W(\d{2})$/', $fromWeek, $m) !== 1) {
+            Response::error('invalid_week', 422);
+            return;
+        }
+        // setTime(0,0,0) is nodig: new DateTimeImmutable() pakt het huidige tijdstip, en
+        // setISODate() verandert alleen de datum — zonder dit kan diff()->days per ongeluk
+        // naar beneden afronden (bv. 1 dag i.p.v. 2) als het testmoment laat op de dag valt.
+        $fromMonday = (new DateTimeImmutable())->setISODate((int) $m[1], (int) $m[2], 1)->setTime(0, 0, 0);
+
+        $pdo = Database::connection();
+        $sql = 'SELECT * FROM trainings WHERE created_by_coach_id = ? AND is_template = 0 AND training_date BETWEEN ? AND ?';
+        $params = [$coachId, $fromMonday->format('Y-m-d'), $fromMonday->add(new DateInterval('P6D'))->format('Y-m-d')];
+        if ($groupId !== null) {
+            $sql .= ' AND group_id = ?';
+            $params[] = $groupId;
+        }
+        $sourceStmt = $pdo->prepare($sql);
+        $sourceStmt->execute($params);
+        $sourceRows = $sourceStmt->fetchAll();
+
+        $copiedCount = 0;
+        foreach ($toWeeks as $toWeek) {
+            if (preg_match('/^(\d{4})-W(\d{2})$/', (string) $toWeek, $m2) !== 1) {
+                continue;
+            }
+            $toMonday = (new DateTimeImmutable())->setISODate((int) $m2[1], (int) $m2[2], 1)->setTime(0, 0, 0);
+
+            foreach ($sourceRows as $source) {
+                $sourceDate = new DateTimeImmutable($source['training_date']);
+                $dayOffset = (int) $fromMonday->diff($sourceDate)->days;
+                $targetDate = $toMonday->add(new DateInterval("P{$dayOffset}D"));
+
+                $pdo->prepare(
+                    "INSERT INTO trainings (created_by_coach_id, group_id, title, training_date, training_time, location, note_for_athletes, status)
+                     VALUES (?, ?, ?, ?, ?, ?, ?, 'concept')"
+                )->execute([
+                    $coachId,
+                    $source['group_id'],
+                    $source['title'],
+                    $targetDate->format('Y-m-d'),
+                    $copyTimesLocation ? $source['training_time'] : null,
+                    $copyTimesLocation ? $source['location'] : null,
+                    $copyNotes ? $source['note_for_athletes'] : null,
+                ]);
+                $newId = (int) $pdo->lastInsertId();
+                self::copyTrainingContent($pdo, (int) $source['id'], $newId);
+                $copiedCount++;
+            }
+        }
+
+        Response::json(['trainingsCopied' => $copiedCount]);
     }
 
     public static function create(): void

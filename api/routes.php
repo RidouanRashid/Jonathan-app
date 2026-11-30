@@ -70,6 +70,7 @@ $router->post('/api/groups/join', [GroupController::class, 'joinByCode']);
 
 $router->get('/api/trainings', [TrainingController::class, 'index']);
 $router->get('/api/templates', [TrainingController::class, 'templates']);
+$router->post('/api/trainings/weeks/copy', [TrainingController::class, 'copyWeek']);
 $router->post('/api/trainings', [TrainingController::class, 'create']);
 $router->get('/api/trainings/:id', [TrainingController::class, 'show']);
 $router->put('/api/trainings/:id', [TrainingController::class, 'update']);

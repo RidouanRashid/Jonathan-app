@@ -38,6 +38,7 @@ import { UploadProcessing } from './routes/coach/UploadProcessing'
 import { UploadReview } from './routes/coach/UploadReview'
 import { UploadAssign } from './routes/coach/UploadAssign'
 import { UploadManage } from './routes/coach/UploadManage'
+import { WeekCopy } from './routes/coach/WeekCopy'
 
 function Coach({ children }: { children: ReactNode }) {
   return <RequireCoach>{children}</RequireCoach>
@@ -89,11 +90,10 @@ export default function App() {
         <Route path="/upload/:id/controleren" element={<Coach><UploadReview /></Coach>} />
         <Route path="/upload/:id/toewijzen" element={<Coach><UploadAssign /></Coach>} />
         <Route path="/upload/beheren" element={<Coach><UploadManage /></Coach>} />
+        <Route path="/planning/week-kopieren" element={<Coach><WeekCopy /></Coach>} />
 
         {/* Nog niet gebouwd — volgt in latere secties van fase 1 */}
         <Route path="/vandaag" element={<Placeholder title="Vandaag" section="sectie 4 (atleet)" />} />
-        <Route path="/planning/week-kiezen" element={<Placeholder title="Week kiezen" section="sectie 2 (coach)" />} />
-        <Route path="/planning/week-kopieren" element={<Placeholder title="Week kopiëren" section="sectie 2 (coach)" />} />
         <Route path="/privacy/mijn-gegevens" element={<Placeholder title="Mijn gegevens" section="sectie 3 (coach)" />} />
         <Route path="/account/verwijderen" element={<Placeholder title="Account verwijderen" section="sectie 5 (atleet)" />} />
         <Route path="/help" element={<Placeholder title="Help & contact" section="sectie 5 (atleet)" />} />
