@@ -18,6 +18,7 @@ use CoachAtleet\Controllers\PresenceController;
 use CoachAtleet\Controllers\PrivacyController;
 use CoachAtleet\Controllers\PushController;
 use CoachAtleet\Controllers\TrainingController;
+use CoachAtleet\Controllers\UploadController;
 use CoachAtleet\Database;
 use CoachAtleet\Response;
 use CoachAtleet\Router;
@@ -82,6 +83,13 @@ $router->delete('/api/blocks/:id', [TrainingController::class, 'deleteBlock']);
 $router->post('/api/blocks/:id/exercises', [TrainingController::class, 'createExercise']);
 $router->delete('/api/exercises/:id', [TrainingController::class, 'deleteExercise']);
 $router->post('/api/exercises/:id/series', [TrainingController::class, 'setSeries']);
+
+$router->get('/api/uploads', [UploadController::class, 'index']);
+$router->post('/api/uploads', [UploadController::class, 'create']);
+$router->get('/api/uploads/:id', [UploadController::class, 'show']);
+$router->put('/api/upload-rows/:rowId', [UploadController::class, 'updateRow']);
+$router->post('/api/uploads/:id/assign', [UploadController::class, 'assign']);
+$router->delete('/api/uploads/:id', [UploadController::class, 'delete']);
 
 // Sectie 3 — coach: opvolgen & atleten (zie docs/screens.md).
 $router->get('/api/completions', [CompletionController::class, 'index']);

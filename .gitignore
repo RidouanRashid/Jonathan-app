@@ -6,6 +6,9 @@
 /api/storage/uploads/*
 !/api/storage/uploads/.gitkeep
 /api/storage/*.log
+# Tesseract-taalbestanden zijn groot (~10MB) en worden door database/setup-ocr.php
+# gedownload — niet committen, net als vendor/node_modules.
+/api/storage/tessdata/
 
 # Node / frontend
 /frontend/node_modules/

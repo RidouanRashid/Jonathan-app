@@ -43,21 +43,29 @@ altijd terug op de wachtwoordlink. Apple/Google-knoppen op `/inloggen` zijn zich
 | `/planning/week-kopieren` | 2.4 (`159:1386`) | 8.11 (`202:1879`, dialog) | `POST /api/trainings/weeks/copy` | todo |
 | `/planning/sjabloon-kiezen` | 2.5 Sjabloon kiezen (`169:1244`) | onderdeel van 8.10 | `GET /api/templates` · `POST /api/trainings` | klaar (mobiel) |
 | `/training/nieuw` (en `/training/:id/bewerken`) | 2.6 Training maken (`10:327`) · 2.7 Blok toevoegen (`10:447`, dialog) · 2.8 Oefening bewerken (`10:511`, dialog) · 2.9 Oefening – per serie (`88:801`, dialog) | 8.10 Training maken (`202:1680`, alles-in-1 dialog) | `GET/PUT /api/trainings/:id` · `POST /api/trainings/:id/{publish,blocks}` · `POST /api/blocks/:id/exercises` · `POST /api/exercises/:id/series` | klaar (mobiel) |
-| `/upload` | 2.10 Uploaden – bron kiezen (`11:280`) | 8.14 Uploaden (`202:2501`) | `POST /api/uploads` | todo |
-| `/upload/:id/verwerken` | 2.11 (`11:359`) | onderdeel van 8.14/8.15 | `GET /api/uploads/:id/status` | todo |
-| `/upload/:id/controleren` | 2.12 (`11:419`) | 8.15 Controleren (`202:2587`) | `GET/PUT /api/uploads/:id/rows` | todo |
-| `/upload/:id/toewijzen` | 2.13 Toewijzen & publiceren (`11:522`) | 8.16 (`202:2723`) | `POST /api/uploads/:id/assign` · `POST /api/trainings/:id/publish` | todo |
-| `/upload/beheren` | 2.14 (`103:854`) | 8.17 (`202:2891`) | `GET/DELETE /api/uploads` | todo |
+| `/upload` | 2.10 Uploaden – bron kiezen (`11:280`) | 8.14 Uploaden (`202:2501`) | `POST /api/uploads` | klaar (mobiel)** |
+| `/upload/:id/verwerken` | 2.11 (`11:359`) | onderdeel van 8.14/8.15 | — (verwerking is synchroon, zie code) | klaar (mobiel) |
+| `/upload/:id/controleren` | 2.12 (`11:419`) | 8.15 Controleren (`202:2587`) | `GET /api/uploads/:id` · `PUT /api/upload-rows/:rowId` | klaar (mobiel) |
+| `/upload/:id/toewijzen` | 2.13 Toewijzen & publiceren (`11:522`) | 8.16 (`202:2723`) | `POST /api/uploads/:id/assign` | klaar (mobiel) |
+| `/upload/beheren` | 2.14 (`103:854`) | 8.17 (`202:2891`) | `GET /api/uploads` · `DELETE /api/uploads/:id` | klaar (mobiel) |
 | `/training/:id/bewerken` (dialog erbinnen) | 2.16 Afgelasten of verplaatsen (`185:1326`) | 8.12 (`202:2082`, dialog) | `POST /api/trainings/:id/{cancel,move}` | klaar (mobiel) |
 | `/training/:id/aanpassen/:athleteId` | 2.17 (`185:1360`) | 8.13 (`202:2288`, dialog) | `GET /api/trainings/:id/athletes/:athleteId` · `POST /api/trainings/:id/athletes/:athleteId/overrides` | klaar (mobiel) |
 
 `*` 2.15 "Eerste keer (coach)" (de lege-staat met het 3-stappen-onboarding-lijstje) is nog niet als aparte leeg-staat
 op `/overzicht` gebouwd — nu toont `/overzicht` gewoon lege secties als er niets is.
 
-**Nog open in sectie 2:** alleen de upload-flow (2.10–2.14) en week-kiezen/week-kopiëren (2.3/2.4) — dat zijn de
-laatste 6 routes. De hele trainingsbouwer (2.5–2.9, 2.16, 2.17) is klaar: Playwright liep de volledige flow
-(sjabloon kiezen → leeg beginnen → blok + oefening "alle series gelijk" én "per serie" toevoegen → opslaan als
-concept, en apart: publiceren → afgelasten, en aanpassen voor één atleet) tegen `coach-atleet-test` door.
+`**` Upload ondersteunt alle 4 bronnen: Excel/CSV (SheetJS, client-side, herkent kolommen Datum/tijd, Oefening,
+Volume, Intensiteit/Doel, Rust), PDF (`smalot/pdfparser`), foto (lokale OCR via Tesseract — geïnstalleerd met
+winget, taalbestanden nld/eng projectlokaal in `api/storage/tessdata`, zie `database/setup-ocr.php`), en tekst
+plakken. PDF/foto/tekst delen één heuristische regel-parser (`ScheduleRowParser`) die nooit perfecte herkenning
+claimt — onzekere regels komen in 2.12 terecht voor handmatige correctie, precies zoals Figma het bedoelt.
+
+**Nog open in sectie 2:** alleen week-kiezen/week-kopiëren (2.3/2.4) — 2 van de 20 routes. Trainingsbouwer én
+upload-flow zijn allebei klaar: Playwright liep de volledige upload-flow door (tekst plakken → verwerken →
+controleren, inclusief een onzekere regel corrigeren → toewijzen & publiceren → terugzien in Upload beheren) en de
+volledige trainingsbouwer-flow (sjabloon kiezen → leeg beginnen → blok + oefening "alle series gelijk" én "per
+serie" toevoegen → opslaan als concept, en apart: publiceren → afgelasten, en aanpassen voor één atleet) tegen
+`coach-atleet-test`.
 
 Onderweg gefixt: `/overzicht`'s "+ Training" en Weekplanning's lege dagen gaven geen datum mee aan de nieuwe
 training, waardoor die nergens in de weekweergave verscheen — nu krijgt een nieuwe training altijd een datum
