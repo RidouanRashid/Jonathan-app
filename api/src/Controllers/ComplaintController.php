@@ -79,6 +79,37 @@ final class ComplaintController
         Response::json(['id' => (int) $pdo->lastInsertId()], 201);
     }
 
+    // 5.3 "Zelfde als vorige keer?" — de atleet se eigen, meest recente klacht (ongeacht
+    // training/context), om de klachten-stap over te kunnen slaan met dezelfde gegevens.
+    public static function latest(): void
+    {
+        $athleteId = Auth::requireLogin();
+        if ($athleteId === null) {
+            return;
+        }
+
+        $pdo = Database::connection();
+        $stmt = $pdo->prepare(
+            'SELECT body_location, side, pain_level, kind, created_at FROM complaints
+             WHERE athlete_id = ? ORDER BY created_at DESC LIMIT 1'
+        );
+        $stmt->execute([$athleteId]);
+        $row = $stmt->fetch();
+
+        if ($row === false) {
+            Response::json(['complaint' => null]);
+            return;
+        }
+
+        Response::json(['complaint' => [
+            'bodyLocation' => $row['body_location'],
+            'side' => $row['side'],
+            'painLevel' => (int) $row['pain_level'],
+            'kind' => $row['kind'],
+            'createdAt' => $row['created_at'],
+        ]]);
+    }
+
     public static function show(string $id): void
     {
         $coachId = Auth::requireLogin();

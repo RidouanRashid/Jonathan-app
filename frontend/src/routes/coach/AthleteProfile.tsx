@@ -11,6 +11,7 @@ interface Profile {
   discipline: string | null
   prs: Array<{ exerciseName: string; value: string; achievedAt: string | null }>
   recentTrainings: Array<{ completionId: number; title: string; date: string; status: string; perceivedEffort: number | null }>
+  progressChart: { exerciseName: string; weeks: Array<{ week: string; average: number }> } | null
 }
 
 // Figma 3.8 "Atleetprofiel" (node 12:634).
@@ -39,6 +40,35 @@ export function AthleteProfile() {
                 <p className="font-heading font-bold">{pr.value}</p>
               </div>
             ))}
+          </div>
+        </section>
+      )}
+
+      {data.progressChart && data.progressChart.weeks.length > 0 && (
+        <section className="mt-6 rounded-lg bg-card p-3">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-muted">{data.progressChart.exerciseName} · gemiddelde</p>
+            <p className="text-xs text-muted">{data.progressChart.weeks.length} weken</p>
+          </div>
+          <div className="mt-3 flex items-end gap-2" style={{ height: 96 }}>
+            {data.progressChart.weeks.map((w, i) => {
+              const values = data.progressChart!.weeks.map((x) => x.average)
+              const max = Math.max(...values)
+              const min = Math.min(...values)
+              const range = max - min || 1
+              const heightPct = 30 + ((w.average - min) / range) * 70
+              const isLast = i === data.progressChart!.weeks.length - 1
+              return (
+                <div key={w.week} className="flex flex-1 flex-col items-center gap-1">
+                  <span className="text-[11px] font-semibold">{w.average.toLocaleString('nl-NL', { minimumFractionDigits: 1 })}</span>
+                  <div
+                    className={`w-full rounded-t ${isLast ? 'bg-accent' : 'bg-chip'}`}
+                    style={{ height: `${heightPct}%` }}
+                  />
+                  <span className="text-[10px] text-muted">w{w.week.split('-W')[1]}</span>
+                </div>
+              )
+            })}
           </div>
         </section>
       )}

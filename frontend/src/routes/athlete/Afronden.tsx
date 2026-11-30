@@ -72,6 +72,13 @@ export function Afronden() {
   const [results, setResults] = useState<Record<number, string>>({})
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
+  const [lastComplaint, setLastComplaint] = useState<(ComplaintPoint & { kind: string | null; createdAt: string }) | null>(null)
+
+  useEffect(() => {
+    apiFetch<{ complaint: (ComplaintPoint & { kind: string | null; createdAt: string }) | null }>('/complaints/latest').then((res) =>
+      setLastComplaint(res.complaint),
+    )
+  }, [])
 
   useEffect(() => {
     apiFetch<TrainingInfo>(`/athlete/trainings/${trainingId}`).then((t) => {
@@ -246,6 +253,32 @@ export function Afronden() {
 
       {step === 'klachten' && (
         <div className="mt-4">
+          {lastComplaint && points.length === 0 && (
+            <div className="mb-4 rounded-lg bg-accent-soft p-3">
+              <p className="font-semibold text-accent-text">Zelfde als vorige keer?</p>
+              <p className="text-sm text-accent-text">
+                {[
+                  `${lastComplaint.bodyLocation}${lastComplaint.side !== 'n.v.t.' ? ` ${lastComplaint.side}` : ''}`,
+                  lastComplaint.kind ? KIND_OPTIONS.find((k) => k.value === lastComplaint.kind)?.label ?? lastComplaint.kind : null,
+                  new Date(lastComplaint.createdAt).toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' }),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+              <Button
+                variant="dark"
+                className="mt-3 w-full"
+                onClick={() => {
+                  setPoints([{ bodyLocation: lastComplaint.bodyLocation, side: lastComplaint.side, painLevel: lastComplaint.painLevel }])
+                  setKind(lastComplaint.kind ?? null)
+                  setStep('resultaten')
+                }}
+              >
+                Ja, zelfde
+              </Button>
+            </div>
+          )}
+
           <p className="text-sm font-semibold">Tik waar je het voelt</p>
           <BodyMap onPick={(p) => setPoints((prev) => [...prev, { ...p, painLevel: null }])} />
 

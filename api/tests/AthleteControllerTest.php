@@ -63,4 +63,40 @@ final class AthleteControllerTest extends DatabaseTestCase
         self::assertSame(200, $result['status']);
         self::assertSame('55,10', $result['body']['prs'][0]['value']);
     }
+
+    public function testShowComputesProgressChartForMostPracticedExercise(): void
+    {
+        $coachId = $this->createUser('mark4@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
+        $athleteId = $this->createUser('sanne4@voorbeeld.nl', 'wachtwoord123', 'Sanne de Vries');
+        $this->pdo->prepare(
+            "INSERT INTO coach_athlete_links (coach_id, athlete_id, status, initiated_by, accepted_at)
+             VALUES (?, ?, 'accepted', 'athlete', NOW())"
+        )->execute([$coachId, $athleteId]);
+
+        foreach (['2026-11-09' => '44,1', '2026-11-16' => '43,8'] as $date => $resultValue) {
+            $this->pdo->prepare("INSERT INTO trainings (created_by_coach_id, title, training_date, status) VALUES (?, 'Tempo', ?, 'gepubliceerd')")
+                ->execute([$coachId, $date]);
+            $trainingId = (int) $this->pdo->lastInsertId();
+            $this->pdo->prepare("INSERT INTO blocks (training_id, title, sort_order) VALUES (?, 'Baanwerk', 0)")->execute([$trainingId]);
+            $blockId = (int) $this->pdo->lastInsertId();
+            $this->pdo->prepare("INSERT INTO exercises (block_id, name, sort_order) VALUES (?, '300m tempo', 0)")->execute([$blockId]);
+            $exerciseId = (int) $this->pdo->lastInsertId();
+            $this->pdo->prepare("INSERT INTO schema_rows (exercise_id, volume, sort_order) VALUES (?, '4x300m', 0)")->execute([$exerciseId]);
+            $schemaRowId = (int) $this->pdo->lastInsertId();
+            $this->pdo->prepare("INSERT INTO completions (training_id, athlete_id, status, submitted_at) VALUES (?, ?, 'gedaan', NOW())")
+                ->execute([$trainingId, $athleteId]);
+            $completionId = (int) $this->pdo->lastInsertId();
+            $this->pdo->prepare('INSERT INTO completion_results (completion_id, schema_row_id, result_value) VALUES (?, ?, ?)')
+                ->execute([$completionId, $schemaRowId, $resultValue]);
+        }
+
+        $this->loginAs($coachId);
+        $result = $this->capture(static fn () => AthleteController::show((string) $athleteId));
+
+        self::assertSame(200, $result['status']);
+        self::assertSame('300m tempo', $result['body']['progressChart']['exerciseName']);
+        self::assertCount(2, $result['body']['progressChart']['weeks']);
+        self::assertSame(44.1, $result['body']['progressChart']['weeks'][0]['average']);
+        self::assertSame(43.8, $result['body']['progressChart']['weeks'][1]['average']);
+    }
 }

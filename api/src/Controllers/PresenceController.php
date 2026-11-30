@@ -67,7 +67,62 @@ final class PresenceController
         Response::json([
             'period' => $period,
             'averagePercentage' => $average,
+            'totalAfgemeld' => array_sum(array_map(static fn (array $r) => $r['counts']['afgemeld'], $rows)),
+            'totalNietIngevuld' => array_sum(array_map(static fn (array $r) => $r['counts']['niet_ingevuld'], $rows)),
             'athletes' => $rows,
         ]);
+    }
+
+    // 3.4 "Exporteren (CSV)" — zelfde data als show(), als downloadbaar bestand.
+    public static function exportCsv(): void
+    {
+        $coachId = Auth::requireLogin();
+        if ($coachId === null) {
+            return;
+        }
+
+        $period = (string) ($_GET['period'] ?? 'maand');
+        $pdo = Database::connection();
+
+        $dateFilter = $period === 'week'
+            ? 't.training_date >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)'
+            : "t.training_date >= DATE_FORMAT(CURDATE(), '%Y-%m-01')";
+
+        $athletes = $pdo->prepare(
+            "SELECT u.id, u.name FROM coach_athlete_links l JOIN users u ON u.id = l.athlete_id
+             WHERE l.coach_id = ? AND l.status = 'accepted' ORDER BY u.name"
+        );
+        $athletes->execute([$coachId]);
+
+        $countsStmt = $pdo->prepare(
+            "SELECT c.status, COUNT(*) AS n
+             FROM completions c
+             JOIN trainings t ON t.id = c.training_id
+             WHERE t.created_by_coach_id = ? AND c.athlete_id = ? AND {$dateFilter}
+             GROUP BY c.status"
+        );
+
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="presentie-' . $period . '.csv"');
+        $out = fopen('php://output', 'w');
+        fputcsv($out, ['Naam', 'Gedaan', 'Deels', 'Gestopt', 'Niet gedaan', 'Afgemeld', 'Niet ingevuld', 'Presentie %'], ';');
+
+        foreach ($athletes->fetchAll() as $athlete) {
+            $countsStmt->execute([$coachId, $athlete['id']]);
+            $counts = array_fill_keys(['gedaan', 'deels', 'gestopt', 'niet_gedaan', 'afgemeld', 'niet_ingevuld'], 0);
+            foreach ($countsStmt->fetchAll() as $row) {
+                $counts[$row['status']] = (int) $row['n'];
+            }
+            $planned = array_sum($counts);
+            $denominator = $planned - $counts['afgemeld'];
+            $percentage = $denominator > 0 ? (int) round((($counts['gedaan'] + $counts['deels']) / $denominator) * 100) : null;
+
+            fputcsv($out, [
+                $athlete['name'], $counts['gedaan'], $counts['deels'], $counts['gestopt'],
+                $counts['niet_gedaan'], $counts['afgemeld'], $counts['niet_ingevuld'],
+                $percentage ?? '',
+            ], ';');
+        }
+        fclose($out);
     }
 }

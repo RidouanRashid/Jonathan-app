@@ -13,14 +13,20 @@ interface GroupDetail {
   members: Array<{ id: number; name: string; discipline: string | null }>
 }
 
-// Figma 3.10 "Groep beheren" (node 159:1253).
+const EMPTY_GROUP: GroupDetail = { id: 0, name: '', reminderEnabled: true, complaintNotifyEnabled: true, members: [] }
+
+// Figma 3.10 "Groep beheren" (node 159:1253). Geen los Figma-scherm voor "nieuwe groep"
+// gevonden — hergebruikt dit scherm voor aanmaken (geen :id, zie /groep/nieuw), net als
+// TrainingEditor /training/nieuw vs /training/:id/bewerken.
 export function GroupManage() {
   const { id } = useParams()
+  const isNew = id === undefined
   const navigate = useNavigate()
-  const [group, setGroup] = useState<GroupDetail | null>(null)
+  const [group, setGroup] = useState<GroupDetail | null>(isNew ? EMPTY_GROUP : null)
   const [name, setName] = useState('')
 
   useEffect(() => {
+    if (isNew) return
     apiFetch<GroupDetail>(`/groups/${id}`).then((res) => {
       setGroup(res)
       setName(res.name)
@@ -28,7 +34,12 @@ export function GroupManage() {
   }, [id])
 
   async function save() {
-    if (!group) return
+    if (!group || name.trim() === '') return
+    if (isNew) {
+      const res = await apiFetch<{ id: number }>('/groups', { method: 'POST', body: JSON.stringify({ name: name.trim() }) })
+      navigate(`/groep/${res.id}/uitnodigen`)
+      return
+    }
     await apiFetch(`/groups/${id}`, {
       method: 'PUT',
       body: JSON.stringify({
@@ -49,63 +60,67 @@ export function GroupManage() {
 
   return (
     <div className="min-h-screen bg-bg px-6 pb-10 text-ink">
-      <TopBar title={group.name} subtitle={`${group.members.length} atleten`} onBack={() => navigate(-1)} />
+      <TopBar title={isNew ? 'Nieuwe groep' : group.name} subtitle={isNew ? undefined : `${group.members.length} atleten`} onBack={() => navigate(-1)} />
 
       <div className="mt-4">
-        <InputField label="Naam van de groep" value={name} onChange={(e) => setName(e.target.value)} />
+        <InputField label="Naam van de groep" value={name} onChange={(e) => setName(e.target.value)} placeholder="Bijv. Sprintgroep" />
       </div>
 
-      <section className="mt-6">
-        <p className="text-xs font-semibold text-muted">ATLETEN IN DEZE GROEP</p>
-        <div className="mt-2 divide-y divide-divider rounded-lg bg-card">
-          {group.members.map((m) => (
-            <div key={m.id} className="flex items-center justify-between p-3">
-              <span className="font-semibold">{m.name}</span>
-              <button type="button" onClick={() => removeMember(m.id)} aria-label="Verwijderen" className="text-muted">
-                ✕
-              </button>
+      {!isNew && (
+        <>
+          <section className="mt-6">
+            <p className="text-xs font-semibold text-muted">ATLETEN IN DEZE GROEP</p>
+            <div className="mt-2 divide-y divide-divider rounded-lg bg-card">
+              {group.members.map((m) => (
+                <div key={m.id} className="flex items-center justify-between p-3">
+                  <span className="font-semibold">{m.name}</span>
+                  <button type="button" onClick={() => removeMember(m.id)} aria-label="Verwijderen" className="text-muted">
+                    ✕
+                  </button>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={() => navigate(`/groep/${id}/uitnodigen`)}
-          className="mt-2 block text-sm font-semibold text-accent"
-        >
-          + Atleet toevoegen
-        </button>
-      </section>
+            <button
+              type="button"
+              onClick={() => navigate(`/groep/${id}/uitnodigen`)}
+              className="mt-2 block text-sm font-semibold text-accent"
+            >
+              + Atleet toevoegen
+            </button>
+          </section>
 
-      <section className="mt-6 rounded-lg bg-card p-4">
-        <p className="mb-2 text-xs font-semibold text-muted">STANDAARD VOOR DEZE GROEP</p>
-        <label className="flex items-center justify-between py-2">
-          <span>
-            <span className="block text-sm">Herinnering afronden</span>
-            <span className="block text-xs text-muted">Om 21:00 als iemand nog niet heeft ingevuld</span>
-          </span>
-          <input
-            type="checkbox"
-            checked={group.reminderEnabled}
-            onChange={(e) => setGroup({ ...group, reminderEnabled: e.target.checked })}
-            className="h-5 w-5 accent-ink"
-          />
-        </label>
-        <label className="flex items-center justify-between py-2">
-          <span>
-            <span className="block text-sm">Melding bij klacht</span>
-            <span className="block text-xs text-muted">Direct een pushmelding</span>
-          </span>
-          <input
-            type="checkbox"
-            checked={group.complaintNotifyEnabled}
-            onChange={(e) => setGroup({ ...group, complaintNotifyEnabled: e.target.checked })}
-            className="h-5 w-5 accent-ink"
-          />
-        </label>
-      </section>
+          <section className="mt-6 rounded-lg bg-card p-4">
+            <p className="mb-2 text-xs font-semibold text-muted">STANDAARD VOOR DEZE GROEP</p>
+            <label className="flex items-center justify-between py-2">
+              <span>
+                <span className="block text-sm">Herinnering afronden</span>
+                <span className="block text-xs text-muted">Om 21:00 als iemand nog niet heeft ingevuld</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={group.reminderEnabled}
+                onChange={(e) => setGroup({ ...group, reminderEnabled: e.target.checked })}
+                className="h-5 w-5 accent-ink"
+              />
+            </label>
+            <label className="flex items-center justify-between py-2">
+              <span>
+                <span className="block text-sm">Melding bij klacht</span>
+                <span className="block text-xs text-muted">Direct een pushmelding</span>
+              </span>
+              <input
+                type="checkbox"
+                checked={group.complaintNotifyEnabled}
+                onChange={(e) => setGroup({ ...group, complaintNotifyEnabled: e.target.checked })}
+                className="h-5 w-5 accent-ink"
+              />
+            </label>
+          </section>
+        </>
+      )}
 
-      <Button variant="primary" className="mt-6 w-full" onClick={save}>
-        Opslaan
+      <Button variant="primary" className="mt-6 w-full" disabled={name.trim() === ''} onClick={save}>
+        {isNew ? 'Groep aanmaken' : 'Opslaan'}
       </Button>
     </div>
   )

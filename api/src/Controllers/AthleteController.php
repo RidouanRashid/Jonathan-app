@@ -113,6 +113,7 @@ final class AthleteController
         $recent->execute([$athleteId, $coachId]);
 
         Response::json([
+            'progressChart' => self::progressChart($pdo, (int) $athleteId, $coachId),
             'id' => (int) $athleteId,
             'name' => $athleteRow['name'],
             'discipline' => $athleteRow['discipline'],
@@ -129,5 +130,64 @@ final class AthleteController
                 'perceivedEffort' => $c['perceived_effort'] !== null ? (int) $c['perceived_effort'] : null,
             ], $recent->fetchAll()),
         ]);
+    }
+
+    // 3.8 "{Oefening} · gemiddelde" staafdiagram: de meest-getrainde oefening van deze
+    // atleet (bij deze coach), gemiddelde per week over de laatste 6 weken waarin een
+    // resultaat is ingevuld. `result_value` is vrije tekst (bv. "42,6 s") — het eerste
+    // getal erin wordt geparseerd, net als de PR-percentage-rekenhulp (5.11) doet.
+    private static function progressChart(\PDO $pdo, int $athleteId, int $coachId): ?array
+    {
+        $top = $pdo->prepare(
+            "SELECT e.name, COUNT(*) AS n
+             FROM completion_results cr
+             JOIN schema_rows sr ON sr.id = cr.schema_row_id
+             JOIN exercises e ON e.id = sr.exercise_id
+             JOIN completions c ON c.id = cr.completion_id
+             JOIN trainings t ON t.id = c.training_id
+             WHERE c.athlete_id = ? AND t.created_by_coach_id = ?
+               AND cr.result_value IS NOT NULL AND cr.result_value != ''
+             GROUP BY e.name ORDER BY n DESC LIMIT 1"
+        );
+        $top->execute([$athleteId, $coachId]);
+        $topRow = $top->fetch();
+        if ($topRow === false) {
+            return null;
+        }
+
+        $results = $pdo->prepare(
+            "SELECT t.training_date, cr.result_value
+             FROM completion_results cr
+             JOIN schema_rows sr ON sr.id = cr.schema_row_id
+             JOIN exercises e ON e.id = sr.exercise_id
+             JOIN completions c ON c.id = cr.completion_id
+             JOIN trainings t ON t.id = c.training_id
+             WHERE c.athlete_id = ? AND t.created_by_coach_id = ? AND e.name = ?
+               AND cr.result_value IS NOT NULL AND cr.result_value != ''
+             ORDER BY t.training_date"
+        );
+        $results->execute([$athleteId, $coachId, $topRow['name']]);
+
+        $byWeek = [];
+        foreach ($results->fetchAll() as $r) {
+            if (preg_match('/-?\d+(?:[.,]\d+)?/', (string) $r['result_value'], $m) !== 1) {
+                continue;
+            }
+            $weekKey = (new \DateTimeImmutable($r['training_date']))->format('o-\WW');
+            $byWeek[$weekKey][] = (float) str_replace(',', '.', $m[0]);
+        }
+        if ($byWeek === []) {
+            return null;
+        }
+
+        $weekKeys = array_slice(array_keys($byWeek), -6);
+
+        return [
+            'exerciseName' => $topRow['name'],
+            'weeks' => array_map(static fn (string $wk) => [
+                'week' => $wk,
+                'average' => round(array_sum($byWeek[$wk]) / count($byWeek[$wk]), 1),
+            ], $weekKeys),
+        ];
     }
 }

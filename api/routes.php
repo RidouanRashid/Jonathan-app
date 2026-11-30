@@ -101,6 +101,7 @@ $router->get('/api/completions', [CompletionController::class, 'index']);
 $router->get('/api/completions/:id', [CompletionController::class, 'show']);
 $router->post('/api/completions/reminders', [CompletionController::class, 'sendReminders']);
 
+$router->get('/api/complaints/latest', [ComplaintController::class, 'latest']);
 $router->get('/api/complaints/:id', [ComplaintController::class, 'show']);
 $router->post('/api/complaints', [ComplaintController::class, 'create']);
 
@@ -108,6 +109,7 @@ $router->post('/api/completions', [CompletionController::class, 'create']);
 $router->put('/api/completions/:id', [CompletionController::class, 'update']);
 
 $router->get('/api/presence', [PresenceController::class, 'show']);
+$router->get('/api/presence/export.csv', [PresenceController::class, 'exportCsv']);
 
 $router->get('/api/chats', [ChatController::class, 'index']);
 $router->get('/api/chats/with/:userId', [ChatController::class, 'withUser']);

@@ -37,7 +37,7 @@ altijd terug op de wachtwoordlink. Apple/Google-knoppen op `/inloggen` zijn zich
 
 | Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
 |---|---|---|---|---|
-| `/overzicht` | 2.1 Overzicht (coach) (`10:124`) · 2.15 Eerste keer, lege staat (`185:1259`, **nog niet als leeg-staat gebouwd**) | 8.6 Overzicht (`201:1883`) · 8.7 meldingen (`206:2453`) · 8.5 Eerste keer (`201:1805`) | `GET /api/coach/overview` | klaar (mobiel)* |
+| `/overzicht` | 2.1 Overzicht (coach) (`10:124`) · 2.15 Eerste keer, lege staat (`185:1259`) | 8.6 Overzicht (`201:1883`) · 8.7 meldingen (`206:2453`) · 8.5 Eerste keer (`201:1805`) | `GET /api/coach/overview` · `GET /api/groups` | klaar (mobiel) |
 | `/planning` | 2.2 Weekplanning (`10:225`) | 8.8 Planning – week (`189:1503`) | `GET /api/trainings?week=&group_id=` | klaar (mobiel) |
 | `/planning` (dialog erbinnen) | 2.3 Week kiezen (`133:907`) | 8.9 (`201:2035`, dialog) | — (client datumlogica) | klaar (mobiel) |
 | `/planning/week-kopieren` | 2.4 (`159:1386`) | 8.11 (`202:1879`, dialog) | `POST /api/trainings/weeks/copy` | klaar (mobiel) |
@@ -51,8 +51,11 @@ altijd terug op de wachtwoordlink. Apple/Google-knoppen op `/inloggen` zijn zich
 | `/training/:id/bewerken` (dialog erbinnen) | 2.16 Afgelasten of verplaatsen (`185:1326`) | 8.12 (`202:2082`, dialog) | `POST /api/trainings/:id/{cancel,move}` | klaar (mobiel) |
 | `/training/:id/aanpassen/:athleteId` | 2.17 (`185:1360`) | 8.13 (`202:2288`, dialog) | `GET /api/trainings/:id/athletes/:athleteId` · `POST /api/trainings/:id/athletes/:athleteId/overrides` | klaar (mobiel) |
 
-`*` 2.15 "Eerste keer (coach)" (de lege-staat met het 3-stappen-onboarding-lijstje) is nog niet als aparte leeg-staat
-op `/overzicht` gebouwd — nu toont `/overzicht` gewoon lege secties als er niets is.
+2.15 "Eerste keer (coach)" is nu gebouwd: trigger is 0 groepen (client-side localStorage-vlag
+onthoudt "Ik kijk eerst rond" zodat het niet terugkomt zolang de coach nog geen groep heeft).
+Stap 1/2 leidden nergens heen — er bestond nergens een "nieuwe groep aanmaken"-scherm (geen
+Figma-node ervoor te vinden); `GroupManage.tsx` hergebruikt nu zichzelf voor aanmaken (`/groep/
+nieuw`, geen `:id`) net zoals `TrainingEditor` dat al deed voor `/training/nieuw`.
 
 `**` Upload ondersteunt alle 4 bronnen: Excel/CSV (SheetJS, client-side, herkent kolommen Datum/tijd, Oefening,
 Volume, Intensiteit/Doel, Rust), PDF (`smalot/pdfparser`), foto (lokale OCR via Tesseract — geïnstalleerd met
@@ -87,24 +90,31 @@ training, waardoor die nergens in de weekweergave verscheen — nu krijgt een ni
 | `/afrondingen` | 3.1 Afrondingen (`12:343`) | 8.18 (`203:2089`) | `GET /api/completions` · `POST /api/completions/reminders` | klaar (mobiel) |
 | `/afronding/:id` | 3.2 Afgeronde training, detail (`12:441`) | paneel binnen 8.18 | `GET /api/completions/:id` | klaar (mobiel) |
 | `/klacht/:id` | 3.3 Klachtmelding (`12:570`) | 8.19 (`203:2259`) | `GET /api/complaints/:id` | klaar (mobiel) |
-| `/presentie` | 3.4 (`103:950`) | 8.20 (`203:2386`) | `GET /api/presence` | klaar (mobiel)* |
+| `/presentie` | 3.4 (`103:950`) | 8.20 (`203:2386`) | `GET /api/presence` · `GET /api/presence/export.csv` | klaar (mobiel) |
 | `/chats` | 3.5 Chats (`147:1284`) | 8.21 Chat, lijst+paneel (`203:2539`) | `GET /api/chats` | klaar (mobiel) |
 | `/chat/:id` | 3.6 Chat met atleet (`133:850`) | 8.21 (`203:2539`) | `GET/POST /api/chats/:id/messages` · `GET /api/chats/with/:userId` | klaar (mobiel)** |
 | `/atleten` | 3.7 Atleten (`159:1133`) | 8.23 Atleten & groepen (`203:2819`) | `GET /api/athletes` | klaar (mobiel) |
-| `/atleet/:id` | 3.8 Atleetprofiel (`12:634`) | paneel binnen 8.23 | `GET /api/athletes/:id` | klaar (mobiel)*** |
+| `/atleet/:id` | 3.8 Atleetprofiel (`12:634`) | paneel binnen 8.23 | `GET /api/athletes/:id` | klaar (mobiel) |
 | `/koppelverzoeken` | 3.9 Koppelverzoeken (`12:727`) | onderdeel van 8.23 | `GET /api/links/requests` · `POST /api/links/:id/{accept,decline}` | klaar (mobiel) |
+| `/groep/nieuw` | geen eigen node, zie 2.15 stap 1 | — | `POST /api/groups` | klaar (mobiel)***** |
 | `/groep/:id/beheren` | 3.10 Groep beheren (`159:1253`) | 8.24 Groep beheren & uitnodigen (`203:3015`) | `GET/PUT /api/groups/:id` · `DELETE /api/groups/:id/members/:athleteId` | klaar (mobiel) |
 | `/profiel` (coach) | 3.11 Profiel coach (`159:1324`) | 8.25 Profiel & instellingen (`203:3311`) | `GET/PUT /api/coach/profile` · `POST /api/profile/switch-role` | klaar (mobiel) |
 | `/groep/:id/uitnodigen` | 3.12 Atleten uitnodigen (`185:1424`) | onderdeel van 8.24 | `GET /api/groups/:id/join-link` · `POST /api/groups/join` | klaar (mobiel) |
 | `/bericht-aan-groep` | 3.13 Bericht aan groep (`185:1643`) | 8.22 (`203:2665`) | `POST /api/groups/:id/messages` | klaar (mobiel) |
-| `/privacy` (coach) | 3.14 Privacy & account (`185:1691`) | onderdeel van 8.25 | `GET /api/privacy/my-data` · `POST /api/privacy/export` | klaar (mobiel)**** |
+| `/privacy` (coach) | 3.14 Privacy & account (`185:1691`) | onderdeel van 8.25 | `GET /api/privacy/my-data` · `POST /api/privacy/export` | klaar (mobiel) |
 | `/account/verwijderen` (coach) | — | 8.26 (`203:3445`) | `POST /api/account/delete` | klaar (mobiel) — zie sectie 5, gedeelde route |
 
-`*` Presentie: CSV-export-knop is nog niet functioneel (geen endpoint). `**` Chat: alleen tekst; video-bijlagen en
-systeemberichten (audit-regel bij schema-wijziging) zijn in Figma gezien maar bewust niet gebouwd — zie
-`ChatBubble.tsx`. `***` Atleetprofiel: PR-tegels en recente trainingen werken; de voortgangsgrafiek (staafdiagram) uit
-Figma is nog niet gebouwd. `****` Privacy: "Mijn gegevens bekijken" en "Account verwijderen" linken naar schermen die
-nog niet bestaan (ze horen bij sectie 5, zie hieronder) — de API's bestaan al (`PrivacyController`).
+`**` Chat: alleen tekst; video-bijlagen en systeemberichten (audit-regel bij schema-wijziging) zijn in Figma
+gezien maar bewust niet gebouwd — zie `ChatBubble.tsx`.
+
+`*****` Geen Figma-node voor "nieuwe groep aanmaken" gevonden — `GroupManage.tsx` hergebruikt zichzelf (geen
+`:id` = aanmaken), zelfde patroon als `TrainingEditor` voor `/training/nieuw`.
+
+Atleetprofiel (3.8): de "{oefening} · gemiddelde"-staafdiagram is nu gebouwd — de meest-geoefende oefening van
+deze atleet (bij deze coach), gemiddelde per week over de laatste 6 weken met een ingevuld resultaat.
+`completion_results.result_value` is vrije tekst maar vaak al numeriek (bv. "42,6 s"); het eerste getal erin
+wordt geparseerd, zelfde aanpak als de PR-percentage-rekenhulp (5.11). Bij minder dan 6 weken data toont de
+grafiek gewoon minder balkjes.
 
 ## 4 · Atleet — Vóór de training
 
@@ -202,9 +212,15 @@ gefixt in dezelfde wijziging als de atleet-kant "Wissel naar coach".
 `Afronden.tsx`) — de "Voorgesteld: {cijfer}, zoals je coach verwachtte"-hint (5.1) is niet
 gebouwd (vereist een nieuw coach-side "verwachte intensiteit"-veld, buiten de scope van
 sectie 4/5); spraak-naar-tekst ("Inspreken", 5.4/5.5) niet gebouwd, platte tekst-invoer is
-de bewuste fallback; de "Zelfde als vorige keer?"-sneltoets (5.3) niet gebouwd. Het
-versturen-overzicht (5.5) toont per blok "X van Y ingevuld" i.p.v. een berekend gemiddelde
-(resultaten zijn vrije tekst, geen gegarandeerd numeriek veld om te middelen).
+de bewuste fallback. Het versturen-overzicht (5.5) toont per blok "X van Y ingevuld" i.p.v.
+een berekend gemiddelde (resultaten zijn vrije tekst, geen gegarandeerd numeriek veld om te
+middelen).
+
+De "Zelfde als vorige keer?"-sneltoets (5.3) is nu gebouwd: `GET /api/complaints/latest`
+geeft de atleet se eigen, meest recente klacht terug (ongeacht training/context); "Ja,
+zelfde" hergebruikt locatie/kant/pijncijfer/soort 1-op-1 en springt direct naar stap 3
+(resultaten), zoals de Figma-tekst "slaat de rest van deze stap over" beschrijft. Alleen
+op 5.3 gebouwd — 4.10 "Klacht vooraf" had deze kaart niet in het onderzochte Figma-scherm.
 
 `*******` `ChatThread`/`Chats` (coach-kant, sectie 3) zijn al generiek genoeg om te hergebruiken
 voor de atleet-kant — `/chat/:id` is nu bereikbaar voor beide rollen (`RequireUser` i.p.v.

@@ -104,6 +104,7 @@ export default function App() {
         <Route path="/chat/toevoegen" element={<RequireUser><AddToMessage /></RequireUser>} />
         <Route path="/chat/training-koppelen" element={<RequireUser><TrainingPicker /></RequireUser>} />
         <Route path="/koppelverzoeken" element={<Coach><LinkRequests /></Coach>} />
+        <Route path="/groep/nieuw" element={<Coach><GroupManage /></Coach>} />
         <Route path="/groep/:id/beheren" element={<Coach><GroupManage /></Coach>} />
         <Route path="/groep/:id/uitnodigen" element={<Coach><InviteAthletes /></Coach>} />
         <Route path="/bericht-aan-groep" element={<Coach><GroupMessage /></Coach>} />

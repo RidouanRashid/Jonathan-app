@@ -26,10 +26,17 @@ export function Presence() {
   const [athletes, setAthletes] = useState<AthleteRow[]>([])
   const [average, setAverage] = useState<number | null>(null)
 
+  const [totalAfgemeld, setTotalAfgemeld] = useState(0)
+  const [totalNietIngevuld, setTotalNietIngevuld] = useState(0)
+
   useEffect(() => {
-    apiFetch<{ averagePercentage: number | null; athletes: AthleteRow[] }>(`/presence?period=${period}`).then((res) => {
+    apiFetch<{ averagePercentage: number | null; totalAfgemeld: number; totalNietIngevuld: number; athletes: AthleteRow[] }>(
+      `/presence?period=${period}`,
+    ).then((res) => {
       setAthletes(res.athletes)
       setAverage(res.averagePercentage)
+      setTotalAfgemeld(res.totalAfgemeld)
+      setTotalNietIngevuld(res.totalNietIngevuld)
     })
   }, [period])
 
@@ -55,6 +62,14 @@ export function Presence() {
           <p className="text-xs text-muted">Gem. presentie</p>
           <p className="font-semibold">{average ?? '–'}%</p>
         </div>
+        <div className="rounded-lg bg-card p-3">
+          <p className="text-xs text-muted">Afgemeld</p>
+          <p className="font-semibold">{totalAfgemeld}×</p>
+        </div>
+        <div className="rounded-lg bg-card p-3">
+          <p className="text-xs text-muted">Niet ingevuld</p>
+          <p className="font-semibold">{totalNietIngevuld}×</p>
+        </div>
       </div>
 
       <div className="mt-4 flex flex-col gap-3">
@@ -79,7 +94,7 @@ export function Presence() {
         Presentie = (gedaan + deels) ÷ (gepland − afgemeld). Tik op een atleet voor details.
       </p>
 
-      <Button variant="outline" className="mt-4 w-full">
+      <Button variant="outline" className="mt-4 w-full" onClick={() => window.open(`/api/presence/export.csv?period=${period}`, '_blank')}>
         Exporteren (CSV)
       </Button>
     </div>

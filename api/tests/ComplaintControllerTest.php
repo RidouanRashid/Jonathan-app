@@ -53,6 +53,43 @@ final class ComplaintControllerTest extends DatabaseTestCase
         self::assertSame(403, $result['status']);
     }
 
+    public function testLatestReturnsOwnMostRecentComplaintOnly(): void
+    {
+        $athleteId = $this->createUser('sanne7@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $otherAthleteId = $this->createUser('esther7@voorbeeld.nl', 'wachtwoord123', 'Esther');
+
+        $this->pdo->prepare(
+            "INSERT INTO complaints (athlete_id, context, body_location, side, pain_level, kind, created_at)
+             VALUES (?, 'na_afloop', 'Kuit', 'rechts', 5, 'stijfheid', '2026-11-20 10:00:00')"
+        )->execute([$athleteId]);
+        $this->pdo->prepare(
+            "INSERT INTO complaints (athlete_id, context, body_location, side, pain_level, kind, created_at)
+             VALUES (?, 'na_afloop', 'Enkel', 'links', 7, 'plotseling', '2026-11-25 10:00:00')"
+        )->execute([$athleteId]);
+        $this->pdo->prepare(
+            "INSERT INTO complaints (athlete_id, context, body_location, side, pain_level, created_at)
+             VALUES (?, 'na_afloop', 'Knie', 'links', 3, '2026-11-30 10:00:00')"
+        )->execute([$otherAthleteId]);
+
+        $this->loginAs($athleteId);
+        $result = $this->capture(static fn () => ComplaintController::latest());
+
+        self::assertSame('Enkel', $result['body']['complaint']['bodyLocation']);
+        self::assertSame('links', $result['body']['complaint']['side']);
+        self::assertSame(7, $result['body']['complaint']['painLevel']);
+        self::assertSame('plotseling', $result['body']['complaint']['kind']);
+    }
+
+    public function testLatestReturnsNullWithoutAnyComplaint(): void
+    {
+        $athleteId = $this->createUser('sanne8@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $this->loginAs($athleteId);
+
+        $result = $this->capture(static fn () => ComplaintController::latest());
+
+        self::assertNull($result['body']['complaint']);
+    }
+
     public function testShowRequiresAcceptedLink(): void
     {
         $coachId = $this->createUser('mark@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
