@@ -47,6 +47,8 @@ import { AthleteChats } from './routes/athlete/AthleteChats'
 import { Afronden } from './routes/athlete/Afronden'
 import { NogInvullen } from './routes/athlete/NogInvullen'
 import { AfrondingWijzigen } from './routes/athlete/AfrondingWijzigen'
+import { MyPrs } from './routes/athlete/MyPrs'
+import { Progressie } from './routes/athlete/Progressie'
 import { ProfileRouter } from './routes/ProfileRouter'
 import { PrivacyRouter } from './routes/PrivacyRouter'
 import { AccountDelete } from './routes/AccountDelete'
@@ -127,6 +129,8 @@ export default function App() {
         <Route path="/afronding/:trainingId/wijzigen" element={<Athlete><AfrondingWijzigen /></Athlete>} />
         <Route path="/nog-invullen" element={<Athlete><NogInvullen /></Athlete>} />
         <Route path="/instellingen" element={<Athlete><Settings /></Athlete>} />
+        <Route path="/prs" element={<Athlete><MyPrs /></Athlete>} />
+        <Route path="/progressie" element={<Athlete><Progressie /></Athlete>} />
 
         {/* Gedeeld tussen coach en atleet (zie docs/screens.md) */}
         <Route path="/profiel" element={<AnyUser><ProfileRouter /></AnyUser>} />

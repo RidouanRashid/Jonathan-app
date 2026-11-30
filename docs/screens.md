@@ -141,8 +141,8 @@ in 5.3 Afronden – klachten.
 | `/nog-invullen` | 5.7 (`169:1472`) | onderdeel van `/vandaag` / `/afrondingen` | `GET /api/athlete/pending-completions` | klaar (mobiel) |
 | `/chat` | 5.18 Chats (`187:1588`) | 9.16 Chat (`205:2352`) | `GET /api/chats` | klaar (mobiel)******* |
 | `/chat/:id` | 5.8 Chat met coach (`147:1077`) · 5.9 Training koppelen (`147:1169`) · 5.19 Toevoegen aan bericht (`187:1652`) | 9.16 (`205:2352`) · 9.17 Toevoegen aan bericht (`206:3344`) | `GET/POST /api/chats/:id/messages` | klaar (mobiel)******* |
-| `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/athlete/progress` | todo |
-| `/prs` | 5.12 Mijn PR's (`88:943`) | 9.19 (`205:2450`) | `GET /api/prs` | todo |
+| `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/prs` · `GET /api/athlete/profile` | klaar (mobiel)*********** |
+| `/prs` | 5.12 Mijn PR's (`88:943`) | 9.19 (`205:2450`) | `GET /api/prs` | klaar (mobiel) |
 | `/profiel` | 5.13 Profiel atleet (`14:1072`) · 3.11 Profiel coach (`159:1324`) | 9.21 Profiel & instellingen (`205:2692`) | `GET /api/athlete/profile` | klaar (mobiel)********* |
 | `/wedstrijd/afronden` | 5.14 (`187:1428`) | 9.20 Wedstrijd invullen & nieuw PR (`205:2558`) | `POST /api/competitions` | todo |
 | `/pr/nieuw` | 5.15 Nieuw PR (`187:1472`) | onderdeel van 9.20 | `POST /api/prs` | todo |
@@ -153,6 +153,15 @@ in 5.3 Afronden – klachten.
 | `/account/verwijderen` | 5.21 (`188:1529`) — gedeeld met coach | 9.24 (`206:3630`) | `POST /api/account/delete` | klaar (mobiel) |
 | `/instellingen` | 5.22 (`188:1546`) | onderdeel van 8.25/9.21 | `GET/PUT /api/athlete/settings` | klaar (mobiel) |
 | `/help` | 5.23 Help & contact (`188:1607`) — gedeeld met coach | 9.23 (`205:2836`) | — (statisch) | klaar (mobiel) |
+
+`***********` Geen apart `GET /api/athlete/progress`-endpoint — hergebruikt gewoon
+`/api/prs` + `/api/athlete/profile`, geen nieuwe data nodig. Figma's "Kilometers per
+week"-staafdiagram is bewust niet gebouwd: `schema_rows.volume` is vrije tekst (bv.
+"4×300m"), er is geen betrouwbare numerieke afstand-kolom om een km/week-cijfer uit te
+berekenen zonder een nieuw gestructureerd veld (coach-kant, buiten deze scope) toe te
+voegen. De percentage-rekenhulp (5.11) is wel volledig gebouwd — parseert de PR-waarde
+(bv. "100 kg") naar een getal en rekent per percentage-chip het gewicht uit, afgerond op
+2,5 kg, zoals de letterlijke Figma-tekst belooft.
 
 `**********` Route gebruikt `:trainingId` i.p.v. `:id` (completion-id) — alle entry-points
 (4.8, 5.6) kennen de training-id al, niet per se de completion-id; `CompletionController::
