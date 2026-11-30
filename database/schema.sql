@@ -438,3 +438,62 @@ ALTER TABLE `complaints`
 ALTER TABLE `uploads`
   MODIFY COLUMN `source_type` ENUM('excel', 'csv', 'pdf', 'foto', 'tekst') NOT NULL;
 
+-- === 015_athlete_signoff.sql ===
+-- Sectie 4 (atleet — vóór de training): 4.9 Afmelden, 4.10 Klacht vooraf, 4.12 PR invullen.
+
+-- 4.9 "Kun je niet (volledig) trainen?" — reden bij een afmelding (status='afgemeld' bestond al).
+ALTER TABLE `completions`
+  ADD COLUMN `signoff_reason` ENUM('ziek', 'kan_niet', 'later') NULL AFTER `status`,
+  ADD COLUMN `late_minutes` SMALLINT UNSIGNED NULL AFTER `signoff_reason`;
+
+-- 4.10 "Wat kun je wel?" — alleen ingevuld bij een klacht vooraf (context='vooraf').
+ALTER TABLE `complaints`
+  ADD COLUMN `capability` ENUM('alleen_kracht', 'alleen_loopwerk', 'niets') NULL AFTER `onset`;
+
+-- 4.12 "Getest" vs "Geschat" (chip) — zegt hoe zeker de atleet van zijn PR-waarde is.
+ALTER TABLE `prs`
+  ADD COLUMN `is_estimated` TINYINT(1) NOT NULL DEFAULT 0 AFTER `value`;
+
+-- === 016_afronden_flow.sql ===
+-- 5.3 "Afronden - klachten": de "Soort"-chips in Figma zijn Plotseling / Stijfheid / Kramp /
+-- Zeurend / Oude blessure / Weet ik niet (niet de eerder aangenomen Plotseling/Geleidelijk uit
+-- de fase-0 inschatting). Kolom hernoemd van onset naar kind en optioneel gemaakt ("mag je
+-- overslaan"). Coach-kant (3.3 Klachtmelding) toont dit label voortaan letterlijk.
+ALTER TABLE `complaints`
+  CHANGE COLUMN `onset` `kind` ENUM('plotseling', 'stijfheid', 'kramp', 'zeurend', 'oude_blessure', 'weet_niet') NULL;
+
+-- 5.4/5.16: resultaat per schema-regel wordt opgeslagen/overschreven (afronden + latere wijziging),
+-- dus een unieke sleutel i.p.v. losse inserts die zouden dupliceren.
+ALTER TABLE `completion_results`
+  ADD UNIQUE KEY `uniq_completion_row` (`completion_id`, `schema_row_id`);
+
+-- === 017_athlete_settings.sql ===
+-- Sectie 5 (atleet): 5.22 Instellingen, 5.20 Privacy ("opslaan van mijn klachten"),
+-- 5.12/5.15 PR-categorie (lopen/kracht, voor het gegroepeerde PR-overzicht).
+--
+-- Meldingen/agenda/beveiliging-toggles zijn, net als de coach-kant (CoachProfile
+-- complaint_alerts/daily_summary), alleen bewaarde voorkeuren — de echte pushmeldingen
+-- blijven fase 2 (zie CompletionController::sendReminders). Let op: 5 van de kolommen
+-- hieronder bleken achteraf beter op `notification_settings` te passen (zie 018) en
+-- blijven hier ongebruikt staan — zie CLAUDE.md-incidentnotitie.
+ALTER TABLE `athlete_profiles`
+  ADD COLUMN `notify_completion_reminder` TINYINT(1) NOT NULL DEFAULT 1,
+  ADD COLUMN `notify_evening_reminder` TINYINT(1) NOT NULL DEFAULT 1,
+  ADD COLUMN `notify_new_schedule` TINYINT(1) NOT NULL DEFAULT 1,
+  ADD COLUMN `calendar_sync_enabled` TINYINT(1) NOT NULL DEFAULT 1,
+  ADD COLUMN `face_id_enabled` TINYINT(1) NOT NULL DEFAULT 1,
+  ADD COLUMN `store_complaints` TINYINT(1) NOT NULL DEFAULT 1;
+
+ALTER TABLE `prs`
+  ADD COLUMN `category` ENUM('lopen', 'kracht') NULL AFTER `exercise_name`;
+
+-- === 018_notification_settings_extra.sql ===
+-- Correctie op 017: deze voorkeuren horen bij de al bestaande generieke
+-- `notification_settings`-tabel (per user_id), niet bij `athlete_profiles`.
+-- `reminder_21h` (al aanwezig) dekt al 5.22 "Herinnering om 21:00".
+ALTER TABLE `notification_settings`
+  ADD COLUMN `after_training` TINYINT(1) NOT NULL DEFAULT 1,
+  ADD COLUMN `new_schedule` TINYINT(1) NOT NULL DEFAULT 1,
+  ADD COLUMN `calendar_sync_enabled` TINYINT(1) NOT NULL DEFAULT 1,
+  ADD COLUMN `face_id_enabled` TINYINT(1) NOT NULL DEFAULT 1;
+
