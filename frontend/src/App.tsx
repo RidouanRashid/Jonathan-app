@@ -47,6 +47,8 @@ import { SignOff } from './routes/athlete/SignOff'
 import { ComplaintVooraf } from './routes/athlete/ComplaintVooraf'
 import { FillPr } from './routes/athlete/FillPr'
 import { AthleteChats } from './routes/athlete/AthleteChats'
+import { Afronden } from './routes/athlete/Afronden'
+import { NogInvullen } from './routes/athlete/NogInvullen'
 
 function Coach({ children }: { children: ReactNode }) {
   return <RequireCoach>{children}</RequireCoach>
@@ -114,9 +116,11 @@ export default function App() {
         <Route path="/pr/invullen" element={<Athlete><FillPr /></Athlete>} />
         <Route path="/chat" element={<Athlete><AthleteChats /></Athlete>} />
 
+        {/* Sectie 5 — atleet: ná de training (zie docs/screens.md) */}
+        <Route path="/afronden/:trainingId" element={<Athlete><Afronden /></Athlete>} />
+        <Route path="/nog-invullen" element={<Athlete><NogInvullen /></Athlete>} />
+
         {/* Nog niet gebouwd — volgt in latere secties van fase 1 */}
-        <Route path="/afronden/:trainingId" element={<Placeholder title="Training afronden" section="sectie 5 (atleet)" />} />
-        <Route path="/nog-invullen" element={<Placeholder title="Nog invullen" section="sectie 5 (atleet)" />} />
         <Route path="/privacy/mijn-gegevens" element={<Placeholder title="Mijn gegevens" section="sectie 3 (coach)" />} />
         <Route path="/account/verwijderen" element={<Placeholder title="Account verwijderen" section="sectie 5 (atleet)" />} />
         <Route path="/help" element={<Placeholder title="Help & contact" section="sectie 5 (atleet)" />} />

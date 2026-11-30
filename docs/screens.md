@@ -137,8 +137,8 @@ in 5.3 Afronden – klachten.
 
 | Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
 |---|---|---|---|---|
-| `/afronden/:trainingId` | 5.1 snel (`156:1153`) · 5.2 hoe ging het (`14:608`) · 5.3 klachten (`14:808`) · 5.4 resultaten (`14:685`) · 5.5 versturen (`14:906`) · 5.6 Verzonden (`14:957`) | 9.8 Afronden – uitgebreid (`204:2178`) · 9.9 Vandaag – afgerond (`206:2917`) | `POST /api/completions` | todo |
-| `/nog-invullen` | 5.7 (`169:1472`) | onderdeel van `/vandaag` / `/afrondingen` | `GET /api/athlete/pending-completions` | todo |
+| `/afronden/:trainingId` | 5.1 snel (`156:1153`) · 5.2 hoe ging het (`14:608`) · 5.3 klachten (`14:808`) · 5.4 resultaten (`14:685`) · 5.5 versturen (`14:906`) · 5.6 Verzonden (`14:957`) | 9.8 Afronden – uitgebreid (`204:2178`) · 9.9 Vandaag – afgerond (`206:2917`) | `POST /api/completions` · `POST /api/complaints` | klaar (mobiel)******** |
+| `/nog-invullen` | 5.7 (`169:1472`) | onderdeel van `/vandaag` / `/afrondingen` | `GET /api/athlete/pending-completions` | klaar (mobiel) |
 | `/chat` | 5.18 Chats (`187:1588`) | 9.16 Chat (`205:2352`) | `GET /api/chats` | klaar (mobiel)******* |
 | `/chat/:id` | 5.8 Chat met coach (`147:1077`) · 5.9 Training koppelen (`147:1169`) · 5.19 Toevoegen aan bericht (`187:1652`) | 9.16 (`205:2352`) · 9.17 Toevoegen aan bericht (`206:3344`) | `GET/POST /api/chats/:id/messages` | klaar (mobiel)******* |
 | `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/athlete/progress` | todo |
@@ -152,6 +152,14 @@ in 5.3 Afronden – klachten.
 | `/account/verwijderen` (atleet) | 5.21 (`188:1529`) | 9.24 (`206:3630`) | `POST /api/account/delete` | todo |
 | `/instellingen` | 5.22 (`188:1546`) | onderdeel van 8.25/9.21 | `GET/PUT /api/settings` | todo |
 | `/help` | 5.23 Help & contact (`188:1607`) | 9.23 (`205:2836`) | — (statisch) | todo |
+
+`********` Eén component met interne stappen i.p.v. 6 aparte routes (zie code-comment in
+`Afronden.tsx`) — de "Voorgesteld: {cijfer}, zoals je coach verwachtte"-hint (5.1) is niet
+gebouwd (vereist een nieuw coach-side "verwachte intensiteit"-veld, buiten de scope van
+sectie 4/5); spraak-naar-tekst ("Inspreken", 5.4/5.5) niet gebouwd, platte tekst-invoer is
+de bewuste fallback; de "Zelfde als vorige keer?"-sneltoets (5.3) niet gebouwd. Het
+versturen-overzicht (5.5) toont per blok "X van Y ingevuld" i.p.v. een berekend gemiddelde
+(resultaten zijn vrije tekst, geen gegarandeerd numeriek veld om te middelen).
 
 `*******` `ChatThread`/`Chats` (coach-kant, sectie 3) zijn al generiek genoeg om te hergebruiken
 voor de atleet-kant — `/chat/:id` is nu bereikbaar voor beide rollen (`RequireUser` i.p.v.
