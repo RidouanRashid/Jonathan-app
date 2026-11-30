@@ -89,6 +89,7 @@ final class AthleteTodayControllerTest extends DatabaseTestCase
         self::assertSame('afgelast', $result['body']['state']);
         self::assertSame('onweer', $result['body']['training']['cancelReason']);
         self::assertSame('Tot woensdag!', $result['body']['training']['cancelMessage']);
+        self::assertSame('Mark Koster', $result['body']['training']['coachName']);
     }
 
     public function testTodayShowsAfgemeldAfterSignoff(): void

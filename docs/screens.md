@@ -110,14 +110,28 @@ nog niet bestaan (ze horen bij sectie 5, zie hieronder) — de API's bestaan al 
 
 | Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
 |---|---|---|---|---|
-| `/vandaag` | 4.2 wachten op coach (`159:1496`) · 4.3 vóór de training (`13:560`) · 4.4 na de training (`156:1236`) · 4.5 rustdag (`159:1447`) · 4.13 zonder internet (`186:1333`) · 4.14 afgelast (`186:1412`) · 4.16 donkere modus (`186:1487`) | 9.5 wachten op coach (`206:2699`) · 9.6 Vandaag en week (`193:1556`) · 9.7 na de training (`206:2758`) · 9.9 afgerond (`206:2917`) · 9.12 rustdag (`206:2996`) · 9.13 afgelast (`204:2696`) | `GET /api/athlete/today` | todo |
-| `/week` | 4.6 Week (`13:701`) · 4.7 Eerdere trainingen (`144:963`) | 9.6 (`193:1556`, gecombineerd paneel) · 9.14 Week & eerdere trainingen (`204:2776`) | `GET /api/athlete/trainings` | todo |
-| `/training/:id/terugkijken` | 4.8 (`144:1104`) | 9.15 (`204:2908`) | `GET /api/trainings/:id` | todo |
-| `/afmelden` | 4.9 (`169:1331`) · 4.11 Afgemeld, bevestiging (`169:1369`) | 9.10 (`204:2477`, dialog) | `POST /api/trainings/:id/signout` | todo |
-| `/klacht/vooraf` | 4.10 (`13:799`) | 9.11 (`206:3074`, dialog) | `POST /api/complaints` | todo |
-| `/pr/invullen` | 4.12 (`159:1558`) | onderdeel van 9.20 | `POST /api/prs` | todo |
+| `/vandaag` | 4.2 wachten op coach (`159:1496`) · 4.3 vóór de training (`13:560`) · 4.4 na de training (`156:1236`) · 4.5 rustdag (`159:1447`) · 4.11 afgemeld (`169:1369`) · 4.14 afgelast (`186:1412`) | 9.5 wachten op coach (`206:2699`) · 9.6 Vandaag en week (`193:1556`) · 9.7 na de training (`206:2758`) · 9.9 afgerond (`206:2917`) · 9.12 rustdag (`206:2996`) · 9.13 afgelast (`204:2696`) | `GET /api/athlete/today` | klaar (mobiel)***** |
+| `/week` | 4.6 Week (`13:701`) | 9.6 (`193:1556`, gecombineerd paneel) · 9.14 Week & eerdere trainingen (`204:2776`) | `GET /api/athlete/trainings` | klaar (mobiel) |
+| `/week/eerder` | 4.7 Eerdere trainingen (`144:963`) | onderdeel van 9.14 | `GET /api/athlete/trainings/history` | klaar (mobiel) |
+| `/training/:id/terugkijken` | 4.8 (`144:1104`) | 9.15 (`204:2908`) | `GET /api/athlete/trainings/:id/review` | klaar (mobiel) |
+| `/afmelden` | 4.9 (`169:1331`) | 9.10 (`204:2477`, dialog) | `POST /api/trainings/:id/signout` | klaar (mobiel) |
+| `/klacht/vooraf` | 4.10 (`13:799`) | 9.11 (`206:3074`, dialog) | `POST /api/complaints` | klaar (mobiel)****** |
+| `/pr/invullen` | 4.12 (`159:1558`) | onderdeel van 9.20 | `POST /api/prs` | klaar (mobiel) |
 
 *(4.1 Coach zoeken en 4.15 Coach uitnodigen staan bij sectie 1.)*
+
+`*****` 4.13 "zonder internet" en 4.16 "donkere modus" zijn client-varianten van hetzelfde
+`/vandaag`-scherm die bewust niet apart gebouwd zijn: 4.13 vereist een offline-first
+service-worker-cache + sync-wachtrij voor completions (PWA-architectuurwerk, geen eigen
+scherm), en 4.16 vereist een systeemwide dark-mode-token-set — beide zijn losstaande,
+grotere taken die buiten de 1-op-1-Figma-schermen van sectie 4/5 vallen; opgepakt zodra
+daarom gevraagd wordt.
+
+`******` BodyMap (lichaamskaart) is een nieuw, niet in Figma's componentenbibliotheek
+gevonden component: tik op het voor/achter-silhouet bepaalt kant (links/rechts) +
+een hoogte-band, waarna de atleet het precieze label kiest uit een paar kandidaten voor
+die band (geen exacte Figma-hitboxen beschikbaar om 1-op-1 na te bouwen). Hergebruikt
+in 5.3 Afronden – klachten.
 
 ## 5 · Atleet — Ná de training, chat & profiel
 
@@ -125,8 +139,8 @@ nog niet bestaan (ze horen bij sectie 5, zie hieronder) — de API's bestaan al 
 |---|---|---|---|---|
 | `/afronden/:trainingId` | 5.1 snel (`156:1153`) · 5.2 hoe ging het (`14:608`) · 5.3 klachten (`14:808`) · 5.4 resultaten (`14:685`) · 5.5 versturen (`14:906`) · 5.6 Verzonden (`14:957`) | 9.8 Afronden – uitgebreid (`204:2178`) · 9.9 Vandaag – afgerond (`206:2917`) | `POST /api/completions` | todo |
 | `/nog-invullen` | 5.7 (`169:1472`) | onderdeel van `/vandaag` / `/afrondingen` | `GET /api/athlete/pending-completions` | todo |
-| `/chat` | 5.18 Chats (`187:1588`) | 9.16 Chat (`205:2352`) | `GET /api/chats` | todo |
-| `/chat/:id` | 5.8 Chat met coach (`147:1077`) · 5.9 Training koppelen (`147:1169`) · 5.19 Toevoegen aan bericht (`187:1652`) | 9.16 (`205:2352`) · 9.17 Toevoegen aan bericht (`206:3344`) | `GET/POST /api/chats/:id/messages` | todo |
+| `/chat` | 5.18 Chats (`187:1588`) | 9.16 Chat (`205:2352`) | `GET /api/chats` | klaar (mobiel)******* |
+| `/chat/:id` | 5.8 Chat met coach (`147:1077`) · 5.9 Training koppelen (`147:1169`) · 5.19 Toevoegen aan bericht (`187:1652`) | 9.16 (`205:2352`) · 9.17 Toevoegen aan bericht (`206:3344`) | `GET/POST /api/chats/:id/messages` | klaar (mobiel)******* |
 | `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/athlete/progress` | todo |
 | `/prs` | 5.12 Mijn PR's (`88:943`) | 9.19 (`205:2450`) | `GET /api/prs` | todo |
 | `/profiel` (atleet) | 5.13 Profiel (`14:1072`) | 9.21 Profiel & instellingen (`205:2692`) | `GET/PUT /api/profile` | todo |
@@ -138,6 +152,13 @@ nog niet bestaan (ze horen bij sectie 5, zie hieronder) — de API's bestaan al 
 | `/account/verwijderen` (atleet) | 5.21 (`188:1529`) | 9.24 (`206:3630`) | `POST /api/account/delete` | todo |
 | `/instellingen` | 5.22 (`188:1546`) | onderdeel van 8.25/9.21 | `GET/PUT /api/settings` | todo |
 | `/help` | 5.23 Help & contact (`188:1607`) | 9.23 (`205:2836`) | — (statisch) | todo |
+
+`*******` `ChatThread`/`Chats` (coach-kant, sectie 3) zijn al generiek genoeg om te hergebruiken
+voor de atleet-kant — `/chat/:id` is nu bereikbaar voor beide rollen (`RequireUser` i.p.v.
+`RequireCoach`), en `AthleteChats.tsx` is een dunne atleet-variant van dezelfde `/chats`-data
+zonder de coach-only "Bericht aan groep"-knop. De atleet-specifieke composer-features uit het
+Figma-onderzoek (5.8: voice memo, trainingkaartje-bijlage vóór verzenden, systeemregel-variant,
+eigen quick-reply-set) zijn nog niet gebouwd — horen bij 5.9/5.19, verderop in sectie 5.
 
 ## 6 · Buiten de app (pushmeldingen — fase 2, OS-niveau, geen routes)
 

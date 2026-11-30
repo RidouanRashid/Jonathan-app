@@ -13,7 +13,7 @@ import { ForgotPassword } from './routes/onboarding/ForgotPassword'
 import { CheckEmail } from './routes/onboarding/CheckEmail'
 import { FindCoach } from './routes/onboarding/FindCoach'
 import { Placeholder } from './routes/Placeholder'
-import { RequireCoach } from './lib/RequireAuth'
+import { RequireCoach, RequireAthlete, RequireUser } from './lib/RequireAuth'
 import { Overview } from './routes/coach/Overview'
 import { WeekPlanning } from './routes/coach/WeekPlanning'
 import { Athletes } from './routes/coach/Athletes'
@@ -39,9 +39,21 @@ import { UploadReview } from './routes/coach/UploadReview'
 import { UploadAssign } from './routes/coach/UploadAssign'
 import { UploadManage } from './routes/coach/UploadManage'
 import { WeekCopy } from './routes/coach/WeekCopy'
+import { Vandaag } from './routes/athlete/Vandaag'
+import { Week } from './routes/athlete/Week'
+import { PreviousTrainings } from './routes/athlete/PreviousTrainings'
+import { TrainingReview } from './routes/athlete/TrainingReview'
+import { SignOff } from './routes/athlete/SignOff'
+import { ComplaintVooraf } from './routes/athlete/ComplaintVooraf'
+import { FillPr } from './routes/athlete/FillPr'
+import { AthleteChats } from './routes/athlete/AthleteChats'
 
 function Coach({ children }: { children: ReactNode }) {
   return <RequireCoach>{children}</RequireCoach>
+}
+
+function Athlete({ children }: { children: ReactNode }) {
+  return <RequireAthlete>{children}</RequireAthlete>
 }
 
 export default function App() {
@@ -74,7 +86,7 @@ export default function App() {
         <Route path="/klacht/:id" element={<Coach><ComplaintDetail /></Coach>} />
         <Route path="/presentie" element={<Coach><Presence /></Coach>} />
         <Route path="/chats" element={<Coach><Chats /></Coach>} />
-        <Route path="/chat/:id" element={<Coach><ChatThread /></Coach>} />
+        <Route path="/chat/:id" element={<RequireUser><ChatThread /></RequireUser>} />
         <Route path="/koppelverzoeken" element={<Coach><LinkRequests /></Coach>} />
         <Route path="/groep/:id/beheren" element={<Coach><GroupManage /></Coach>} />
         <Route path="/groep/:id/uitnodigen" element={<Coach><InviteAthletes /></Coach>} />
@@ -92,8 +104,19 @@ export default function App() {
         <Route path="/upload/beheren" element={<Coach><UploadManage /></Coach>} />
         <Route path="/planning/week-kopieren" element={<Coach><WeekCopy /></Coach>} />
 
+        {/* Sectie 4 — atleet: vóór de training (zie docs/screens.md) */}
+        <Route path="/vandaag" element={<Athlete><Vandaag /></Athlete>} />
+        <Route path="/week" element={<Athlete><Week /></Athlete>} />
+        <Route path="/week/eerder" element={<Athlete><PreviousTrainings /></Athlete>} />
+        <Route path="/training/:id/terugkijken" element={<Athlete><TrainingReview /></Athlete>} />
+        <Route path="/afmelden" element={<Athlete><SignOff /></Athlete>} />
+        <Route path="/klacht/vooraf" element={<Athlete><ComplaintVooraf /></Athlete>} />
+        <Route path="/pr/invullen" element={<Athlete><FillPr /></Athlete>} />
+        <Route path="/chat" element={<Athlete><AthleteChats /></Athlete>} />
+
         {/* Nog niet gebouwd — volgt in latere secties van fase 1 */}
-        <Route path="/vandaag" element={<Placeholder title="Vandaag" section="sectie 4 (atleet)" />} />
+        <Route path="/afronden/:trainingId" element={<Placeholder title="Training afronden" section="sectie 5 (atleet)" />} />
+        <Route path="/nog-invullen" element={<Placeholder title="Nog invullen" section="sectie 5 (atleet)" />} />
         <Route path="/privacy/mijn-gegevens" element={<Placeholder title="Mijn gegevens" section="sectie 3 (coach)" />} />
         <Route path="/account/verwijderen" element={<Placeholder title="Account verwijderen" section="sectie 5 (atleet)" />} />
         <Route path="/help" element={<Placeholder title="Help & contact" section="sectie 5 (atleet)" />} />

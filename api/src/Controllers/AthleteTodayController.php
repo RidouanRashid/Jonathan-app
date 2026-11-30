@@ -44,8 +44,9 @@ final class AthleteTodayController
 
         $today = (new \DateTimeImmutable())->format('Y-m-d');
         $training = $pdo->prepare(
-            "SELECT t.* FROM trainings t
+            "SELECT t.*, u.name AS coach_name FROM trainings t
              JOIN training_assignments ta ON ta.training_id = t.id
+             JOIN users u ON u.id = t.created_by_coach_id
              WHERE ta.athlete_id = ? AND t.training_date = ? AND t.status IN ('gepubliceerd', 'afgelast')
              LIMIT 1"
         );
@@ -70,6 +71,8 @@ final class AthleteTodayController
                     'time' => $trainingRow['training_time'],
                     'cancelReason' => $trainingRow['cancel_reason'],
                     'cancelMessage' => $trainingRow['cancel_message'],
+                    'coachId' => (int) $trainingRow['created_by_coach_id'],
+                    'coachName' => $trainingRow['coach_name'],
                 ],
                 'nextTraining' => self::nextTraining($pdo, $athleteId),
             ]);
@@ -87,6 +90,9 @@ final class AthleteTodayController
                 'lateMinutes' => $completionRow['late_minutes'] !== null ? (int) $completionRow['late_minutes'] : null,
                 'trainingId' => (int) $trainingRow['id'],
                 'trainingTitle' => $trainingRow['title'],
+                'coachId' => (int) $trainingRow['created_by_coach_id'],
+                'coachName' => $trainingRow['coach_name'],
+                'submittedAt' => $completionRow['submitted_at'],
                 'nextTraining' => self::nextTraining($pdo, $athleteId),
             ]);
             return;
@@ -170,6 +176,7 @@ final class AthleteTodayController
             'trainingDate' => $completion['training_date'],
             'trainingTime' => $completion['training_time'],
             'location' => $completion['location'],
+            'coachId' => (int) $completion['created_by_coach_id'],
             'results' => array_map(static fn (array $r) => [
                 'exerciseName' => $r['exercise_name'],
                 'seriesLabel' => $r['series_label'],
