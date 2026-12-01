@@ -77,8 +77,8 @@ final class AthleteProfileController
             $params[] = $athleteId;
             $pdo->prepare('UPDATE notification_settings SET ' . implode(', ', $set) . ' WHERE user_id = ?')->execute($params);
         }
-        if (array_key_exists('dark_mode', $input)) {
-            $pdo->prepare('UPDATE users SET dark_mode = ? WHERE id = ?')->execute([!empty($input['dark_mode']) ? 1 : 0, $athleteId]);
+        if (array_key_exists('theme_preference', $input) && in_array($input['theme_preference'], ['licht', 'donker', 'systeem'], true)) {
+            $pdo->prepare('UPDATE users SET theme_preference = ? WHERE id = ?')->execute([$input['theme_preference'], $athleteId]);
         }
 
         Response::json(self::settingsPayload($pdo, $athleteId));
@@ -87,7 +87,7 @@ final class AthleteProfileController
     private static function settingsPayload(\PDO $pdo, int $athleteId): array
     {
         $row = $pdo->prepare(
-            'SELECT ns.after_training, ns.reminder_21h, ns.new_schedule, ns.calendar_sync_enabled, ns.face_id_enabled, u.dark_mode
+            'SELECT ns.after_training, ns.reminder_21h, ns.new_schedule, ns.calendar_sync_enabled, ns.face_id_enabled, u.theme_preference
              FROM users u LEFT JOIN notification_settings ns ON ns.user_id = u.id WHERE u.id = ?'
         );
         $row->execute([$athleteId]);
@@ -99,7 +99,7 @@ final class AthleteProfileController
             'newSchedule' => (bool) ($data['new_schedule'] ?? true),
             'calendarSyncEnabled' => (bool) ($data['calendar_sync_enabled'] ?? true),
             'faceIdEnabled' => (bool) ($data['face_id_enabled'] ?? true),
-            'darkMode' => (bool) $data['dark_mode'],
+            'themePreference' => $data['theme_preference'],
         ];
     }
 

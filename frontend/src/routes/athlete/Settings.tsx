@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { TopBar } from '../../components/TopBar'
 import { apiFetch } from '../../lib/api'
+import { useAuth } from '../../lib/AuthContext'
+
+type ThemePreference = 'licht' | 'donker' | 'systeem'
 
 interface Settings {
   afterTraining: boolean
@@ -9,7 +12,7 @@ interface Settings {
   newSchedule: boolean
   calendarSyncEnabled: boolean
   faceIdEnabled: boolean
-  darkMode: boolean
+  themePreference: ThemePreference
 }
 
 function Toggle({ label, subtext, checked, onChange }: { label: string; subtext: string; checked: boolean; onChange: (v: boolean) => void }) {
@@ -27,15 +30,21 @@ function Toggle({ label, subtext, checked, onChange }: { label: string; subtext:
 // Figma 5.22 "Instellingen" (node 188:1546).
 export function Settings() {
   const navigate = useNavigate()
+  const { refresh } = useAuth()
   const [settings, setSettings] = useState<Settings | null>(null)
 
   useEffect(() => {
     apiFetch<Settings>('/athlete/settings').then(setSettings)
   }, [])
 
-  async function update(patch: Partial<Record<string, boolean>>) {
+  async function update(patch: Partial<Record<string, boolean | string>>) {
     const res = await apiFetch<Settings>('/athlete/settings', { method: 'PUT', body: JSON.stringify(patch) })
     setSettings(res)
+    // `theme_preference` leeft ook op het globale user-object (AuthContext bepaalt daarmee de
+    // `dark`-class op <html>) — zonder deze refresh blijft dat stil tot de volgende /auth/me.
+    if ('theme_preference' in patch) {
+      await refresh()
+    }
   }
 
   if (!settings) return null
@@ -78,22 +87,21 @@ export function Settings() {
 
       <p className="mt-6 text-xs font-semibold text-muted">WEERGAVE</p>
       <div className="mt-2 flex overflow-hidden rounded-lg border border-line">
-        {(['Licht', 'Donker'] as const).map((label) => {
-          const isDark = label === 'Donker'
-          return (
-            <button
-              key={label}
-              type="button"
-              onClick={() => update({ dark_mode: isDark })}
-              className={`flex-1 py-2 text-sm font-semibold ${settings.darkMode === isDark ? 'bg-ink text-white' : 'bg-white text-ink'}`}
-            >
-              {label}
-            </button>
-          )
-        })}
+        {(['licht', 'donker', 'systeem'] as const).map((pref) => (
+          <button
+            key={pref}
+            type="button"
+            onClick={() => update({ theme_preference: pref })}
+            className={`flex-1 py-2 text-sm font-semibold capitalize ${
+              settings.themePreference === pref ? 'bg-ink text-white' : 'bg-white text-ink'
+            }`}
+          >
+            {pref}
+          </button>
+        ))}
       </div>
-      {/* Volledige dark-mode-theming (4.16) is bewust nog niet gebouwd, zie docs/screens.md
-          — deze link bewaart alleen de voorkeur, toont nu nog geen echt donker scherm. */}
+      {/* Volledige dark-mode-theming (4.16) is tot nu toe alleen voor Vandaag.tsx uitgevoerd,
+          zie docs/screens.md — overige schermen volgen nog in de retrofit-taak. */}
       <button type="button" onClick={() => navigate('/vandaag')} className="mt-2 block text-sm font-semibold text-accent-text">
         Bekijk de donkere modus →
       </button>

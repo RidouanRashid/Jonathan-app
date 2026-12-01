@@ -42,14 +42,14 @@ final class AthleteProfileControllerTest extends DatabaseTestCase
 
         $initial = $this->capture(static fn () => AthleteProfileController::getSettings());
         self::assertTrue($initial['body']['eveningReminder']);
-        self::assertFalse($initial['body']['darkMode']);
+        self::assertSame('systeem', $initial['body']['themePreference']);
 
-        Json::setTestBody(['reminder_21h' => false, 'dark_mode' => true]);
+        Json::setTestBody(['reminder_21h' => false, 'theme_preference' => 'donker']);
         $updated = $this->capture(static fn () => AthleteProfileController::updateSettings());
 
         self::assertSame(200, $updated['status']);
         self::assertFalse($updated['body']['eveningReminder']);
-        self::assertTrue($updated['body']['darkMode']);
+        self::assertSame('donker', $updated['body']['themePreference']);
     }
 
     public function testPrivacySettingsTogglesStoreComplaints(): void

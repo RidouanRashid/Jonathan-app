@@ -231,7 +231,7 @@ final class AuthController
     private static function publicUser(PDO $pdo, int $userId): array
     {
         $stmt = $pdo->prepare(
-            'SELECT id, email, name, avatar_path, birth_date, is_coach, is_athlete, active_role, dark_mode,
+            'SELECT id, email, name, avatar_path, birth_date, is_coach, is_athlete, active_role, theme_preference,
                     parent_consent_at, health_data_consent_at
              FROM users WHERE id = ?'
         );
@@ -247,7 +247,7 @@ final class AuthController
             'isCoach' => (bool) $user['is_coach'],
             'isAthlete' => (bool) $user['is_athlete'],
             'activeRole' => $user['active_role'],
-            'darkMode' => (bool) $user['dark_mode'],
+            'themePreference' => $user['theme_preference'],
             'parentConsentAt' => $user['parent_consent_at'],
             'healthDataConsentAt' => $user['health_data_consent_at'],
         ];

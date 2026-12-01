@@ -257,26 +257,26 @@ function renderVandaag(
   const isAfter = data.state === 'na_de_training'
 
   return (
-    <div className="min-h-screen bg-bg pb-24 text-ink">
-      <div className="bg-ink px-6 pb-5 pt-12 text-white">
-        <div className="flex items-center justify-between text-xs text-muted">
+    <div className="min-h-screen bg-bg pb-24 text-ink dark:bg-dark-bg dark:text-dark-text">
+      <div className="bg-ink px-6 pb-5 pt-12 text-white dark:bg-dark-bg">
+        <div className="flex items-center justify-between text-xs text-muted dark:text-dark-muted">
           <span>{dayLabel(training.date)}</span>
-          <span className="rounded-full bg-accent px-2 py-0.5 font-bold text-white">
+          <span className="rounded-full bg-accent px-2 py-0.5 font-bold text-white dark:bg-dark-accent">
             {isAfter ? 'Afgelopen' : countdownLabel(training.date, training.time)}
           </span>
         </div>
         <p className="font-heading text-[26px] font-bold">{training.title}</p>
         <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
           <span className="rounded-lg bg-white/10 p-2">
-            <span className="block text-muted">Start</span>
+            <span className="block text-muted dark:text-dark-muted">Start</span>
             <span className="block font-semibold">{training.time?.slice(0, 5) ?? '—'}</span>
           </span>
           <span className="rounded-lg bg-white/10 p-2">
-            <span className="block text-muted">Klaar ±</span>
+            <span className="block text-muted dark:text-dark-muted">Klaar ±</span>
             <span className="block font-semibold">{training.endTimeEstimate?.slice(0, 5) ?? '—'}</span>
           </span>
           <span className="rounded-lg bg-white/10 p-2">
-            <span className="block text-muted">Locatie</span>
+            <span className="block text-muted dark:text-dark-muted">Locatie</span>
             <span className="block font-semibold">{training.location ?? '—'}</span>
           </span>
         </div>
@@ -299,20 +299,20 @@ function renderVandaag(
             <button
               type="button"
               onClick={() => navigate(training.isCompetition ? `/wedstrijd/afronden/${training.id}` : `/afronden/${training.id}`)}
-              className="block w-full rounded-2xl bg-ink p-5 text-left text-white"
+              className="block w-full rounded-2xl bg-ink p-5 text-left text-white dark:bg-dark-card"
             >
               <span className="block font-heading text-xl font-bold">{training.isCompetition ? 'Wedstrijd gehad?' : 'Training klaar?'}</span>
-              <span className="block text-sm text-muted">
+              <span className="block text-sm text-muted dark:text-dark-muted">
                 {training.isCompetition ? 'Vul je tijd in, dan checken we meteen je PR.' : 'Ging alles volgens schema? Dan ben je in 2 tikken klaar.'}
               </span>
             </button>
 
-            <p className="mt-6 text-xs font-semibold text-muted">SCHEMA VAN VANDAAG</p>
-            <div className="mt-2 divide-y divide-divider rounded-lg bg-card">
+            <p className="mt-6 text-xs font-semibold text-muted dark:text-dark-muted">SCHEMA VAN VANDAAG</p>
+            <div className="mt-2 divide-y divide-divider rounded-lg bg-card dark:divide-dark-divider dark:bg-dark-card">
               {training.blocks.map((block, i) => (
                 <div key={i} className="p-3">
                   <span className="block font-semibold">{block.title}</span>
-                  <span className="block text-xs text-muted">{block.subtitle}</span>
+                  <span className="block text-xs text-muted dark:text-dark-muted">{block.subtitle}</span>
                 </div>
               ))}
             </div>
@@ -328,7 +328,7 @@ function renderVandaag(
         ) : (
           <div className="mt-4 space-y-3">
             {training.blocks.map((block, i) => (
-              <div key={i} className="rounded-lg bg-card p-3">
+              <div key={i} className="rounded-lg bg-card p-3 dark:bg-dark-card">
                 <div className="flex items-center gap-2">
                   <span
                     className={`flex h-9 w-9 items-center justify-center rounded-lg ${
@@ -340,7 +340,7 @@ function renderVandaag(
                   </span>
                   <span>
                     <span className="block font-semibold">{block.title}</span>
-                    <span className="block text-xs text-muted">
+                    <span className="block text-xs text-muted dark:text-dark-muted">
                       {training.time?.slice(0, 5)} · {block.subtitle}
                     </span>
                   </span>
@@ -348,17 +348,20 @@ function renderVandaag(
 
                 {block.exercises.length > 0 && (
                   <div className="mt-2">
-                    <SchemaRow role="kop" oefening="Oefening" volume="Volume" doel="Doel" rust="Rust" />
+                    <div className="dark:hidden">
+                      <SchemaRow role="kop" oefening="Oefening" volume="Volume" doel="Doel" rust="Rust" />
+                    </div>
                     {block.exercises.map((ex) =>
                       ex.rows.map((row, ri) => (
-                        <SchemaRow
+                        <div
                           key={ri}
-                          role="regel"
-                          oefening={ri === 0 ? ex.name : (row.seriesLabel ?? '')}
-                          volume={row.volume ?? undefined}
-                          doel={row.intensity ?? undefined}
-                          rust={row.rest ?? undefined}
-                        />
+                          className="flex items-center gap-2 border-t border-divider py-2 text-[13px] text-ink dark:border-dark-divider dark:text-dark-text"
+                        >
+                          <span className="flex-1">{ri === 0 ? ex.name : (row.seriesLabel ?? '')}</span>
+                          <span className="w-14 text-right text-muted dark:text-dark-muted">{row.volume}</span>
+                          <span className="w-[72px] text-right">{row.intensity}</span>
+                          <span className="w-[52px] text-right text-muted dark:text-dark-muted">{row.rest}</span>
+                        </div>
                       )),
                     )}
                   </div>
@@ -370,7 +373,11 @@ function renderVandaag(
               </div>
             ))}
 
-            <Button variant="outline" className="w-full" onClick={() => navigate('/afmelden', { state: { trainingId: training.id } })}>
+            <Button
+              variant="outline"
+              className="w-full dark:border-dark-divider dark:bg-dark-card dark:text-dark-text"
+              onClick={() => navigate('/afmelden', { state: { trainingId: training.id } })}
+            >
               Afmelden of klacht melden
             </Button>
           </div>

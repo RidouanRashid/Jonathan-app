@@ -120,7 +120,7 @@ grafiek gewoon minder balkjes.
 
 | Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
 |---|---|---|---|---|
-| `/vandaag` | 4.2 wachten op coach (`159:1496`) · 4.3 vóór de training (`13:560`) · 4.4 na de training (`156:1236`) · 4.5 rustdag (`159:1447`) · 4.11 afgemeld (`169:1369`) · 4.14 afgelast (`186:1412`) | 9.5 wachten op coach (`206:2699`) · 9.6 Vandaag en week (`193:1556`) · 9.7 na de training (`206:2758`) · 9.9 afgerond (`206:2917`) · 9.12 rustdag (`206:2996`) · 9.13 afgelast (`204:2696`) | `GET /api/athlete/today` | klaar (mobiel)***** |
+| `/vandaag` | 4.2 wachten op coach (`159:1496`) · 4.3 vóór de training (`13:560`) · 4.4 na de training (`156:1236`) · 4.5 rustdag (`159:1447`) · 4.11 afgemeld (`169:1369`) · 4.14 afgelast (`186:1412`) · 4.16 donkere modus (`186:1487`) | 9.5 wachten op coach (`206:2699`) · 9.6 Vandaag en week (`193:1556`) · 9.7 na de training (`206:2758`) · 9.9 afgerond (`206:2917`) · 9.12 rustdag (`206:2996`) · 9.13 afgelast (`204:2696`) | `GET /api/athlete/today` | klaar (mobiel)***** |
 | `/week` | 4.6 Week (`13:701`) | 9.6 (`193:1556`, gecombineerd paneel) · 9.14 Week & eerdere trainingen (`204:2776`) | `GET /api/athlete/trainings` | klaar (mobiel) |
 | `/week/eerder` | 4.7 Eerdere trainingen (`144:963`) | onderdeel van 9.14 | `GET /api/athlete/trainings/history` | klaar (mobiel) |
 | `/training/:id/terugkijken` | 4.8 (`144:1104`) | 9.15 (`204:2908`) | `GET /api/athlete/trainings/:id/review` | klaar (mobiel) |
@@ -131,11 +131,20 @@ grafiek gewoon minder balkjes.
 *(4.1 Coach zoeken en 4.15 Coach uitnodigen staan bij sectie 1.)*
 
 `*****` 4.13 "zonder internet" en 4.16 "donkere modus" zijn client-varianten van hetzelfde
-`/vandaag`-scherm die bewust niet apart gebouwd zijn: 4.13 vereist een offline-first
-service-worker-cache + sync-wachtrij voor completions (PWA-architectuurwerk, geen eigen
-scherm), en 4.16 vereist een systeemwide dark-mode-token-set — beide zijn losstaande,
-grotere taken die buiten de 1-op-1-Figma-schermen van sectie 4/5 vallen; opgepakt zodra
-daarom gevraagd wordt.
+`/vandaag`-scherm. 4.13 vereist een offline-first service-worker-cache + sync-wachtrij voor
+completions (PWA-architectuurwerk, geen eigen scherm) en is nog niet gebouwd.
+
+4.16 is inmiddels gedeeltelijk gebouwd: `AuthContext.tsx` zet een globale `dark`-class op
+`<html>` op basis van `users.theme_preference` (migratie 021, 3 opties Licht/Donker/Systeem
+— "Systeem" volgt `prefers-color-scheme` en blijft live meebewegen), en `Vandaag.tsx` +
+`TabBarAthlete.tsx` hebben de bijbehorende Tailwind `dark:`-varianten met de tokens uit 4.16
+(`dark-bg #121316`, `dark-card #1d1e22`, `dark-divider #2c2d32`, `dark-text #f2f0ed`,
+`dark-muted #9a968f`, `dark-tabbar #18191c`, `dark-accent #e2572f`, gedefinieerd in
+`tailwind.config.ts`). De overige ~85 schermen zijn hier bewust (nog) niet op gezet: de
+bestaande `ink`-token betekent zowel "tekstkleur" als "donkere achtergrond" (toevallig
+dezelfde waarde in licht), dus klakkeloos omdraaien van dat ene token breekt net zo makkelijk
+iets als het dark mode oplevert. Een volledige retrofit (elk scherm z'n eigen `dark:`-
+varianten, zie `Vandaag.tsx` als voorbeeld) is een aparte, latere taak.
 
 `******` BodyMap (lichaamskaart) is een nieuw, niet in Figma's componentenbibliotheek
 gevonden component: tik op het voor/achter-silhouet bepaalt kant (links/rechts) +
