@@ -146,6 +146,7 @@ test('atleet: afronding wijzigen binnen 24 uur, geweigerd daarna', async ({ page
   await page.getByText('Deels', { exact: true }).click()
   await page.getByRole('button', { name: 'Wijziging opslaan' }).click()
   await page.waitForURL(`**/training/${trainingId}/terugkijken`)
+  await page.getByText('Jouw afronding').waitFor()
   await expect(page.getByText('Deels', { exact: true })).toBeVisible()
 
   // Een training van ver in het verleden: het 24-uursvenster is al gesloten.

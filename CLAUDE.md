@@ -49,6 +49,10 @@ Elke functie = **één route**, met een responsive layout voor beide breedtes.
 - **Alle UI-teksten: Nederlands**, letterlijk zoals in Figma.
 - Lettertypes: **Inter** (tekst), **Space Grotesk** (koppen), via Google Fonts.
 - Tikdoelen ≥ 44px, tekst ≥ 11px. Afronding/spacing zoals in Figma.
+- `apiFetch` (frontend) stuurt altijd `cache: 'no-store'` mee. Zonder dat kan de browser
+  een GET-respons uit de HTTP-cache serveren nadat de data server-side al is gewijzigd —
+  gevonden via een Playwright-test die na een PUT soms (niet altijd) nog de oude waarde
+  liet zien op het eerstvolgende scherm. Nooit per-aanroep overschrijven.
 
 ## Design tokens (Figma-collectie "Coach Atleet")
 
