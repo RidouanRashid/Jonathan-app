@@ -37,7 +37,7 @@ altijd terug op de wachtwoordlink. Apple/Google-knoppen op `/inloggen` zijn zich
 
 | Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
 |---|---|---|---|---|
-| `/overzicht` | 2.1 Overzicht (coach) (`10:124`) · 2.15 Eerste keer, lege staat (`185:1259`) | 8.6 Overzicht (`201:1883`) · 8.7 meldingen (`206:2453`) · 8.5 Eerste keer (`201:1805`) | `GET /api/coach/overview` · `GET /api/groups` | klaar (mobiel) |
+| `/overzicht` | 2.1 Overzicht (coach) (`10:124`) · 2.15 Eerste keer, lege staat (`185:1259`) | 8.6 Overzicht (`201:1883`) · 8.7 meldingen (`206:2453`) · 8.5 Eerste keer (`201:1805`) | `GET /api/coach/overview` · `GET /api/groups` | klaar (mobiel + 8.6 web)**************** |
 | `/planning` | 2.2 Weekplanning (`10:225`) | 8.8 Planning – week (`189:1503`) | `GET /api/trainings?week=&group_id=` | klaar (mobiel) |
 | `/planning` (dialog erbinnen) | 2.3 Week kiezen (`133:907`) | 8.9 (`201:2035`, dialog) | — (client datumlogica) | klaar (mobiel) |
 | `/planning/week-kopieren` | 2.4 (`159:1386`) | 8.11 (`202:1879`, dialog) | `POST /api/trainings/weeks/copy` | klaar (mobiel) |
@@ -303,3 +303,16 @@ Sectie 7 "Fase 2 – later": 7.1 Ochtendcheck (`135:1087`), 7.2 Koppelingen (`13
 135/135 schermen uit secties 1–6, 8, 9 zijn hierboven aan een route toegewezen (10+17+14+16+23+5+26+24).
 Routes zijn een eerste ontwerp op basis van Figma-namen en -navigatie; tijdens fase 1 kan per scherm nog blijken dat
 een route moet splitsen of samenvoegen — dat wordt dan hier bijgewerkt vóór het scherm op `klaar` gaat.
+
+`****************` Laptop/web-retrofit (sectie 8/9, >=1024px): gestart met een gedeeld
+fundament — `Sidebar.tsx`/`NavIcons.tsx` (donkere zijbalk, Figma node 201:1884),
+`useIsDesktop.ts` (JS-conditionele render op `matchMedia`, bewust geen CSS `hidden`/`lg:`-
+klassen — anders staan mobiel én desktop tegelijk in de DOM en matcht elke `getByText()` die
+in allebei voorkomt dubbel in Playwright-tests), `CoachLayout.tsx`/`AthleteLayout.tsx`
+renderen 'm nu op >=1024px i.p.v. de tab-balk. `/overzicht` (8.6) is als eerste scherm
+volledig uitgevoerd: 4 statistiek-tegels + 3-koloms werkvlak (`CoachOverviewController::
+stats()`, nieuw: ingevuld-vandaag/klachten-vandaag/presentie-deze-maand/ongelezen-berichten).
+8.7 "meldingen" en 8.5 "Eerste keer" (de lege-staat-desktop-variant) zijn nog niet gebouwd.
+Alle overige ~49 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
+zijbalk-pagina (geen eigen desktop-layout) — opgepakt in latere stappen, atleet-kant
+(9.6 "Vandaag en week") als volgende representatieve scherm.
