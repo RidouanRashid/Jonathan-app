@@ -100,6 +100,19 @@ final class AthleteTrainingControllerTest extends DatabaseTestCase
         self::assertSame('gedaan', $result['body']['completion']['status']);
     }
 
+    public function testShowExposesExpectedEffortForThe51QuickCompleteHint(): void
+    {
+        $coachId = $this->makeCoach();
+        $athleteId = $this->makeAthlete();
+        $trainingId = $this->assignTraining($coachId, $athleteId, '2026-12-02');
+        $this->pdo->prepare('UPDATE trainings SET expected_effort = 7 WHERE id = ?')->execute([$trainingId]);
+
+        $this->loginAs($athleteId);
+        $result = $this->capture(static fn () => AthleteTrainingController::show((string) $trainingId));
+
+        self::assertSame(7, $result['body']['expectedEffort']);
+    }
+
     public function testIndexReturnsPresencePercentage(): void
     {
         $coachId = $this->makeCoach();

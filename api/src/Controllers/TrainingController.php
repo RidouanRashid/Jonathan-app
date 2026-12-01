@@ -170,8 +170,8 @@ final class TrainingController
         $pdo->prepare(
             'INSERT INTO trainings
                 (created_by_coach_id, group_id, title, training_date, training_time, end_time_estimate, location,
-                 is_template, template_name, note_for_athletes, source_template_id, is_competition)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                 is_template, template_name, note_for_athletes, source_template_id, is_competition, expected_effort)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         )->execute([
             $coachId,
             self::nullable($input['group_id'] ?? null),
@@ -185,6 +185,7 @@ final class TrainingController
             self::nullable($input['note_for_athletes'] ?? null),
             self::nullable($input['source_template_id'] ?? null),
             !empty($input['is_competition']) ? 1 : 0,
+            self::nullable($input['expected_effort'] ?? null),
         ]);
         $trainingId = (int) $pdo->lastInsertId();
 
@@ -239,6 +240,10 @@ final class TrainingController
         if (array_key_exists('is_competition', $input)) {
             $set[] = '`is_competition` = ?';
             $params[] = !empty($input['is_competition']) ? 1 : 0;
+        }
+        if (array_key_exists('expected_effort', $input)) {
+            $set[] = '`expected_effort` = ?';
+            $params[] = self::nullable($input['expected_effort']);
         }
         if ($set === []) {
             Response::json(['status' => 'ok']);
@@ -698,6 +703,7 @@ final class TrainingController
             'isTemplate' => (bool) $training['is_template'],
             'templateName' => $training['template_name'],
             'isCompetition' => (bool) $training['is_competition'],
+            'expectedEffort' => $training['expected_effort'] !== null ? (int) $training['expected_effort'] : null,
             'blocks' => [],
         ];
 

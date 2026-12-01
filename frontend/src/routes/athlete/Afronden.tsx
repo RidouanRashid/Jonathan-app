@@ -49,6 +49,7 @@ interface TrainingInfo {
   id: number
   title: string
   date: string
+  expectedEffort: number | null
   blocks: BlockInfo[]
 }
 interface ComplaintPoint extends BodyPoint {
@@ -83,6 +84,7 @@ export function Afronden() {
   useEffect(() => {
     apiFetch<TrainingInfo>(`/athlete/trainings/${trainingId}`).then((t) => {
       setTraining(t)
+      if (t.expectedEffort !== null) setEffort(t.expectedEffort)
       const initial: Record<number, string> = {}
       for (const b of t.blocks) for (const ex of b.exercises) for (const r of ex.rows) initial[r.schemaRowId] = r.intensity ?? ''
       setResults(initial)
@@ -154,6 +156,11 @@ export function Afronden() {
 
         <p className="mt-6 text-sm font-semibold">Hoe zwaar was het?</p>
         <Scale value={effort} onChange={setEffort} fillMode="single" lowLabel="Heel licht" highLabel="Maximaal" />
+        {training.expectedEffort !== null && (
+          <p className="mt-1 text-xs text-accent-text">
+            Voorgesteld: {training.expectedEffort}, zoals je coach verwachtte. Klopt het niet? Tik een ander cijfer.
+          </p>
+        )}
 
         <button type="button" onClick={() => setStep('resultaten')} className="mt-4 block text-sm font-semibold text-accent-text">
           Tijden of opmerking toevoegen (optioneel)

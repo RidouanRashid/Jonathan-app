@@ -180,6 +180,7 @@ final class AthleteTrainingController
             'location' => $trainingRow['location'],
             'status' => $trainingRow['status'],
             'noteForAthletes' => $trainingRow['note_for_athletes'],
+            'expectedEffort' => $trainingRow['expected_effort'] !== null ? (int) $trainingRow['expected_effort'] : null,
             'blocks' => array_map(static function (array $block): array {
                 $block['exercises'] = array_values($block['exercises']);
                 return $block;

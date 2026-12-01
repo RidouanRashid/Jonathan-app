@@ -153,4 +153,22 @@ final class TrainingControllerTest extends DatabaseTestCase
         self::assertCount(1, $result['body']['trainings']);
         self::assertSame('In week 49', $result['body']['trainings'][0]['title']);
     }
+
+    public function testExpectedEffortRoundTripsThroughCreateUpdateAndShow(): void
+    {
+        $coachId = $this->makeCoach();
+        $this->loginAs($coachId);
+
+        Json::setTestBody(['title' => 'Tempo 300m', 'date' => '2026-12-02', 'expected_effort' => 7]);
+        $created = $this->capture(static fn () => TrainingController::create());
+        $trainingId = $created['body']['id'];
+
+        $show = $this->capture(static fn () => TrainingController::show((string) $trainingId));
+        self::assertSame(7, $show['body']['expectedEffort']);
+
+        Json::setTestBody(['expected_effort' => null]);
+        $this->capture(static fn () => TrainingController::update((string) $trainingId));
+        $showAfter = $this->capture(static fn () => TrainingController::show((string) $trainingId));
+        self::assertNull($showAfter['body']['expectedEffort']);
+    }
 }

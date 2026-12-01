@@ -18,6 +18,7 @@ interface TrainingDetail {
   status: 'concept' | 'gepubliceerd' | 'afgelast'
   noteForAthletes: string | null
   isCompetition: boolean
+  expectedEffort: number | null
   blocks: Array<{
     id: number
     title: string
@@ -187,6 +188,27 @@ export function TrainingEditor() {
           className="h-5 w-5 accent-ink"
         />
       </label>
+
+      <div className="mt-4 rounded-lg bg-card p-3">
+        <p className="text-sm font-semibold">Verwachte zwaarte (optioneel)</p>
+        <p className="text-xs text-muted">Getoond als voorstel bij het afronden — "Voorgesteld: {'{cijfer}'}, zoals je coach verwachtte"</p>
+        <div className="mt-2 flex gap-1">
+          {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={async () => {
+                const next = training.expectedEffort === n ? null : n
+                setTraining({ ...training, expectedEffort: next })
+                await apiFetch(`/trainings/${training.id}`, { method: 'PUT', body: JSON.stringify({ expected_effort: next }) })
+              }}
+              className={`h-9 flex-1 rounded-lg text-sm font-bold ${training.expectedEffort === n ? 'bg-accent text-white' : 'bg-chip text-ink'}`}
+            >
+              {n}
+            </button>
+          ))}
+        </div>
+      </div>
 
       {training.status !== 'afgelast' && (
         <button type="button" onClick={() => setShowCancelMove(true)} className="mt-4 block text-sm text-accent">

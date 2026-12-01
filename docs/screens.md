@@ -222,12 +222,15 @@ toegevoegd aan `prs` (migratie 017) zodat 5.12 Mijn PR's straks gegroepeerd kan 
 gefixt in dezelfde wijziging als de atleet-kant "Wissel naar coach".
 
 `********` Eén component met interne stappen i.p.v. 6 aparte routes (zie code-comment in
-`Afronden.tsx`) — de "Voorgesteld: {cijfer}, zoals je coach verwachtte"-hint (5.1) is niet
-gebouwd (vereist een nieuw coach-side "verwachte intensiteit"-veld, buiten de scope van
-sectie 4/5); spraak-naar-tekst ("Inspreken", 5.4/5.5) niet gebouwd, platte tekst-invoer is
-de bewuste fallback. Het versturen-overzicht (5.5) toont per blok "X van Y ingevuld" i.p.v.
-een berekend gemiddelde (resultaten zijn vrije tekst, geen gegarandeerd numeriek veld om te
-middelen).
+`Afronden.tsx`). Spraak-naar-tekst ("Inspreken", 5.4/5.5) niet gebouwd, platte tekst-invoer
+is de bewuste fallback. Het versturen-overzicht (5.5) toont per blok "X van Y ingevuld"
+i.p.v. een berekend gemiddelde (resultaten zijn vrije tekst, geen gegarandeerd numeriek
+veld om te middelen).
+
+De "Voorgesteld: {cijfer}, zoals je coach verwachtte"-hint (5.1) is nu gebouwd: migratie
+020 voegt `trainings.expected_effort` toe, instelbaar via een 1-10-kiezer in de coach-kant
+`TrainingEditor.tsx` ("Verwachte zwaarte"). `Afronden.tsx` prefilt de RPE-schaal ermee
+zodra de training geladen is en toont de letterlijke Figma-hint eronder.
 
 De "Zelfde als vorige keer?"-sneltoets (5.3) is nu gebouwd: `GET /api/complaints/latest`
 geeft de atleet se eigen, meest recente klacht terug (ongeacht training/context); "Ja,
