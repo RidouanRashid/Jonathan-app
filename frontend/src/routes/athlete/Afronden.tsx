@@ -29,6 +29,23 @@ const KIND_OPTIONS = [
 const STEP_NAMES: Record<Step, string> = { kies: '', hoe_ging_het: 'Hoe ging het', klachten: 'Klacht', resultaten: 'Tijden (optioneel)', versturen: 'Versturen', verzonden: '' }
 const STEP_ORDER: Step[] = ['hoe_ging_het', 'klachten', 'resultaten', 'versturen']
 
+// 5.4/5.5 "Inspreken": de Web Speech API heeft geen officiële TS-definitie en bestaat alleen
+// (nog) als `webkitSpeechRecognition` in Chrome/Edge — op niet-ondersteunde browsers (Firefox,
+// desktop Safari) blijft de knop gewoon weg en is platte tekst-invoer de bestaande fallback.
+interface MinimalSpeechRecognition {
+  lang: string
+  interimResults: boolean
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null
+  onerror: (() => void) | null
+  onend: (() => void) | null
+  start: () => void
+}
+
+function getSpeechRecognition(): (new () => MinimalSpeechRecognition) | null {
+  const w = window as unknown as Record<string, unknown>
+  return (w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null) as (new () => MinimalSpeechRecognition) | null
+}
+
 interface SchemaRowInfo {
   schemaRowId: number
   seriesLabel: string | null
@@ -76,6 +93,31 @@ export function Afronden() {
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [lastComplaint, setLastComplaint] = useState<(ComplaintPoint & { kind: string | null; createdAt: string }) | null>(null)
+  const [listening, setListening] = useState(false)
+
+  function inspreken() {
+    const Recognition = getSpeechRecognition()
+    if (!Recognition || !training) return
+    const recognition = new Recognition()
+    recognition.lang = 'nl-NL'
+    recognition.interimResults = false
+    setListening(true)
+    recognition.onend = () => setListening(false)
+    recognition.onerror = () => setListening(false)
+    recognition.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript ?? ''
+      const rows = training.blocks.flatMap((b) => b.exercises.flatMap((ex) => ex.rows))
+      const spoken = transcript.split(',').map((s) => s.trim()).filter(Boolean)
+      setResults((prev) => {
+        const next = { ...prev }
+        spoken.forEach((value, i) => {
+          if (rows[i]) next[rows[i].schemaRowId] = value
+        })
+        return next
+      })
+    }
+    recognition.start()
+  }
 
   useEffect(() => {
     apiFetch<{ complaint: (ComplaintPoint & { kind: string | null; createdAt: string }) | null }>('/complaints/latest').then((res) =>
@@ -365,6 +407,22 @@ export function Afronden() {
       {step === 'resultaten' && (
         <div className="mt-4">
           <p className="rounded bg-subtle p-2 text-xs text-muted">Alles staat al op je doeltijd. Pas alleen aan wat anders was.</p>
+
+          {getSpeechRecognition() && (
+            <div className="mt-3 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={inspreken}
+                disabled={listening}
+                className={`flex items-center gap-1 rounded-full border px-3 py-1.5 text-sm font-semibold ${
+                  listening ? 'border-accent bg-accent-soft text-accent-text' : 'border-line bg-card text-ink'
+                }`}
+              >
+                <span aria-hidden="true">🎙️</span> {listening ? 'Luistert…' : 'Inspreken'}
+              </button>
+              <span className="text-xs text-muted">bijv. &quot;42 6, 42 9, gestopt&quot;</span>
+            </div>
+          )}
 
           {training.blocks.map((block) => (
             <div key={block.id} className="mt-4 rounded-lg bg-card p-3">

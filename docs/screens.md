@@ -238,10 +238,18 @@ toegevoegd aan `prs` (migratie 017) zodat 5.12 Mijn PR's straks gegroepeerd kan 
 gefixt in dezelfde wijziging als de atleet-kant "Wissel naar coach".
 
 `********` Eén component met interne stappen i.p.v. 6 aparte routes (zie code-comment in
-`Afronden.tsx`). Spraak-naar-tekst ("Inspreken", 5.4/5.5) niet gebouwd, platte tekst-invoer
-is de bewuste fallback. Het versturen-overzicht (5.5) toont per blok "X van Y ingevuld"
-i.p.v. een berekend gemiddelde (resultaten zijn vrije tekst, geen gegarandeerd numeriek
-veld om te middelen).
+`Afronden.tsx`). Het versturen-overzicht (5.5) toont per blok "X van Y ingevuld" i.p.v. een
+berekend gemiddelde (resultaten zijn vrije tekst, geen gegarandeerd numeriek veld om te
+middelen).
+
+Spraak-naar-tekst ("Inspreken", 5.4) is nu gebouwd via de browser-eigen Web Speech API
+(`window.SpeechRecognition`/`webkitSpeechRecognition`, alleen Chrome/Edge): de knop
+verschijnt alleen als de browser die API heeft, platte tekst-invoer blijft de fallback op
+Firefox/desktop Safari. Het opgevangen transcript wordt op komma's gesplitst en elk
+onderdeel wordt in volgorde in de schema-regels gezet (`42 6, 42 9, gestopt` → rij 1 =
+"42 6", rij 2 = "42 9", rij 3 = "gestopt"), exact de Figma-hint "bijv. '42 6, 42 9,
+gestopt'" — geen slimme komma-naar-punt-conversie, de atleet corrigeert zelf in het
+tekstveld als de herkenning niet exact klopt.
 
 De "Voorgesteld: {cijfer}, zoals je coach verwachtte"-hint (5.1) is nu gebouwd: migratie
 020 voegt `trainings.expected_effort` toe, instelbaar via een 1-10-kiezer in de coach-kant
