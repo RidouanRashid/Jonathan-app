@@ -39,7 +39,7 @@ test('coach: afrondingen, klachten, presentie, chat, atleten, groep, profiel', a
   await shot(page, '3.8-atleetprofiel')
 
   await page.goto('/afrondingen')
-  await page.getByText('Afrondingen').waitFor()
+  await page.getByRole('heading', { name: 'Afrondingen' }).waitFor()
   await shot(page, '3.1-afrondingen')
 
   await page.goto('/presentie')

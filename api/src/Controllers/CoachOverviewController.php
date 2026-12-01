@@ -77,6 +77,58 @@ final class CoachOverviewController
                 'groupName' => $t['group_name'],
                 'athleteCount' => (int) $t['athlete_count'],
             ], $today->fetchAll()),
+            'stats' => self::stats($pdo, $coachId),
         ]);
+    }
+
+    // Enkel de 4 statistiek-tegels van 8.6 (laptop/web) — de mobiele 2.1 gebruikt alleen
+    // de velden hierboven, vandaar een apart, klein blokje i.p.v. alles in show() te proppen.
+    private static function stats(\PDO $pdo, int $coachId): array
+    {
+        $filledToday = $pdo->prepare(
+            "SELECT
+                (SELECT COUNT(*) FROM completions c JOIN trainings t ON t.id = c.training_id
+                 WHERE t.created_by_coach_id = ? AND t.training_date = CURDATE() AND c.status != 'niet_ingevuld') AS done,
+                (SELECT COUNT(*) FROM training_assignments ta JOIN trainings t ON t.id = ta.training_id
+                 WHERE t.created_by_coach_id = ? AND t.training_date = CURDATE()) AS total"
+        );
+        $filledToday->execute([$coachId, $coachId]);
+        $filled = $filledToday->fetch();
+
+        $complaintsToday = $pdo->prepare(
+            "SELECT COUNT(*) FROM complaints c
+             JOIN coach_athlete_links l ON l.athlete_id = c.athlete_id AND l.status = 'accepted'
+             WHERE l.coach_id = ? AND DATE(c.created_at) = CURDATE()"
+        );
+        $complaintsToday->execute([$coachId]);
+
+        $presence = $pdo->prepare(
+            "SELECT c.status, COUNT(*) AS n FROM completions c JOIN trainings t ON t.id = c.training_id
+             WHERE t.created_by_coach_id = ? AND t.training_date >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+             GROUP BY c.status"
+        );
+        $presence->execute([$coachId]);
+        $counts = array_fill_keys(['gedaan', 'deels', 'gestopt', 'niet_gedaan', 'afgemeld', 'niet_ingevuld'], 0);
+        foreach ($presence->fetchAll() as $row) {
+            $counts[$row['status']] = (int) $row['n'];
+        }
+        $denominator = array_sum($counts) - $counts['afgemeld'];
+        $presencePercentage = $denominator > 0 ? (int) round((($counts['gedaan'] + $counts['deels']) / $denominator) * 100) : null;
+
+        $unread = $pdo->prepare(
+            "SELECT COUNT(*) FROM messages m
+             JOIN chat_participants cp ON cp.chat_id = m.chat_id AND cp.user_id = ?
+             LEFT JOIN message_reads mr ON mr.message_id = m.id AND mr.user_id = ?
+             WHERE m.sender_id != ? AND mr.message_id IS NULL"
+        );
+        $unread->execute([$coachId, $coachId, $coachId]);
+
+        return [
+            'filledTodayDone' => (int) $filled['done'],
+            'filledTodayTotal' => (int) $filled['total'],
+            'complaintsToday' => (int) $complaintsToday->fetchColumn(),
+            'presencePercentage' => $presencePercentage,
+            'unreadMessages' => (int) $unread->fetchColumn(),
+        ];
     }
 }

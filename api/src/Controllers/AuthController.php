@@ -238,6 +238,22 @@ final class AuthController
         $stmt->execute([$userId]);
         $user = $stmt->fetch();
 
+        // Alleen voor de web-zijbalk-ondertitel ("Coach · [club]" / "Atleet · [groep]",
+        // sectie 8/9) — bewust de EERSTE/enige club resp. groep, geen lijst nodig voor een
+        // voetnoot-label.
+        $clubName = null;
+        if ($user['is_coach']) {
+            $club = $pdo->prepare('SELECT club_name FROM coach_profiles WHERE user_id = ?');
+            $club->execute([$userId]);
+            $clubName = $club->fetchColumn() ?: null;
+        }
+        $groupName = null;
+        if ($user['is_athlete']) {
+            $group = $pdo->prepare('SELECT g.name FROM group_members gm JOIN `groups` g ON g.id = gm.group_id WHERE gm.athlete_id = ? ORDER BY gm.joined_at LIMIT 1');
+            $group->execute([$userId]);
+            $groupName = $group->fetchColumn() ?: null;
+        }
+
         return [
             'id' => (int) $user['id'],
             'email' => $user['email'],
@@ -250,6 +266,8 @@ final class AuthController
             'themePreference' => $user['theme_preference'],
             'parentConsentAt' => $user['parent_consent_at'],
             'healthDataConsentAt' => $user['health_data_consent_at'],
+            'clubName' => $clubName,
+            'groupName' => $groupName,
         ];
     }
 

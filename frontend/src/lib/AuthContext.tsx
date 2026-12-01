@@ -14,6 +14,8 @@ export interface User {
   themePreference: 'licht' | 'donker' | 'systeem'
   parentConsentAt: string | null
   healthDataConsentAt: string | null
+  clubName: string | null
+  groupName: string | null
 }
 
 interface AuthContextValue {
