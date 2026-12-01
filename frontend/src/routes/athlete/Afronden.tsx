@@ -7,6 +7,7 @@ import { Button } from '../../components/Button'
 import { BodyMap, type BodyPoint } from '../../components/BodyMap'
 import { SchemaRow } from '../../components/SchemaRow'
 import { apiFetch } from '../../lib/api'
+import { queueCompletion, isNetworkFailure } from '../../lib/offlineQueue'
 
 type Status = 'gedaan' | 'deels' | 'gestopt' | 'niet_gedaan'
 type Step = 'kies' | 'hoe_ging_het' | 'klachten' | 'resultaten' | 'versturen' | 'verzonden'
@@ -50,6 +51,7 @@ interface TrainingInfo {
   title: string
   date: string
   expectedEffort: number | null
+  coachName: string | null
   blocks: BlockInfo[]
 }
 interface ComplaintPoint extends BodyPoint {
@@ -98,34 +100,53 @@ export function Afronden() {
 
   async function submit() {
     setSaving(true)
+    const completionPayload = {
+      training_id: Number(trainingId),
+      status,
+      perceived_effort: effort,
+      note: [effortNote, note].filter(Boolean).join(' — ') || undefined,
+      results: Object.entries(results)
+        .filter(([, v]) => v !== '')
+        .map(([schema_row_id, result_value]) => ({ schema_row_id: Number(schema_row_id), result_value })),
+    }
+    const complaintPayloads = points
+      .filter((p) => p.painLevel !== null)
+      .map((p) => ({
+        context: 'na_afloop',
+        training_id: Number(trainingId),
+        body_location: p.bodyLocation,
+        side: p.side,
+        pain_level: p.painLevel,
+        kind,
+      }))
+
     try {
-      await apiFetch('/completions', {
-        method: 'POST',
-        body: JSON.stringify({
-          training_id: Number(trainingId),
-          status,
-          perceived_effort: effort,
-          note: [effortNote, note].filter(Boolean).join(' — ') || undefined,
-          results: Object.entries(results)
-            .filter(([, v]) => v !== '')
-            .map(([schema_row_id, result_value]) => ({ schema_row_id: Number(schema_row_id), result_value })),
-        }),
-      })
-      for (const p of points) {
-        if (p.painLevel === null) continue
-        await apiFetch('/complaints', {
-          method: 'POST',
-          body: JSON.stringify({
-            context: 'na_afloop',
-            training_id: Number(trainingId),
-            body_location: p.bodyLocation,
-            side: p.side,
-            pain_level: p.painLevel,
-            kind,
-          }),
-        })
+      await apiFetch('/completions', { method: 'POST', body: JSON.stringify(completionPayload) })
+      for (const payload of complaintPayloads) {
+        await apiFetch('/complaints', { method: 'POST', body: JSON.stringify(payload) })
       }
       setStep('verzonden')
+    } catch (error) {
+      if (!isNetworkFailure(error)) throw error
+      // 4.13/5.17 "zonder internet": geen verbinding, geen harde fout — lokaal bewaren en
+      // automatisch versturen zodra de browser weer online is.
+      queueCompletion({
+        trainingId: Number(trainingId),
+        trainingTitle: training!.title,
+        statusLabel: STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status,
+        perceivedEffort: effort,
+        coachName: training!.coachName,
+        payload: completionPayload,
+        complaints: complaintPayloads,
+      })
+      navigate('/afronden/opgeslagen', {
+        state: {
+          trainingTitle: training!.title,
+          statusLabel: STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status,
+          perceivedEffort: effort,
+          coachName: training!.coachName,
+        },
+      })
     } finally {
       setSaving(false)
     }

@@ -120,7 +120,7 @@ grafiek gewoon minder balkjes.
 
 | Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
 |---|---|---|---|---|
-| `/vandaag` | 4.2 wachten op coach (`159:1496`) · 4.3 vóór de training (`13:560`) · 4.4 na de training (`156:1236`) · 4.5 rustdag (`159:1447`) · 4.11 afgemeld (`169:1369`) · 4.14 afgelast (`186:1412`) · 4.16 donkere modus (`186:1487`) | 9.5 wachten op coach (`206:2699`) · 9.6 Vandaag en week (`193:1556`) · 9.7 na de training (`206:2758`) · 9.9 afgerond (`206:2917`) · 9.12 rustdag (`206:2996`) · 9.13 afgelast (`204:2696`) | `GET /api/athlete/today` | klaar (mobiel)***** |
+| `/vandaag` | 4.2 wachten op coach (`159:1496`) · 4.3 vóór de training (`13:560`) · 4.4 na de training (`156:1236`) · 4.5 rustdag (`159:1447`) · 4.11 afgemeld (`169:1369`) · 4.13 zonder internet (`186:1412`) · 4.14 afgelast (`186:1412`) · 4.16 donkere modus (`186:1487`) | 9.5 wachten op coach (`206:2699`) · 9.6 Vandaag en week (`193:1556`) · 9.7 na de training (`206:2758`) · 9.9 afgerond (`206:2917`) · 9.12 rustdag (`206:2996`) · 9.13 afgelast (`204:2696`) | `GET /api/athlete/today` | klaar (mobiel)***** |
 | `/week` | 4.6 Week (`13:701`) | 9.6 (`193:1556`, gecombineerd paneel) · 9.14 Week & eerdere trainingen (`204:2776`) | `GET /api/athlete/trainings` | klaar (mobiel) |
 | `/week/eerder` | 4.7 Eerdere trainingen (`144:963`) | onderdeel van 9.14 | `GET /api/athlete/trainings/history` | klaar (mobiel) |
 | `/training/:id/terugkijken` | 4.8 (`144:1104`) | 9.15 (`204:2908`) | `GET /api/athlete/trainings/:id/review` | klaar (mobiel) |
@@ -131,8 +131,14 @@ grafiek gewoon minder balkjes.
 *(4.1 Coach zoeken en 4.15 Coach uitnodigen staan bij sectie 1.)*
 
 `*****` 4.13 "zonder internet" en 4.16 "donkere modus" zijn client-varianten van hetzelfde
-`/vandaag`-scherm. 4.13 vereist een offline-first service-worker-cache + sync-wachtrij voor
-completions (PWA-architectuurwerk, geen eigen scherm) en is nog niet gebouwd.
+`/vandaag`-scherm.
+
+4.13 is nu gebouwd: `Vandaag.tsx` bewaart elke geslaagde `/athlete/today`-respons in
+`localStorage` (`coach-atleet:vandaag-cache`) en valt daarop terug met een banner
+("Geen internet. Je schema is opgeslagen; afronden kan gewoon, we versturen later.") zodra
+de fetch een echte netwerkfout (`TypeError`) oplevert — geen Workbox/service-worker-caching,
+gewoon een expliciete client-side fallback. Zelf afronden zonder internet werkt ook: zie
+5.1/5.17 hieronder (`lib/offlineQueue.ts`) voor de wachtrij + automatische verzending.
 
 4.16 is inmiddels gedeeltelijk gebouwd: `AuthContext.tsx` zet een globale `dark`-class op
 `<html>` op basis van `users.theme_preference` (migratie 021, 3 opties Licht/Donker/Systeem
@@ -157,6 +163,7 @@ in 5.3 Afronden – klachten.
 | Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
 |---|---|---|---|---|
 | `/afronden/:trainingId` | 5.1 snel (`156:1153`) · 5.2 hoe ging het (`14:608`) · 5.3 klachten (`14:808`) · 5.4 resultaten (`14:685`) · 5.5 versturen (`14:906`) · 5.6 Verzonden (`14:957`) | 9.8 Afronden – uitgebreid (`204:2178`) · 9.9 Vandaag – afgerond (`206:2917`) | `POST /api/completions` · `POST /api/complaints` | klaar (mobiel)******** |
+| `/afronden/opgeslagen` | 5.17 opgeslagen zonder internet | — | — (lokale `localStorage`-wachtrij) | klaar (mobiel)******** |
 | `/nog-invullen` | 5.7 (`169:1472`) | onderdeel van `/vandaag` / `/afrondingen` | `GET /api/athlete/pending-completions` | klaar (mobiel) |
 | `/chat` | 5.18 Chats (`187:1588`) | 9.16 Chat (`205:2352`) | `GET /api/chats` | klaar (mobiel)******* |
 | `/chat/:id` | 5.8 Chat met coach (`147:1077`) | 9.16 (`205:2352`) · 9.17 Toevoegen aan bericht (`206:3344`) | `GET/POST /api/chats/:id/messages` | klaar (mobiel)******* |
@@ -242,10 +249,19 @@ De "Voorgesteld: {cijfer}, zoals je coach verwachtte"-hint (5.1) is nu gebouwd: 
 zodra de training geladen is en toont de letterlijke Figma-hint eronder.
 
 De "Zelfde als vorige keer?"-sneltoets (5.3) is nu gebouwd: `GET /api/complaints/latest`
-geeft de atleet se eigen, meest recente klacht terug (ongeacht training/context); "Ja,
+geeft de atleet zijn eigen, meest recente klacht terug (ongeacht training/context); "Ja,
 zelfde" hergebruikt locatie/kant/pijncijfer/soort 1-op-1 en springt direct naar stap 3
 (resultaten), zoals de Figma-tekst "slaat de rest van deze stap over" beschrijft. Alleen
 op 5.3 gebouwd — 4.10 "Klacht vooraf" had deze kaart niet in het onderzochte Figma-scherm.
+
+5.17 "Opgeslagen op je telefoon" (zonder-internet-variant) is nu ook gebouwd, als aparte
+route `/afronden/opgeslagen` (alleen bereikbaar via navigatie-state vanuit `Afronden.tsx`,
+geen eigen entry-point): `submit()` vangt een echte netwerkfout op (`TypeError`, zie
+`lib/offlineQueue.ts::isNetworkFailure`) en bewaart de completion + eventuele klachten in
+`localStorage` i.p.v. de fout te laten staan. Zodra de browser weer online is (het
+`window`-`online`-event, opgezet in `AuthContext.tsx`) verstuurt `trySyncPendingCompletions()`
+de wachtrij automatisch, zonder dat de atleet iets hoeft te doen — matcht de Figma-tekst
+"gaat je afronding automatisch naar {Coachnaam}".
 
 `*******` `ChatThread`/`Chats` (coach-kant, sectie 3) zijn al generiek genoeg om te hergebruiken
 voor de atleet-kant — `/chat/:id` is nu bereikbaar voor beide rollen (`RequireUser` i.p.v.

@@ -100,18 +100,36 @@ function countdownLabel(date: string, time: string | null): string {
   return `Over ${Math.max(1, Math.round(diffMs / 60_000))} min`
 }
 
+const TODAY_CACHE_KEY = 'coach-atleet:vandaag-cache'
+
 export function Vandaag() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const [data, setData] = useState<TodayResponse | null>(null)
+  const [isOffline, setIsOffline] = useState(false)
 
   useEffect(() => {
-    apiFetch<TodayResponse>('/athlete/today').then(setData)
+    apiFetch<TodayResponse>('/athlete/today')
+      .then((res) => {
+        setData(res)
+        setIsOffline(false)
+        localStorage.setItem(TODAY_CACHE_KEY, JSON.stringify(res))
+      })
+      .catch((error) => {
+        // 4.13 "zonder internet": geen verbinding, maar het laatst opgehaalde schema staat
+        // nog lokaal — toon dat met een duidelijke offline-banner i.p.v. een lege pagina.
+        if (!(error instanceof TypeError)) throw error
+        const cached = localStorage.getItem(TODAY_CACHE_KEY)
+        if (cached) {
+          setData(JSON.parse(cached) as TodayResponse)
+          setIsOffline(true)
+        }
+      })
   }, [])
 
   if (!data) return null
 
-  return <AthleteLayout>{renderVandaag(data, navigate, user, setData)}</AthleteLayout>
+  return <AthleteLayout>{renderVandaag(data, navigate, user, setData, isOffline)}</AthleteLayout>
 }
 
 function renderVandaag(
@@ -119,6 +137,7 @@ function renderVandaag(
   navigate: ReturnType<typeof useNavigate>,
   user: ReturnType<typeof useAuth>['user'],
   setData: (d: TodayResponse) => void,
+  isOffline: boolean,
 ) {
   if (data.state === 'wachten_op_coach') {
     return (
@@ -283,6 +302,13 @@ function renderVandaag(
       </div>
 
       <div className="px-6">
+        {isOffline && (
+          <div className="mt-4 flex items-center gap-2 rounded-lg bg-subtle p-3 text-sm">
+            <span aria-hidden="true">📵</span>
+            <span>Geen internet. Je schema is opgeslagen; afronden kan gewoon, we versturen later.</span>
+          </div>
+        )}
+
         {data.openstaand && !isAfter && (
           <button
             type="button"

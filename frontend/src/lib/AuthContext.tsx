@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { apiFetch } from './api'
+import { initOfflineSync } from './offlineQueue'
 
 export interface User {
   id: number
@@ -37,10 +38,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refresh().finally(() => setLoading(false))
   }, [])
 
+  useEffect(() => initOfflineSync(), [])
+
   // 5.22 "Weergave" (Licht/Donker/Systeem, node 188:1546): past de `dark`-class toe op
-  // <html> zodat alle bestaande semantische kleur-tokens (bg-bg/text-ink/bg-card/…) via
-  // CSS-variabelen automatisch omschakelen — zie index.css. "Systeem" volgt de
-  // OS-voorkeur en blijft meebewegen als die tijdens het gebruik wijzigt.
+  // <html>, waarmee Tailwind's `dark:`-varianten in aangepaste schermen (vooralsnog alleen
+  // Vandaag.tsx/TabBarAthlete.tsx, zie docs/screens.md) geactiveerd worden. "Systeem" volgt
+  // de OS-voorkeur en blijft meebewegen als die tijdens het gebruik wijzigt.
   useEffect(() => {
     const apply = (dark: boolean) => document.documentElement.classList.toggle('dark', dark)
     const pref = user?.themePreference ?? 'systeem'

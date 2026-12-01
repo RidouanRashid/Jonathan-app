@@ -115,7 +115,9 @@ final class AthleteTrainingController
             return;
         }
 
-        $training = $pdo->prepare('SELECT * FROM trainings WHERE id = ?');
+        $training = $pdo->prepare(
+            'SELECT t.*, u.name AS coach_name FROM trainings t JOIN users u ON u.id = t.created_by_coach_id WHERE t.id = ?'
+        );
         $training->execute([$id]);
         $trainingRow = $training->fetch();
         if ($trainingRow === false) {
@@ -181,6 +183,7 @@ final class AthleteTrainingController
             'status' => $trainingRow['status'],
             'noteForAthletes' => $trainingRow['note_for_athletes'],
             'expectedEffort' => $trainingRow['expected_effort'] !== null ? (int) $trainingRow['expected_effort'] : null,
+            'coachName' => $trainingRow['coach_name'],
             'blocks' => array_map(static function (array $block): array {
                 $block['exercises'] = array_values($block['exercises']);
                 return $block;

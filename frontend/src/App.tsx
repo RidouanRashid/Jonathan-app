@@ -51,6 +51,7 @@ import { MyPrs } from './routes/athlete/MyPrs'
 import { Progressie } from './routes/athlete/Progressie'
 import { WedstrijdAfronden } from './routes/athlete/WedstrijdAfronden'
 import { NieuwPr } from './routes/athlete/NieuwPr'
+import { OpgeslagenOffline } from './routes/athlete/OpgeslagenOffline'
 import { AddToMessage } from './routes/AddToMessage'
 import { TrainingPicker } from './routes/TrainingPicker'
 import { ProfileRouter } from './routes/ProfileRouter'
@@ -133,6 +134,7 @@ export default function App() {
 
         {/* Sectie 5 — atleet: ná de training (zie docs/screens.md) */}
         <Route path="/afronden/:trainingId" element={<Athlete><Afronden /></Athlete>} />
+        <Route path="/afronden/opgeslagen" element={<Athlete><OpgeslagenOffline /></Athlete>} />
         <Route path="/afronding/:trainingId/wijzigen" element={<Athlete><AfrondingWijzigen /></Athlete>} />
         <Route path="/nog-invullen" element={<Athlete><NogInvullen /></Athlete>} />
         <Route path="/instellingen" element={<Athlete><Settings /></Athlete>} />
