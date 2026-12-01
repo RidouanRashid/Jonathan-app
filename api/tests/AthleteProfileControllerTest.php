@@ -35,6 +35,51 @@ final class AthleteProfileControllerTest extends DatabaseTestCase
         self::assertSame(['Sprint', 'Midden/lang'], $result['body']['coaches'][0]['disciplines']);
     }
 
+    public function testKmPerWeekCountsOnly800mPlusTimeBasedReps(): void
+    {
+        $coachId = $this->createUser('mark3@voorbeeld.nl', 'wachtwoord123', 'Mark Koster', isAthlete: false, isCoach: true);
+        $athleteId = $this->createUser('sanne3@voorbeeld.nl', 'wachtwoord123', 'Sanne de Vries');
+
+        $this->pdo->prepare(
+            "INSERT INTO trainings (created_by_coach_id, title, training_date, status) VALUES (?, 'Duurloop', CURDATE(), 'gepubliceerd')"
+        )->execute([$coachId]);
+        $trainingId = (int) $this->pdo->lastInsertId();
+        $this->pdo->prepare("INSERT INTO blocks (training_id, title, block_type, sort_order) VALUES (?, 'Baan', 'baan', 0)")
+            ->execute([$trainingId]);
+        $blockId = (int) $this->pdo->lastInsertId();
+
+        // Telt niet mee: korte tempo-herhaling onder de 800m-grens.
+        $this->pdo->prepare(
+            "INSERT INTO exercises (block_id, name, sets, intensity_type, sort_order) VALUES (?, '300m tempo', 4, 'time', 0)"
+        )->execute([$blockId]);
+        $tempoId = (int) $this->pdo->lastInsertId();
+        $this->pdo->prepare("INSERT INTO schema_rows (exercise_id, reps, sort_order) VALUES (?, '300m', 0)")->execute([$tempoId]);
+
+        // Telt mee: 2 x 1000m = 2 km.
+        $this->pdo->prepare(
+            "INSERT INTO exercises (block_id, name, sets, intensity_type, sort_order) VALUES (?, 'Duurloop', 2, 'time', 1)"
+        )->execute([$blockId]);
+        $duurloopId = (int) $this->pdo->lastInsertId();
+        $this->pdo->prepare("INSERT INTO schema_rows (exercise_id, reps, sort_order) VALUES (?, '1000m', 0)")->execute([$duurloopId]);
+
+        // Telt niet mee: kracht-oefening, geen 'time'-intensiteit.
+        $this->pdo->prepare(
+            "INSERT INTO exercises (block_id, name, sets, reps, intensity_type, sort_order) VALUES (?, 'Back squat', 4, '8', 'kg', 2)"
+        )->execute([$blockId]);
+
+        $this->pdo->prepare("INSERT INTO completions (training_id, athlete_id, status, submitted_at) VALUES (?, ?, 'gedaan', NOW())")
+            ->execute([$trainingId, $athleteId]);
+
+        $this->loginAs($athleteId);
+        $result = $this->capture(static fn () => AthleteProfileController::show());
+
+        self::assertSame(200, $result['status']);
+        $weeks = $result['body']['kmPerWeek'];
+        self::assertCount(6, $weeks);
+        self::assertEquals(2.0, $weeks[5]['km']);
+        self::assertEquals(0.0, $weeks[0]['km']);
+    }
+
     public function testSettingsDefaultsToAllOnAndCanBeUpdated(): void
     {
         $athleteId = $this->createUser('sanne2@voorbeeld.nl', 'wachtwoord123', 'Sanne');

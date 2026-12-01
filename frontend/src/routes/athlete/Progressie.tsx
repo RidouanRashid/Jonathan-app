@@ -12,9 +12,14 @@ interface Pr {
   isEstimated: boolean
   achievedAt: string | null
 }
+interface KmWeek {
+  week: string
+  km: number
+}
 interface Profile {
   name: string
   discipline: string | null
+  kmPerWeek: KmWeek[]
 }
 
 const PERCENTAGES = [50, 60, 70, 75, 80, 85, 90, 95]
@@ -25,9 +30,7 @@ function parseNumeric(value: string): number | null {
   return match ? parseFloat(match[0]) : null
 }
 
-// Figma 5.10/5.11 "Progressie" (node 14:980 / 135:900). Het "Kilometers per week"-staafje
-// uit Figma is bewust niet gebouwd: er is geen betrouwbare numerieke afstand-kolom om dat
-// uit te berekenen (schema_rows.volume is vrije tekst, zie docs/screens.md).
+// Figma 5.10/5.11 "Progressie" (node 14:980 / 135:900).
 export function Progressie() {
   const navigate = useNavigate()
   const [tab, setTab] = useState<'lopen' | 'kracht'>('lopen')
@@ -79,6 +82,31 @@ export function Progressie() {
             <button type="button" onClick={() => navigate('/prs')} className="mt-3 block text-sm font-semibold text-accent-text">
               PR&apos;s toevoegen of bewerken
             </button>
+
+            {profile.kmPerWeek.some((w) => w.km > 0) && (
+              <div className="mt-6 rounded-lg bg-card p-3">
+                <div className="flex items-baseline justify-between">
+                  <p className="font-semibold">Kilometers per week</p>
+                  <p className="text-xs text-muted">km · voor 800m+</p>
+                </div>
+                <div className="mt-4 flex items-end gap-2" style={{ height: 96 }}>
+                  {profile.kmPerWeek.map((w, i) => {
+                    const max = Math.max(...profile.kmPerWeek.map((x) => x.km), 1)
+                    const isLast = i === profile.kmPerWeek.length - 1
+                    return (
+                      <div key={w.week} className="flex flex-1 flex-col items-center gap-1">
+                        <span className="text-xs font-semibold">{w.km}</span>
+                        <div
+                          className={`w-full rounded ${isLast ? 'bg-accent' : 'bg-chip'}`}
+                          style={{ height: Math.max(4, (w.km / max) * 64) }}
+                        />
+                        <span className="text-xs text-muted">{w.week}</span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
 
             <button
               type="button"

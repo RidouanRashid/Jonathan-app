@@ -42,7 +42,53 @@ final class AthleteProfileController
                 'disciplines' => $c['disciplines'] ? explode(',', $c['disciplines']) : [],
                 'since' => $c['accepted_at'],
             ], $coaches->fetchAll()),
+            'kmPerWeek' => self::kmPerWeek($pdo, $athleteId),
         ]);
+    }
+
+    // 5.10 "Kilometers per week" — telt alleen afgeronde `intensity_type = 'time'`-oefeningen
+    // (track/duurlopen, nooit kracht) mee, en alleen reps van 800m of langer ("voor 800m+" in
+    // Figma): korte tempo-herhalingen (bv. 4×300m) horen niet bij het km-opbouw-cijfer. Geen
+    // nieuw schema-veld nodig — `exercises.reps`/`schema_rows.reps` is voor dit oefeningtype
+    // altijd al een platte afstand ("300m", "1000m"), nooit iets anders.
+    private static function kmPerWeek(\PDO $pdo, int $athleteId): array
+    {
+        $stmt = $pdo->prepare(
+            "SELECT t.training_date, e.sets, sr.reps
+             FROM completions c
+             JOIN trainings t ON t.id = c.training_id
+             JOIN blocks b ON b.training_id = t.id
+             JOIN exercises e ON e.block_id = b.id
+             JOIN schema_rows sr ON sr.exercise_id = e.id
+             WHERE c.athlete_id = ? AND c.status IN ('gedaan', 'deels')
+                   AND e.intensity_type = 'time'
+                   AND t.training_date >= DATE_SUB(CURDATE(), INTERVAL 6 WEEK)"
+        );
+        $stmt->execute([$athleteId]);
+
+        $metersPerWeek = [];
+        foreach ($stmt->fetchAll() as $row) {
+            if ($row['reps'] === null || preg_match('/^(\d+(?:[.,]\d+)?)\s*m?$/i', trim($row['reps']), $m) !== 1) {
+                continue;
+            }
+            $distance = (float) str_replace(',', '.', $m[1]);
+            if ($distance < 800) {
+                continue;
+            }
+            $sets = $row['sets'] !== null ? (int) $row['sets'] : 1;
+            $weekKey = (new \DateTimeImmutable($row['training_date']))->format('o-W');
+            $metersPerWeek[$weekKey] = ($metersPerWeek[$weekKey] ?? 0) + $distance * $sets;
+        }
+
+        $weeks = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $d = (new \DateTimeImmutable())->modify("-{$i} week");
+            $weeks[] = [
+                'week' => 'w' . $d->format('W'),
+                'km' => round(($metersPerWeek[$d->format('o-W')] ?? 0) / 1000, 1),
+            ];
+        }
+        return $weeks;
     }
 
     public static function getSettings(): void

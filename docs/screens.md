@@ -216,13 +216,19 @@ geen sprongen/worpen, is een bewuste vereenvoudiging passend bij de rest van de 
 in het project). Bij een nieuwe PR navigeert 5.14 naar 5.15 met de vergelijking in navigatie-state.
 
 `***********` Geen apart `GET /api/athlete/progress`-endpoint — hergebruikt gewoon
-`/api/prs` + `/api/athlete/profile`, geen nieuwe data nodig. Figma's "Kilometers per
-week"-staafdiagram is bewust niet gebouwd: `schema_rows.volume` is vrije tekst (bv.
-"4×300m"), er is geen betrouwbare numerieke afstand-kolom om een km/week-cijfer uit te
-berekenen zonder een nieuw gestructureerd veld (coach-kant, buiten deze scope) toe te
-voegen. De percentage-rekenhulp (5.11) is wel volledig gebouwd — parseert de PR-waarde
-(bv. "100 kg") naar een getal en rekent per percentage-chip het gewicht uit, afgerond op
-2,5 kg, zoals de letterlijke Figma-tekst belooft.
+`/api/prs` + `/api/athlete/profile`, geen nieuwe data nodig. De percentage-rekenhulp (5.11)
+is volledig gebouwd — parseert de PR-waarde (bv. "100 kg") naar een getal en rekent per
+percentage-chip het gewicht uit, afgerond op 2,5 kg, zoals de letterlijke Figma-tekst
+belooft.
+
+Figma's "Kilometers per week"-staafdiagram (5.10) is nu ook gebouwd, zonder nieuw
+schema-veld: voor oefeningen met `intensity_type = 'time'` is `exercises`/`schema_rows`
+`.reps` altijd al een platte afstand ("300m", "1000m" — nooit iets anders, dat is de
+bestaande coach-UI-conventie bij "Tijd" als doel/intensiteit), dus die wordt geparset i.p.v.
+een nieuw veld toe te voegen. `AthleteProfileController::kmPerWeek()` telt per voltooide
+training `sets × afstand` op, alleen voor reps van 800m of langer (Figma's "voor 800m+" —
+korte tempo-herhalingen als 4×300m horen niet bij het km-opbouw-cijfer), gegroepeerd per
+ISO-week over de laatste 6 weken.
 
 `**********` Route gebruikt `:trainingId` i.p.v. `:id` (completion-id) — alle entry-points
 (4.8, 5.6) kennen de training-id al, niet per se de completion-id; `CompletionController::
