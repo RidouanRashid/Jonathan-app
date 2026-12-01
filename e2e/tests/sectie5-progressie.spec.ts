@@ -23,7 +23,7 @@ test('atleet: progressie (lopen/kracht) en mijn PR\'s', async ({ page }) => {
   // 5.10 "Kilometers per week": een voltooide duurloop (1000m, 2 sets, intensity_type 'time')
   // vandaag moet als 2 km in de huidige week verschijnen; een korte 300m-tempo-herhaling
   // (onder de 800m-grens) mag niet meetellen.
-  const coachCtx = await request.newContext()
+  const coachCtx = await request.newContext({ extraHTTPHeaders: { 'X-E2E-Test': '1' } })
   await coachCtx.post('/api/auth/register', {
     data: { name: 'Mark Koster', email: coachEmail, password: 'wachtwoord123', is_coach: true, club_name: 'AV Sprint' },
   })

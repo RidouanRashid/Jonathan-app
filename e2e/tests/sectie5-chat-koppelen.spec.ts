@@ -9,7 +9,7 @@ test('atleet: training koppelen aan een chatbericht', async ({ page, request: at
   const coachEmail = `mark-${stamp}@voorbeeld.nl`
   const athleteEmail = `sanne-${stamp}@voorbeeld.nl`
 
-  const coachCtx = await request.newContext()
+  const coachCtx = await request.newContext({ extraHTTPHeaders: { 'X-E2E-Test': '1' } })
   await coachCtx.post('/api/auth/register', {
     data: { name: 'Mark Koster', email: coachEmail, password: 'wachtwoord123', is_coach: true, club_name: 'AV Sprint' },
   })

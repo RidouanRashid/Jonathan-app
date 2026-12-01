@@ -27,7 +27,7 @@ test('atleet rondt af zonder internet; wordt automatisch verstuurd zodra online'
   const trainingRes = await page.request.post('/api/trainings', { data: { title: 'Tempo 300m', date: '2026-12-01', group_id: groupId } })
   const { id: trainingId } = await trainingRes.json()
 
-  const athleteCtx = await request.newContext()
+  const athleteCtx = await request.newContext({ extraHTTPHeaders: { 'X-E2E-Test': '1' } })
   await athleteCtx.post('/api/auth/register', {
     data: { name: 'Sanne de Vries', email: athleteEmail, password: 'wachtwoord123', birth_date: '2000-01-01', is_athlete: true },
   })

@@ -8,6 +8,11 @@ export default defineConfig({
   reporter: 'list',
   use: {
     baseURL: 'http://localhost:5173',
+    // Stuurt elke request (page + de page-gebonden `request`-fixture) tegen
+    // coach-atleet-test i.p.v. de echte coach-atleet — zie api/index.php. Een los
+    // aangemaakte `request.newContext()` deelt dit NIET automatisch en moet 'm expliciet
+    // meekrijgen (zie de bestaande tests die dat patroon gebruiken).
+    extraHTTPHeaders: { 'X-E2E-Test': '1' },
   },
   projects: [
     {

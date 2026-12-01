@@ -10,6 +10,14 @@ use CoachAtleet\Response;
 $dotenv = Dotenv\Dotenv::createImmutable(dirname(__DIR__));
 $dotenv->safeLoad();
 
+// Playwright-e2e-tests sturen deze header mee (zie e2e/playwright.config.ts) zodat ze tegen
+// coach-atleet-test draaien i.p.v. de echte coach-atleet — CLAUDE.md: "Alleen hier mag
+// testdata staan". Nooit actief buiten development, en alleen op basis van een header die
+// een productie-client nooit zou sturen (geen security-grens, enkel een dev-gemak).
+if (($_ENV['APP_ENV'] ?? '') === 'development' && ($_SERVER['HTTP_X_E2E_TEST'] ?? '') === '1') {
+    $_ENV['DB_NAME'] = $_ENV['DB_TEST_NAME'] ?? 'coach-atleet-test';
+}
+
 set_exception_handler(function (\Throwable $e) {
     error_log($e->getMessage());
     Response::error('Er ging iets mis op de server', 500);

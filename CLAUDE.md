@@ -132,7 +132,15 @@ De widget op het beginscherm (sectie 6.3) staat op een lijst voor later — hoor
 
 - **API**: PHPUnit tegen `coach-atleet-test`, schone database per test. Per endpoint: normale invoer, foute invoer, rechten (403 voor verkeerde gebruiker).
 - **Frontend**: Vitest voor logica (Excel-inlezen, statusregels).
-- **E2E**: Playwright tegen `coach-atleet-test` voor de hoofdflows.
+- **E2E**: Playwright tegen `coach-atleet-test` voor de hoofdflows. Dit werkt via een header
+  (`X-E2E-Test: 1`, alleen actief bij `APP_ENV=development`, zie `api/index.php`) die
+  `DB_NAME` omzet naar `DB_TEST_NAME` vóórdat er verbonden wordt — `e2e/playwright.config.ts`
+  stuurt 'm standaard mee voor `page`/`page.request`, maar een los aangemaakte
+  `request.newContext()` in een test deelt dat NIET automatisch en moet de header expliciet
+  meekrijgen (zie bestaande tests voor het patroon). Op 2026-12-01 bleek dit mechanisme er
+  nooit geweest te zijn: 817 neptestgebruikers waren in `coach-atleet` beland (nu
+  opgeschoond) — controleer bij twijfel met `SELECT COUNT(*) FROM users` in beide databases
+  dat e2e-runs niet weer in de verkeerde terechtkomen.
 - Draai de tests na elke wijziging; een fase is pas klaar als alles groen is.
 
 ## Les uit een incident (30 nov 2026): geen parallelle agents die code schrijven

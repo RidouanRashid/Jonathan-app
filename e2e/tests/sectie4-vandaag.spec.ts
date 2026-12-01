@@ -10,7 +10,7 @@ test('atleet: vandaag-states, afmelden, klacht vooraf en PR invullen', async ({ 
   const athleteEmail = `sanne-${stamp}@voorbeeld.nl`
 
   // Coach in een losse request-context (eigen cookie-jar, los van de atleet-browser).
-  const coachCtx = await request.newContext()
+  const coachCtx = await request.newContext({ extraHTTPHeaders: { 'X-E2E-Test': '1' } })
   await coachCtx.post('/api/auth/register', {
     data: { name: 'Mark Koster', email: coachEmail, password: 'wachtwoord123', is_coach: true, club_name: 'AV Sprint' },
   })

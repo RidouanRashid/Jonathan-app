@@ -34,7 +34,7 @@ test('coach stelt verwachte zwaarte in; atleet ziet het als voorstel bij afronde
 
   // Eerst de atleet aan de groep koppelen, pas daarna publiceren — publiceren wijst alleen
   // de op dat moment aanwezige groepsleden toe.
-  const athleteCtx = await request.newContext()
+  const athleteCtx = await request.newContext({ extraHTTPHeaders: { 'X-E2E-Test': '1' } })
   await athleteCtx.post('/api/auth/register', {
     data: { name: 'Sanne de Vries', email: athleteEmail, password: 'wachtwoord123', birth_date: '2000-01-01', is_athlete: true },
   })

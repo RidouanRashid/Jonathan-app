@@ -53,7 +53,7 @@ test('coach: presentie CSV-export en atleetprofiel-voortgangsgrafiek', async ({ 
   const coachId = (await (await page.request.get('/api/auth/me')).json()).user.id
 
   // Atleet in een losse request-context (eigen cookie-jar).
-  const athleteCtx = await request.newContext()
+  const athleteCtx = await request.newContext({ extraHTTPHeaders: { 'X-E2E-Test': '1' } })
   await athleteCtx.post('/api/auth/register', {
     data: { name: 'Sanne de Vries', email: athleteEmail, password: 'wachtwoord123', birth_date: '2000-01-01', is_athlete: true },
   })
@@ -103,7 +103,7 @@ test('atleet: "zelfde als vorige keer" slaat de klachten-stap over', async ({ pa
   const coachEmail = `mark3-${stamp}@voorbeeld.nl`
   const athleteEmail = `sanne2-${stamp}@voorbeeld.nl`
 
-  const coachCtx = await request.newContext()
+  const coachCtx = await request.newContext({ extraHTTPHeaders: { 'X-E2E-Test': '1' } })
   await coachCtx.post('/api/auth/register', {
     data: { name: 'Mark Koster', email: coachEmail, password: 'wachtwoord123', is_coach: true, club_name: 'AV Sprint' },
   })

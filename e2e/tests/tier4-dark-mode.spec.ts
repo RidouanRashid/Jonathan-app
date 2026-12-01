@@ -27,7 +27,7 @@ test('atleet zet donkere modus aan en Vandaag past zich aan', async ({ page, req
   })
   const { id: trainingId } = await trainingRes.json()
 
-  const athleteCtx = await request.newContext()
+  const athleteCtx = await request.newContext({ extraHTTPHeaders: { 'X-E2E-Test': '1' } })
   await athleteCtx.post('/api/auth/register', {
     data: { name: 'Sanne de Vries', email: athleteEmail, password: 'wachtwoord123', birth_date: '2000-01-01', is_athlete: true },
   })
