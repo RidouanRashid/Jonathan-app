@@ -53,7 +53,10 @@ test('atleet: profiel, privacy, instellingen, help en account verwijderen', asyn
   await page.goto('/instellingen')
   await page.getByText('BEVEILIGING').waitFor()
   await shot(page, '5.22-instellingen')
-  await page.getByRole('button', { name: 'donker', exact: true }).click()
+  await Promise.all([
+    page.waitForResponse((res) => res.url().includes('/api/athlete/settings') && res.request().method() === 'PUT'),
+    page.getByRole('button', { name: 'donker', exact: true }).click(),
+  ])
   const settingsApi = await (await page.request.get('/api/athlete/settings')).json()
   expect(settingsApi.themePreference).toBe('donker')
 

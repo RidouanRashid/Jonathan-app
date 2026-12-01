@@ -8,7 +8,9 @@ import { apiFetch } from '../../lib/api'
 import { openChatWith } from '../../lib/chat'
 import { useAuth } from '../../lib/AuthContext'
 import { toDateKey } from '../../lib/isoWeek'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 import { AthleteLayout } from './AthleteLayout'
+import { VandaagWeekDesktop } from './VandaagWeekDesktop'
 
 interface SchemaRowData {
   seriesLabel: string | null
@@ -37,6 +39,8 @@ interface TrainingDetail {
   endTimeEstimate: string | null
   location: string | null
   isCompetition: boolean
+  coachId: number
+  expectedEffort: number | null
   blocks: BlockData[]
 }
 interface NextTraining {
@@ -105,10 +109,11 @@ const TODAY_CACHE_KEY = 'coach-atleet:vandaag-cache'
 export function Vandaag() {
   const navigate = useNavigate()
   const { user } = useAuth()
+  const isDesktop = useIsDesktop()
   const [data, setData] = useState<TodayResponse | null>(null)
   const [isOffline, setIsOffline] = useState(false)
 
-  useEffect(() => {
+  function refresh() {
     apiFetch<TodayResponse>('/athlete/today')
       .then((res) => {
         setData(res)
@@ -125,9 +130,19 @@ export function Vandaag() {
           setIsOffline(true)
         }
       })
-  }, [])
+  }
+
+  useEffect(refresh, [])
 
   if (!data) return null
+
+  if (isDesktop && (data.state === 'voor_de_training' || data.state === 'na_de_training')) {
+    return (
+      <AthleteLayout>
+        <VandaagWeekDesktop training={data.training} navigate={navigate} onSubmitted={refresh} />
+      </AthleteLayout>
+    )
+  }
 
   return <AthleteLayout>{renderVandaag(data, navigate, user, setData, isOffline)}</AthleteLayout>
 }

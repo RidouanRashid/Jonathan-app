@@ -5,11 +5,13 @@ async function shot(page: Page, name: string) {
 }
 
 // 8.6 "Overzicht" (node 201:1883): laptop/web-zijbalk + 4 statistiek-tegels + 3-koloms
-// werkvlak. Forceert het laptop-viewport expliciet, los van welk Playwright-project de test
-// draait, zodat de test altijd hetzelfde (zichtbare) scherm target.
+// werkvlak. Forceert het laptop-viewport expliciet en draait maar in 1 project — het
+// mobiel-project zou met hetzelfde geforceerde viewport gewoon dezelfde test nog een keer
+// uitvoeren, puur overbodige dubbele belasting op dezelfde coach-atleet-test-database.
 test.use({ viewport: { width: 1600, height: 900 } })
 
-test('coach: laptop/web Overzicht toont zijbalk, statistiek-tegels en 3-koloms werkvlak', async ({ page, request: coachRequest }) => {
+test('coach: laptop/web Overzicht toont zijbalk, statistiek-tegels en 3-koloms werkvlak', async ({ page, request: coachRequest }, testInfo) => {
+  test.skip(testInfo.project.name !== 'laptop', 'viewport is geforceerd, geen apart mobiel-project nodig')
   const stamp = Date.now()
   const coachEmail = `mark-web-${stamp}@voorbeeld.nl`
   const athleteEmail = `sanne-web-${stamp}@voorbeeld.nl`

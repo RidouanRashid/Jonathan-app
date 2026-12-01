@@ -57,6 +57,7 @@ final class ChatController
                 'otherUserName' => $chat['other_name'],
                 'lastMessage' => $last ? $last['body'] : null,
                 'lastMessageAt' => $last ? $last['created_at'] : null,
+                'lastMessageFromMe' => $last ? ((int) $last['sender_id'] === $userId) : null,
                 'trainingContext' => $last['training_title'] ?? null,
                 'unreadCount' => (int) $unread->fetchColumn(),
             ];
