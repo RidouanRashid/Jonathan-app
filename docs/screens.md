@@ -38,7 +38,7 @@ altijd terug op de wachtwoordlink. Apple/Google-knoppen op `/inloggen` zijn zich
 | Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
 |---|---|---|---|---|
 | `/overzicht` | 2.1 Overzicht (coach) (`10:124`) · 2.15 Eerste keer, lege staat (`185:1259`) | 8.6 Overzicht (`201:1883`) · 8.7 meldingen (`206:2453`) · 8.5 Eerste keer (`201:1805`) | `GET /api/coach/overview` · `GET /api/groups` | klaar (mobiel + 8.6 web)**************** |
-| `/planning` | 2.2 Weekplanning (`10:225`) | 8.8 Planning – week (`189:1503`) | `GET /api/trainings?week=&group_id=` | klaar (mobiel) |
+| `/planning` | 2.2 Weekplanning (`10:225`) | 8.8 Planning – week (`189:1503`) | `GET /api/trainings?week=&group_id=` | klaar (mobiel + 8.8 web)***************** |
 | `/planning` (dialog erbinnen) | 2.3 Week kiezen (`133:907`) | 8.9 (`201:2035`, dialog) | — (client datumlogica) | klaar (mobiel) |
 | `/planning/week-kopieren` | 2.4 (`159:1386`) | 8.11 (`202:1879`, dialog) | `POST /api/trainings/weeks/copy` | klaar (mobiel) |
 | `/planning/sjabloon-kiezen` | 2.5 Sjabloon kiezen (`169:1244`) | onderdeel van 8.10 | `GET /api/templates` · `POST /api/trainings` | klaar (mobiel) |
@@ -313,6 +313,20 @@ renderen 'm nu op >=1024px i.p.v. de tab-balk. `/overzicht` (8.6) is als eerste 
 volledig uitgevoerd: 4 statistiek-tegels + 3-koloms werkvlak (`CoachOverviewController::
 stats()`, nieuw: ingevuld-vandaag/klachten-vandaag/presentie-deze-maand/ongelezen-berichten).
 8.7 "meldingen" en 8.5 "Eerste keer" (de lege-staat-desktop-variant) zijn nog niet gebouwd.
-Alle overige ~49 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
-zijbalk-pagina (geen eigen desktop-layout) — opgepakt in latere stappen, atleet-kant
-(9.6 "Vandaag en week") als volgende representatieve scherm.
+Atleet-kant `/vandaag` (9.6 "Vandaag en week") is ook volledig uitgevoerd:
+`VandaagWeekDesktop.tsx` combineert /vandaag, /week en de "snelle" Afronden-stap in 1
+pagina, met een écht werkende completion-afronding (geen mockup).
+
+`*****************` `/planning` (8.8) is ook volledig uitgevoerd: `PlanningWeekDesktop.tsx`
+legt de week als 7-koloms raster neer met een detailpaneel rechts voor de geselecteerde dag
+(schema, "Afgelasten of verplaatsen" hergebruikt het bestaande `CancelOrMoveDialog`,
+"Toewijzen" roept dezelfde `POST /trainings/:id/publish` aan als `TrainingEditor.tsx`).
+Figma's "Aanpassen voor één atleet"-link is bewust vereenvoudigd naar "Volledig bewerken
+(incl. per atleet aanpassen)" die naar `/training/:id/bewerken` linkt — een generieke
+atleet-picker voor per-atleet-aanpassingen bestaat nergens in de mobiele app (de enige
+bestaande ingang is via een specifieke, al-ingevulde afronding in `CompletionDetail.tsx`),
+dus die bouwen zou een nieuwe mobiele functie zijn, niet een desktop-retrofit van een
+bestaande.
+
+Alle overige ~48 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
+zijbalk-pagina (geen eigen desktop-layout) — opgepakt in latere stappen.

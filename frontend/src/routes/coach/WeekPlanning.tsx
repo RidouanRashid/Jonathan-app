@@ -7,6 +7,8 @@ import { apiFetch } from '../../lib/api'
 import { addWeeks, DAY_NAMES, isoWeekKey, startOfIsoWeek, toDateKey, weekLabel } from '../../lib/isoWeek'
 import { CoachLayout } from './CoachLayout'
 import { WeekPickerDialog } from './WeekPickerDialog'
+import { PlanningWeekDesktop } from './PlanningWeekDesktop'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 
 interface Training {
   id: number
@@ -29,6 +31,7 @@ const STATUS_VARIANT = { concept: 'neutral', gepubliceerd: 'success', afgelast: 
 // Figma 2.2 "Weekplanning" (node 10:225).
 export function WeekPlanning() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [anchor, setAnchor] = useState(() => new Date())
   const [groups, setGroups] = useState<Group[]>([])
   const [activeGroup, setActiveGroup] = useState<number | null>(null)
@@ -52,6 +55,14 @@ export function WeekPlanning() {
     const dateStr = toDateKey(d)
     return { date: d, dateStr, training: trainings.find((t) => t.date === dateStr) }
   })
+
+  if (isDesktop) {
+    return (
+      <CoachLayout>
+        <PlanningWeekDesktop anchor={anchor} days={days} activeGroup={activeGroup} groups={groups} navigate={navigate} />
+      </CoachLayout>
+    )
+  }
 
   return (
     <CoachLayout>
