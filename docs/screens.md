@@ -87,7 +87,7 @@ training, waardoor die nergens in de weekweergave verscheen — nu krijgt een ni
 
 | Route | Mobiel scherm(en) | Web scherm(en) | API | Status |
 |---|---|---|---|---|
-| `/afrondingen` | 3.1 Afrondingen (`12:343`) | 8.18 (`203:2089`) | `GET /api/completions` · `POST /api/completions/reminders` | klaar (mobiel) |
+| `/afrondingen` | 3.1 Afrondingen (`12:343`) | 8.18 (`203:2089`) | `GET /api/completions` · `POST /api/completions/reminders` | klaar (mobiel + 8.18 web)****************** |
 | `/afronding/:id` | 3.2 Afgeronde training, detail (`12:441`) | paneel binnen 8.18 | `GET /api/completions/:id` | klaar (mobiel) |
 | `/klacht/:id` | 3.3 Klachtmelding (`12:570`) | 8.19 (`203:2259`) | `GET /api/complaints/:id` | klaar (mobiel) |
 | `/presentie` | 3.4 (`103:950`) | 8.20 (`203:2386`) | `GET /api/presence` · `GET /api/presence/export.csv` | klaar (mobiel) |
@@ -328,5 +328,13 @@ bestaande ingang is via een specifieke, al-ingevulde afronding in `CompletionDet
 dus die bouwen zou een nieuwe mobiele functie zijn, niet een desktop-retrofit van een
 bestaande.
 
-Alle overige ~48 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
+`******************` `/afrondingen` (8.18) is ook volledig uitgevoerd: `AfrondingenDesktop.
+tsx` legt de lijst (gegroepeerd per training) als paneel links neer met een detailpaneel
+rechts voor de geselecteerde afronding — hergebruikt dezelfde `/completions`(`/:id`)-data
+als `Completions.tsx`/`CompletionDetail.tsx`. Figma's "👍 Duim omhoog" is nu een écht
+werkende snelknop (geen nieuwe mobiele functie: hergebruikt gewoon `GET /chats/with/:id` +
+`POST /chats/:id/messages` met de al bestaande canned tekst "👍 Goed gedaan" uit
+`ChatThread.tsx`'s `QUICK_REPLIES_COACH`, nu zonder eerst de chat te hoeven openen).
+
+Alle overige ~47 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
 zijbalk-pagina (geen eigen desktop-layout) — opgepakt in latere stappen.

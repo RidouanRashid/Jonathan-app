@@ -5,6 +5,8 @@ import { Tag } from '../../components/Tag'
 import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
 import { CoachLayout } from './CoachLayout'
+import { AfrondingenDesktop } from './AfrondingenDesktop'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 
 interface Completion {
   id: number
@@ -37,6 +39,7 @@ const STATUS_LABEL: Record<Completion['status'], string> = {
 // Figma 3.1 "Afrondingen" (node 12:343).
 export function Completions() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [filter, setFilter] = useState('alles')
   const [completions, setCompletions] = useState<Completion[]>([])
 
@@ -45,6 +48,14 @@ export function Completions() {
   }, [filter])
 
   const notFilled = completions.filter((c) => c.status === 'niet_ingevuld')
+
+  if (isDesktop) {
+    return (
+      <CoachLayout>
+        <AfrondingenDesktop navigate={navigate} />
+      </CoachLayout>
+    )
+  }
 
   return (
     <CoachLayout>
