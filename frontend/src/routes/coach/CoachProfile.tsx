@@ -5,6 +5,9 @@ import { Chip } from '../../components/Chip'
 import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/AuthContext'
+import { CoachLayout } from './CoachLayout'
+import { ProfielDesktop } from './ProfielDesktop'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 
 interface Profile {
   name: string
@@ -25,6 +28,7 @@ const VISIBILITY_LABEL: Record<Profile['visibility'], string> = {
 // Figma 3.11 "Profiel coach" (node 159:1324).
 export function CoachProfile() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const { user, setUser } = useAuth()
   const [profile, setProfile] = useState<Profile | null>(null)
 
@@ -38,6 +42,14 @@ export function CoachProfile() {
   }
 
   if (!profile) return null
+
+  if (isDesktop) {
+    return (
+      <CoachLayout>
+        <ProfielDesktop navigate={navigate} />
+      </CoachLayout>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-bg px-6 pb-10 text-ink">

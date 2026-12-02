@@ -98,7 +98,7 @@ training, waardoor die nergens in de weekweergave verscheen — nu krijgt een ni
 | `/koppelverzoeken` | 3.9 Koppelverzoeken (`12:727`) | onderdeel van 8.23 | `GET /api/links/requests` · `POST /api/links/:id/{accept,decline}` | klaar (mobiel) |
 | `/groep/nieuw` | geen eigen node, zie 2.15 stap 1 | — | `POST /api/groups` | klaar (mobiel)***** |
 | `/groep/:id/beheren` | 3.10 Groep beheren (`159:1253`) | 8.24 Groep beheren & uitnodigen (`203:3015`) | `GET/PUT /api/groups/:id` · `DELETE /api/groups/:id/members/:athleteId` | klaar (mobiel) |
-| `/profiel` (coach) | 3.11 Profiel coach (`159:1324`) | 8.25 Profiel & instellingen (`203:3311`) | `GET/PUT /api/coach/profile` · `POST /api/profile/switch-role` | klaar (mobiel) |
+| `/profiel` (coach) | 3.11 Profiel coach (`159:1324`) | 8.25 Profiel & instellingen (`203:3311`) | `GET/PUT /api/coach/profile` · `POST /api/profile/switch-role` | klaar (mobiel + 8.25 web)********************* |
 | `/groep/:id/uitnodigen` | 3.12 Atleten uitnodigen (`185:1424`) | onderdeel van 8.24 | `GET /api/groups/:id/join-link` · `POST /api/groups/join` | klaar (mobiel) |
 | `/bericht-aan-groep` | 3.13 Bericht aan groep (`185:1643`) | 8.22 (`203:2665`) | `POST /api/groups/:id/messages` | klaar (mobiel) |
 | `/privacy` (coach) | 3.14 Privacy & account (`185:1691`) | onderdeel van 8.25 | `GET /api/privacy/my-data` · `POST /api/privacy/export` | klaar (mobiel) |
@@ -355,5 +355,15 @@ er bestaat nergens in de app een coach-kant "ontkoppel een al-geaccepteerde atle
 toevoegen zou een nieuwe, onomkeerbare actie zijn zonder gespecificeerd gedrag (wat gebeurt
 er met bestaande trainingen/afrondingen?), geen desktop-retrofit van iets bestaands.
 
-Alle overige ~45 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
+`*********************` `/profiel` (coach, 8.25) is ook volledig uitgevoerd: `ProfielDesktop.
+tsx` legt Account/Meldingen/Privacy als 3 panelen naast elkaar neer i.p.v. 1 scrollende
+lijst. Naam/e-mail/wachtwoord blijven bewust alleen-lezen velden (geen bestaande mutatie
+hiervoor, ook niet op mobiel) — alleen Club is al wel bewerkbaar via de bestaande
+`PUT /api/coach/profile`. Figma's 2 extra meldingen-toggles ("Elk chatbericht",
+"Koppelverzoeken") zijn niet gebouwd: geen bijbehorend veld in `notification_settings`,
+alleen de 2 die mobiel ook al had (klachtmelding/dagelijkse samenvatting). "Mijn gegevens
+downloaden" hergebruikt de al bestaande `POST /api/privacy/export`; "Account verwijderen"
+linkt naar de al bestaande `/account/verwijderen`-route i.p.v. iets nieuws te bouwen.
+
+Alle overige ~44 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
 zijbalk-pagina (geen eigen desktop-layout) — opgepakt in latere stappen.
