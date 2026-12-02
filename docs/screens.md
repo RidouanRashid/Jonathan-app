@@ -93,7 +93,7 @@ training, waardoor die nergens in de weekweergave verscheen — nu krijgt een ni
 | `/presentie` | 3.4 (`103:950`) | 8.20 (`203:2386`) | `GET /api/presence` · `GET /api/presence/export.csv` | klaar (mobiel) |
 | `/chats` | 3.5 Chats (`147:1284`) | 8.21 Chat, lijst+paneel (`203:2539`) | `GET /api/chats` | klaar (mobiel + 8.21 web)******************* |
 | `/chat/:id` | 3.6 Chat met atleet (`133:850`) | 8.21 (`203:2539`) | `GET/POST /api/chats/:id/messages` · `GET /api/chats/with/:userId` | klaar (mobiel)** |
-| `/atleten` | 3.7 Atleten (`159:1133`) | 8.23 Atleten & groepen (`203:2819`) | `GET /api/athletes` | klaar (mobiel) |
+| `/atleten` | 3.7 Atleten (`159:1133`) | 8.23 Atleten & groepen (`203:2819`) | `GET /api/athletes` | klaar (mobiel + 8.23 web)******************** |
 | `/atleet/:id` | 3.8 Atleetprofiel (`12:634`) | paneel binnen 8.23 | `GET /api/athletes/:id` | klaar (mobiel) |
 | `/koppelverzoeken` | 3.9 Koppelverzoeken (`12:727`) | onderdeel van 8.23 | `GET /api/links/requests` · `POST /api/links/:id/{accept,decline}` | klaar (mobiel) |
 | `/groep/nieuw` | geen eigen node, zie 2.15 stap 1 | — | `POST /api/groups` | klaar (mobiel)***** |
@@ -344,5 +344,16 @@ navigeren — hergebruikt dezelfde `/chats`(`/:id/messages`)-data en de bestaand
 (trainingskoppeling) is hier niet gebouwd — die blijft op de bestaande mobiele
 `/chat/toevoegen`-route staan, nu zonder duidelijke desktop-vervolgstap in Figma onderzocht.
 
-Alle overige ~46 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
+`********************` `/atleten` (8.23) is ook volledig uitgevoerd: `AtletenDesktop.tsx`
+legt de lijst (incl. koppelverzoeken inline, geen aparte `/koppelverzoeken`-navigatie) als
+paneel links neer, met een profielpaneel + een gegevenspaneel ernaast voor de geselecteerde
+atleet. Nieuwe velden op `AthleteController::show()` (groupName/otherCoach/linkedSince/
+complaintsCount/presencePercentage/parentEmail/consent) verzamelen wat hiervoor nodig is —
+stonden nergens anders al bij elkaar. Figma's "Ontkoppelen"-knop is bewust niet gebouwd:
+er bestaat nergens in de app een coach-kant "ontkoppel een al-geaccepteerde atleet"-endpoint
+(`DELETE /api/links/:id` is atleet-kant en werkt alleen op `pending`-verzoeken) — dat nu
+toevoegen zou een nieuwe, onomkeerbare actie zijn zonder gespecificeerd gedrag (wat gebeurt
+er met bestaande trainingen/afrondingen?), geen desktop-retrofit van iets bestaands.
+
+Alle overige ~45 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
 zijbalk-pagina (geen eigen desktop-layout) — opgepakt in latere stappen.

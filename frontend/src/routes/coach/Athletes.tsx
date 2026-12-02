@@ -5,6 +5,8 @@ import { Tag } from '../../components/Tag'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/AuthContext'
 import { CoachLayout } from './CoachLayout'
+import { AtletenDesktop } from './AtletenDesktop'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 
 interface Athlete {
   id: number
@@ -21,6 +23,7 @@ interface GroupedAthletes {
 // Figma 3.7 "Atleten" (node 159:1133).
 export function Athletes() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const { user } = useAuth()
   const [groups, setGroups] = useState<GroupedAthletes[]>([])
   const [pendingCount, setPendingCount] = useState(0)
@@ -31,6 +34,14 @@ export function Athletes() {
   }, [])
 
   const total = groups.reduce((sum, g) => sum + g.athletes.length, 0)
+
+  if (isDesktop) {
+    return (
+      <CoachLayout>
+        <AtletenDesktop navigate={navigate} />
+      </CoachLayout>
+    )
+  }
 
   return (
     <CoachLayout>

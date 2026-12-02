@@ -93,13 +93,56 @@ final class AthleteController
             return;
         }
 
-        $athlete = $pdo->prepare('SELECT u.name, ap.discipline FROM users u LEFT JOIN athlete_profiles ap ON ap.user_id = u.id WHERE u.id = ?');
+        $athlete = $pdo->prepare(
+            'SELECT u.name, u.parent_email, u.parent_consent_at, u.health_data_consent_at, ap.discipline
+             FROM users u LEFT JOIN athlete_profiles ap ON ap.user_id = u.id WHERE u.id = ?'
+        );
         $athlete->execute([$athleteId]);
         $athleteRow = $athlete->fetch();
         if ($athleteRow === false) {
             Response::error('not_found', 404);
             return;
         }
+
+        // Alleen voor het web-detailpaneel (8.23) — groep/andere-coach/presentie/klachten
+        // staan nergens anders al bij elkaar, dus hier verzameld i.p.v. nog een endpoint.
+        $group = $pdo->prepare(
+            "SELECT g.name FROM group_members gm
+             JOIN `groups` g ON g.id = gm.group_id
+             JOIN group_coaches gc ON gc.group_id = g.id AND gc.coach_id = ?
+             WHERE gm.athlete_id = ? LIMIT 1"
+        );
+        $group->execute([$coachId, $athleteId]);
+        $groupName = $group->fetchColumn() ?: null;
+
+        $otherCoach = $pdo->prepare(
+            "SELECT u.name, cp.disciplines FROM coach_athlete_links l
+             JOIN users u ON u.id = l.coach_id
+             JOIN coach_profiles cp ON cp.user_id = u.id
+             WHERE l.athlete_id = ? AND l.status = 'accepted' AND l.coach_id != ? LIMIT 1"
+        );
+        $otherCoach->execute([$athleteId, $coachId]);
+        $otherCoachRow = $otherCoach->fetch();
+
+        $linked = $pdo->prepare("SELECT accepted_at FROM coach_athlete_links WHERE coach_id = ? AND athlete_id = ? AND status = 'accepted'");
+        $linked->execute([$coachId, $athleteId]);
+        $linkedSince = $linked->fetchColumn() ?: null;
+
+        $complaintsCount = $pdo->prepare('SELECT COUNT(*) FROM complaints WHERE athlete_id = ?');
+        $complaintsCount->execute([$athleteId]);
+
+        $presence = $pdo->prepare(
+            "SELECT c.status, COUNT(*) AS n FROM completions c JOIN trainings t ON t.id = c.training_id
+             WHERE t.created_by_coach_id = ? AND c.athlete_id = ? AND t.training_date >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+             GROUP BY c.status"
+        );
+        $presence->execute([$coachId, $athleteId]);
+        $counts = array_fill_keys(['gedaan', 'deels', 'gestopt', 'niet_gedaan', 'afgemeld', 'niet_ingevuld'], 0);
+        foreach ($presence->fetchAll() as $row) {
+            $counts[$row['status']] = (int) $row['n'];
+        }
+        $denominator = array_sum($counts) - $counts['afgemeld'];
+        $presencePercentage = $denominator > 0 ? (int) round((($counts['gedaan'] + $counts['deels']) / $denominator) * 100) : null;
 
         $prs = $pdo->prepare('SELECT exercise_name, value, achieved_at FROM prs WHERE athlete_id = ? ORDER BY achieved_at DESC LIMIT 5');
         $prs->execute([$athleteId]);
@@ -117,6 +160,14 @@ final class AthleteController
             'id' => (int) $athleteId,
             'name' => $athleteRow['name'],
             'discipline' => $athleteRow['discipline'],
+            'parentEmail' => $athleteRow['parent_email'],
+            'parentConsentAt' => $athleteRow['parent_consent_at'],
+            'healthDataConsentAt' => $athleteRow['health_data_consent_at'],
+            'groupName' => $groupName,
+            'otherCoach' => $otherCoachRow ? ['name' => $otherCoachRow['name'], 'disciplines' => $otherCoachRow['disciplines']] : null,
+            'linkedSince' => $linkedSince,
+            'complaintsCount' => (int) $complaintsCount->fetchColumn(),
+            'presencePercentage' => $presencePercentage,
             'prs' => array_map(static fn (array $p) => [
                 'exerciseName' => $p['exercise_name'],
                 'value' => $p['value'],
