@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { Avatar } from '../../components/Avatar'
 import { apiFetch } from '../../lib/api'
 import { CoachLayout } from './CoachLayout'
+import { ChatDesktop } from './ChatDesktop'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 
 interface ChatSummary {
   chatId: number
@@ -17,6 +19,7 @@ interface ChatSummary {
 // Figma 3.5 "Chats" (node 147:1284).
 export function Chats() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [chats, setChats] = useState<ChatSummary[]>([])
 
   useEffect(() => {
@@ -24,6 +27,14 @@ export function Chats() {
   }, [])
 
   const unreadTotal = chats.reduce((sum, c) => sum + (c.unreadCount > 0 ? 1 : 0), 0)
+
+  if (isDesktop) {
+    return (
+      <CoachLayout>
+        <ChatDesktop navigate={navigate} />
+      </CoachLayout>
+    )
+  }
 
   return (
     <CoachLayout>

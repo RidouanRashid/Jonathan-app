@@ -91,7 +91,7 @@ training, waardoor die nergens in de weekweergave verscheen — nu krijgt een ni
 | `/afronding/:id` | 3.2 Afgeronde training, detail (`12:441`) | paneel binnen 8.18 | `GET /api/completions/:id` | klaar (mobiel) |
 | `/klacht/:id` | 3.3 Klachtmelding (`12:570`) | 8.19 (`203:2259`) | `GET /api/complaints/:id` | klaar (mobiel) |
 | `/presentie` | 3.4 (`103:950`) | 8.20 (`203:2386`) | `GET /api/presence` · `GET /api/presence/export.csv` | klaar (mobiel) |
-| `/chats` | 3.5 Chats (`147:1284`) | 8.21 Chat, lijst+paneel (`203:2539`) | `GET /api/chats` | klaar (mobiel) |
+| `/chats` | 3.5 Chats (`147:1284`) | 8.21 Chat, lijst+paneel (`203:2539`) | `GET /api/chats` | klaar (mobiel + 8.21 web)******************* |
 | `/chat/:id` | 3.6 Chat met atleet (`133:850`) | 8.21 (`203:2539`) | `GET/POST /api/chats/:id/messages` · `GET /api/chats/with/:userId` | klaar (mobiel)** |
 | `/atleten` | 3.7 Atleten (`159:1133`) | 8.23 Atleten & groepen (`203:2819`) | `GET /api/athletes` | klaar (mobiel) |
 | `/atleet/:id` | 3.8 Atleetprofiel (`12:634`) | paneel binnen 8.23 | `GET /api/athletes/:id` | klaar (mobiel) |
@@ -336,5 +336,13 @@ werkende snelknop (geen nieuwe mobiele functie: hergebruikt gewoon `GET /chats/w
 `POST /chats/:id/messages` met de al bestaande canned tekst "👍 Goed gedaan" uit
 `ChatThread.tsx`'s `QUICK_REPLIES_COACH`, nu zonder eerst de chat te hoeven openen).
 
-Alle overige ~47 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
+`*******************` `/chats` (8.21) is ook volledig uitgevoerd: `ChatDesktop.tsx` legt
+de chatlijst als paneel links + het geselecteerde gesprek rechts neer i.p.v. ernaartoe te
+navigeren — hergebruikt dezelfde `/chats`(`/:id/messages`)-data en de bestaande
+`ChatBubble`/`ChatTrainingCard`/`Avatar`-componenten als `Chats.tsx`/`ChatThread.tsx`
+(incl. de polling-elke-5s-aanpak, geen websockets). De "+ bijlage toevoegen"-knop
+(trainingskoppeling) is hier niet gebouwd — die blijft op de bestaande mobiele
+`/chat/toevoegen`-route staan, nu zonder duidelijke desktop-vervolgstap in Figma onderzocht.
+
+Alle overige ~46 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
 zijbalk-pagina (geen eigen desktop-layout) — opgepakt in latere stappen.
