@@ -104,6 +104,34 @@ final class UploadControllerTest extends DatabaseTestCase
         self::assertNotFalse($assignment->fetch());
     }
 
+    public function testIndexIncludesAssignedGroupAndCompletedCount(): void
+    {
+        $coachId = $this->makeCoach();
+        $athleteId = $this->createUser('sanne@voorbeeld.nl', 'wachtwoord123', 'Sanne de Vries');
+        $this->pdo->prepare('INSERT INTO `groups` (owner_coach_id, name) VALUES (?, ?)')->execute([$coachId, 'Sprintgroep']);
+        $groupId = (int) $this->pdo->lastInsertId();
+        $this->pdo->prepare('INSERT INTO group_members (group_id, athlete_id) VALUES (?, ?)')->execute([$groupId, $athleteId]);
+
+        $this->loginAs($coachId);
+        Json::setTestBody(['source_type' => 'excel', 'rows' => [
+            ['exercise' => '300m', 'volume' => '4x', 'intensity' => '42-43s', 'rest' => '5:00', 'date' => '2026-12-02', 'time' => '17:30'],
+        ]]);
+        $uploadId = $this->capture(static fn () => UploadController::create())['body']['id'];
+        Json::setTestBody(['group_id' => $groupId, 'timing' => 'direct']);
+        $this->capture(static fn () => UploadController::assign((string) $uploadId));
+
+        $trainingId = $this->pdo->query('SELECT id FROM trainings ORDER BY id DESC LIMIT 1')->fetchColumn();
+        $this->pdo->prepare("INSERT INTO completions (training_id, athlete_id, status, submitted_at) VALUES (?, ?, 'gedaan', NOW())")
+            ->execute([$trainingId, $athleteId]);
+
+        $index = $this->capture(static fn () => UploadController::index());
+        $upload = $index['body']['uploads'][0];
+
+        self::assertSame('Sprintgroep', $upload['groupName']);
+        self::assertSame(1, $upload['groupMemberCount']);
+        self::assertSame(1, $upload['completedCount']);
+    }
+
     public function testDeleteOnlyRemovesConceptTrainingsNeverPublished(): void
     {
         $coachId = $this->makeCoach();

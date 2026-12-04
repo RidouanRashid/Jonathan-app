@@ -283,15 +283,37 @@ final class UploadController
             'SELECT id, source_type, original_filename, status, total_trainings, created_at FROM uploads WHERE coach_id = ? ORDER BY created_at DESC'
         );
         $stmt->execute([$coachId]);
+        $uploads = $stmt->fetchAll();
 
-        Response::json(['uploads' => array_map(static fn (array $u) => [
-            'id' => (int) $u['id'],
-            'sourceType' => $u['source_type'],
-            'filename' => $u['original_filename'],
-            'status' => $u['status'],
-            'totalTrainings' => (int) $u['total_trainings'],
-            'createdAt' => $u['created_at'],
-        ], $stmt->fetchAll())]);
+        // 8.17 "Upload beheren" (web) toont per upload de toegewezen groep en hoeveel
+        // atleten al hebben afgerond — hergebruikt trainings.source_upload_id, dat al
+        // bestond voor assign(), puur als extra leesvelden (geen nieuwe mutatie).
+        $groupStmt = $pdo->prepare(
+            'SELECT t.group_id, g.name, (SELECT COUNT(*) FROM group_members gm WHERE gm.group_id = t.group_id) AS member_count
+             FROM trainings t LEFT JOIN `groups` g ON g.id = t.group_id
+             WHERE t.source_upload_id = ? AND t.group_id IS NOT NULL LIMIT 1'
+        );
+        $completedStmt = $pdo->prepare(
+            'SELECT COUNT(*) FROM completions c JOIN trainings t ON t.id = c.training_id WHERE t.source_upload_id = ?'
+        );
+
+        Response::json(['uploads' => array_map(static function (array $u) use ($groupStmt, $completedStmt): array {
+            $groupStmt->execute([$u['id']]);
+            $group = $groupStmt->fetch();
+            $completedStmt->execute([$u['id']]);
+
+            return [
+                'id' => (int) $u['id'],
+                'sourceType' => $u['source_type'],
+                'filename' => $u['original_filename'],
+                'status' => $u['status'],
+                'totalTrainings' => (int) $u['total_trainings'],
+                'createdAt' => $u['created_at'],
+                'groupName' => $group['name'] ?? null,
+                'groupMemberCount' => $group ? (int) $group['member_count'] : null,
+                'completedCount' => (int) $completedStmt->fetchColumn(),
+            ];
+        }, $uploads)]);
     }
 
     public static function delete(string $id): void

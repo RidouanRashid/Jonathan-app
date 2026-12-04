@@ -5,6 +5,9 @@ import { Tag } from '../../components/Tag'
 import { InputField } from '../../components/InputField'
 import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
+import { CoachLayout } from './CoachLayout'
+import { UploadReviewDesktop } from './UploadReviewDesktop'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 
 interface Row {
   id: number
@@ -25,6 +28,7 @@ interface TrainingGroup {
 export function UploadReview() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [filename, setFilename] = useState('')
   const [trainings, setTrainings] = useState<TrainingGroup[]>([])
   const [expanded, setExpanded] = useState<number | null>(null)
@@ -54,6 +58,14 @@ export function UploadReview() {
       return next
     })
     load()
+  }
+
+  if (isDesktop) {
+    return (
+      <CoachLayout>
+        <UploadReviewDesktop id={id!} filename={filename} trainings={trainings} onReload={load} navigate={navigate} />
+      </CoachLayout>
+    )
   }
 
   return (

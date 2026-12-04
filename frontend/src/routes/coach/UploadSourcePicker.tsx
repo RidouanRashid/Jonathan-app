@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { TopBar } from '../../components/TopBar'
 import { apiFetch } from '../../lib/api'
 import { parseSpreadsheetFile } from '../../lib/parseSpreadsheet'
+import { CoachLayout } from './CoachLayout'
+import { UploadSourceDesktop } from './UploadSourceDesktop'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 
 interface UploadSummary {
   id: number
@@ -20,6 +23,7 @@ const SOURCES = [
 // Figma 2.10 "Uploaden – bron kiezen" (node 11:280).
 export function UploadSourcePicker() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [uploads, setUploads] = useState<UploadSummary[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -78,6 +82,14 @@ export function UploadSourcePicker() {
     } finally {
       setBusy(false)
     }
+  }
+
+  if (isDesktop) {
+    return (
+      <CoachLayout>
+        <UploadSourceDesktop navigate={navigate} />
+      </CoachLayout>
+    )
   }
 
   return (

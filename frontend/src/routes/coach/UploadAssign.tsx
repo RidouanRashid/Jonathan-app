@@ -4,6 +4,9 @@ import { TopBar } from '../../components/TopBar'
 import { InputField } from '../../components/InputField'
 import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
+import { CoachLayout } from './CoachLayout'
+import { UploadAssignDesktop } from './UploadAssignDesktop'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 
 interface Group {
   id: number
@@ -15,6 +18,7 @@ interface Group {
 export function UploadAssign() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [groups, setGroups] = useState<Group[]>([])
   const [groupId, setGroupId] = useState<number | null>(null)
   const [fromDate, setFromDate] = useState('')
@@ -49,6 +53,14 @@ export function UploadAssign() {
     } finally {
       setSaving(false)
     }
+  }
+
+  if (isDesktop) {
+    return (
+      <CoachLayout>
+        <UploadAssignDesktop id={id!} navigate={navigate} />
+      </CoachLayout>
+    )
   }
 
   return (

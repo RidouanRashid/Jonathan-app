@@ -43,11 +43,11 @@ altijd terug op de wachtwoordlink. Apple/Google-knoppen op `/inloggen` zijn zich
 | `/planning/week-kopieren` | 2.4 (`159:1386`) | 8.11 (`202:1879`, dialog) | `POST /api/trainings/weeks/copy` | klaar (mobiel) |
 | `/planning/sjabloon-kiezen` | 2.5 Sjabloon kiezen (`169:1244`) | onderdeel van 8.10 | `GET /api/templates` · `POST /api/trainings` | klaar (mobiel) |
 | `/training/nieuw` (en `/training/:id/bewerken`) | 2.6 Training maken (`10:327`) · 2.7 Blok toevoegen (`10:447`, dialog) · 2.8 Oefening bewerken (`10:511`, dialog) · 2.9 Oefening – per serie (`88:801`, dialog) | 8.10 Training maken (`202:1680`, alles-in-1 dialog) | `GET/PUT /api/trainings/:id` · `POST /api/trainings/:id/{publish,blocks}` · `POST /api/blocks/:id/exercises` · `POST /api/exercises/:id/series` | klaar (mobiel) |
-| `/upload` | 2.10 Uploaden – bron kiezen (`11:280`) | 8.14 Uploaden (`202:2501`) | `POST /api/uploads` | klaar (mobiel)** |
+| `/upload` | 2.10 Uploaden – bron kiezen (`11:280`) | 8.14 Uploaden (`202:2501`) | `POST /api/uploads` | klaar (mobiel + 8.14 web)**********************  |
 | `/upload/:id/verwerken` | 2.11 (`11:359`) | onderdeel van 8.14/8.15 | — (verwerking is synchroon, zie code) | klaar (mobiel) |
-| `/upload/:id/controleren` | 2.12 (`11:419`) | 8.15 Controleren (`202:2587`) | `GET /api/uploads/:id` · `PUT /api/upload-rows/:rowId` | klaar (mobiel) |
-| `/upload/:id/toewijzen` | 2.13 Toewijzen & publiceren (`11:522`) | 8.16 (`202:2723`) | `POST /api/uploads/:id/assign` | klaar (mobiel) |
-| `/upload/beheren` | 2.14 (`103:854`) | 8.17 (`202:2891`) | `GET /api/uploads` · `DELETE /api/uploads/:id` | klaar (mobiel) |
+| `/upload/:id/controleren` | 2.12 (`11:419`) | 8.15 Controleren (`202:2587`) | `GET /api/uploads/:id` · `PUT /api/upload-rows/:rowId` | klaar (mobiel + 8.15 web)**********************  |
+| `/upload/:id/toewijzen` | 2.13 Toewijzen & publiceren (`11:522`) | 8.16 (`202:2723`) | `POST /api/uploads/:id/assign` | klaar (mobiel + 8.16 web)**********************  |
+| `/upload/beheren` | 2.14 (`103:854`) | 8.17 (`202:2891`) | `GET /api/uploads` · `DELETE /api/uploads/:id` | klaar (mobiel + 8.17 web)**********************  |
 | `/training/:id/bewerken` (dialog erbinnen) | 2.16 Afgelasten of verplaatsen (`185:1326`) | 8.12 (`202:2082`, dialog) | `POST /api/trainings/:id/{cancel,move}` | klaar (mobiel) |
 | `/training/:id/aanpassen/:athleteId` | 2.17 (`185:1360`) | 8.13 (`202:2288`, dialog) | `GET /api/trainings/:id/athletes/:athleteId` · `POST /api/trainings/:id/athletes/:athleteId/overrides` | klaar (mobiel) |
 
@@ -365,5 +365,37 @@ alleen de 2 die mobiel ook al had (klachtmelding/dagelijkse samenvatting). "Mijn
 downloaden" hergebruikt de al bestaande `POST /api/privacy/export`; "Account verwijderen"
 linkt naar de al bestaande `/account/verwijderen`-route i.p.v. iets nieuws te bouwen.
 
-Alle overige ~44 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
+`**********************` Coach `/upload` (8.14), `/upload/:id/controleren` (8.15),
+`/upload/:id/toewijzen` (8.16) en `/upload/beheren` (8.17) zijn nu ook volledig uitgevoerd —
+de eerste keer dat de hele upload-flow als eigen laptop/web-pagina's is gebouwd i.p.v. binnen
+de zijbalk-wrapper. `UploadSourceDesktop.tsx` legt een sleep-hierheen-vlak + rechterpaneel
+neer (geen specifiek %-cijfer bij "bezig met lezen", want verwerking is en blijft synchroon).
+`UploadReviewDesktop.tsx` en `UploadAssignDesktop.tsx` zijn lijst-links + detail-rechts,
+net als de andere Tier 5-schermen; Figma's modale "Toewijzen & publiceren"-venster is hier
+een eigen pagina op dezelfde route, consistent met de rest van deze retrofit, i.p.v. een
+overlay. `UploadManageDesktop.tsx` kreeg een detailpaneel met "Toegewezen aan"/"Al afgerond"
+— nieuwe leesvelden op `UploadController::index()` (`groupName`/`groupMemberCount`/
+`completedCount`, alleen gelezen uit bestaande kolommen, geen nieuwe mutatie).
+
+Bewust niet gebouwd: Figma's losse atleet-chips naast de groepchip in 8.16 — de backend
+accepteert wel een `athlete_ids`-array naast `group_id`, maar niets (ook mobiel niet)
+gebruikt dat ooit, en de exacte interactie met `group_id` (wordt altijd samengevoegd in
+`assign()`) is nooit getest. Ook niet gebouwd: Figma's "Alle trainingen intrekken" — er
+bestaat nergens een bulk-actie om gepubliceerde trainingen terug naar concept te zetten, en
+de precieze afhandeling van al ingevulde afrondingen tijdens zo'n overgang is nooit
+uitgewerkt. Beide zijn nieuwe features, geen desktop-retrofit van iets bestaands.
+
+Twee bestaande bugs ontdekt tijdens het testen, los van deze retrofit (nog niet gefixt,
+hier alleen gemeld): (1) SheetJS leest een CSV-datumkolom als "2026-12-09" of "09/12/2026"
+als Excel-seriegetal i.p.v. als tekst (`parseSpreadsheetFile`'s `sheet_to_json` zonder
+`raw:false`), wat vastloopt op de DATE-kolom — treft elke CSV-upload met zo'n datumnotatie,
+niet alleen web. (2) "Tekst plakken"/PDF/foto-uploads leveren nooit een datum op
+(`ScheduleRowParser` kent geen date/time-veld), en `UploadController::assign()` slaat rijen
+zonder datum stilzwijgend over (`WHERE parsed_date IS NOT NULL`) — er worden dus nooit
+echte trainingen aangemaakt voor die 3 bronnen, ook al meldt de API "x trainingen
+aangemaakt". De bestaande mobiele e2e-test (`sectie2-upload.spec.ts`) controleert dit nooit
+(checkt alleen of de tekst "trainingen aangemaakt" verschijnt, niet het aantal of een
+groepstoewijzing), dus dit bleef tot nu toe onopgemerkt.
+
+Alle overige ~40 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
 zijbalk-pagina (geen eigen desktop-layout) — opgepakt in latere stappen.

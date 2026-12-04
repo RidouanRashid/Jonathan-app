@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { TopBar } from '../../components/TopBar'
 import { Tag } from '../../components/Tag'
 import { apiFetch } from '../../lib/api'
+import { CoachLayout } from './CoachLayout'
+import { UploadManageDesktop } from './UploadManageDesktop'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 
 interface Upload {
   id: number
@@ -11,6 +14,9 @@ interface Upload {
   status: string
   totalTrainings: number
   createdAt: string
+  groupName: string | null
+  groupMemberCount: number | null
+  completedCount: number
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -24,6 +30,7 @@ const STATUS_LABEL: Record<string, string> = {
 // Figma 2.14 "Upload beheren" (node 103:854).
 export function UploadManage() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [uploads, setUploads] = useState<Upload[]>([])
 
   async function load() {
@@ -38,6 +45,14 @@ export function UploadManage() {
   async function removeConcept(id: number) {
     await apiFetch(`/uploads/${id}`, { method: 'DELETE' })
     load()
+  }
+
+  if (isDesktop) {
+    return (
+      <CoachLayout>
+        <UploadManageDesktop uploads={uploads} onReload={load} navigate={navigate} />
+      </CoachLayout>
+    )
   }
 
   return (
