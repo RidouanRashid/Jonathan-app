@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { TopBar } from '../../components/TopBar'
 import { apiFetch } from '../../lib/api'
+import { AthleteLayout } from './AthleteLayout'
+import { MyPrsDesktop } from './MyPrsDesktop'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 
 interface Pr {
   exerciseName: string
@@ -14,6 +17,7 @@ interface Pr {
 // Figma 5.12 "Mijn PR's" (node 88:943).
 export function MyPrs() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [prs, setPrs] = useState<Pr[] | null>(null)
 
   useEffect(() => {
@@ -21,6 +25,14 @@ export function MyPrs() {
   }, [])
 
   if (!prs) return null
+
+  if (isDesktop) {
+    return (
+      <AthleteLayout>
+        <MyPrsDesktop prs={prs} navigate={navigate} />
+      </AthleteLayout>
+    )
+  }
 
   const lopen = prs.filter((p) => p.category === 'lopen')
   const kracht = prs.filter((p) => p.category === 'kracht')

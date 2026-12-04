@@ -170,7 +170,7 @@ in 5.3 Afronden – klachten.
 | `/chat/toevoegen` | 5.19 Toevoegen aan bericht (`187:1652`) | — | — | klaar (mobiel)************* |
 | `/chat/training-koppelen` | 5.9 Training koppelen (`147:1169`) | — | `GET /api/athlete/trainings/feed` | klaar (mobiel) |
 | `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/prs` · `GET /api/athlete/profile` · `GET /api/athlete/trainings/history` | klaar (mobiel + 9.18 web)*********** ************************* |
-| `/prs` | 5.12 Mijn PR's (`88:943`) | 9.19 (`205:2450`) | `GET /api/prs` | klaar (mobiel) |
+| `/prs` | 5.12 Mijn PR's (`88:943`) | 9.19 (`205:2450`) | `GET /api/prs` | klaar (mobiel + 9.19 web)************************** |
 | `/profiel` | 5.13 Profiel atleet (`14:1072`) · 3.11 Profiel coach (`159:1324`) | 9.21 Profiel & instellingen (`205:2692`) | `GET /api/athlete/profile` | klaar (mobiel)********* |
 | `/wedstrijd/afronden/:trainingId` | 5.14 (`187:1428`) | 9.20 Wedstrijd invullen & nieuw PR (`205:2558`) | `POST/GET /api/trainings/:id/competition` | klaar (mobiel)************ |
 | `/pr/nieuw` | 5.15 Nieuw PR (`187:1472`) | onderdeel van 9.20 | — (navigatie-state vanuit 5.14) | klaar (mobiel) |
@@ -431,5 +431,14 @@ geen apart `isNew`-veld, maar dit klopt met hoe een PR ontstaat (5.15 zet `achie
 altijd op `CURDATE()`). "Kilometers per week" (bestaande mobiele grafiek, niet in Figma's
 screenshot) staat als extra paneel onder de rekenhulp i.p.v. te verdwijnen.
 
-Alle overige ~36 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
+`**************************` Atleet `/prs` (9.19) is nu ook volledig uitgevoerd:
+`MyPrsDesktop.tsx` legt Baan/Kracht/Overig als panelen naast elkaar i.p.v. gestapelde
+secties. Figma's derde paneel ("400m · verloop", een maandelijkse trendgrafiek) is niet
+gebouwd: `GET /prs` bewaart bewust alleen de nieuwste PR per oefening
+(zie `PrController::index()`), een trendgrafiek vraagt om PR-geschiedenis die nergens wordt
+bijgehouden. "+ Wedstrijd of PR invullen" in Figma wijst naar 9.20 (die een specifieke
+trainingId nodig heeft); de knop blijft hier op de bestaande generieke `/pr/invullen`-route,
+zelfde als mobiel.
+
+Alle overige ~35 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
 zijbalk-pagina (geen eigen desktop-layout) — opgepakt in latere stappen.
