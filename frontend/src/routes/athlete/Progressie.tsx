@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { TopBar } from '../../components/TopBar'
 import { Chip } from '../../components/Chip'
 import { AthleteLayout } from './AthleteLayout'
+import { ProgressieDesktop } from './ProgressieDesktop'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 import { apiFetch } from '../../lib/api'
 
 interface Pr {
@@ -33,6 +35,7 @@ function parseNumeric(value: string): number | null {
 // Figma 5.10/5.11 "Progressie" (node 14:980 / 135:900).
 export function Progressie() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [tab, setTab] = useState<'lopen' | 'kracht'>('lopen')
   const [profile, setProfile] = useState<Profile | null>(null)
   const [prs, setPrs] = useState<Pr[] | null>(null)
@@ -48,6 +51,14 @@ export function Progressie() {
   }, [])
 
   if (!profile || !prs) return null
+
+  if (isDesktop) {
+    return (
+      <AthleteLayout>
+        <ProgressieDesktop profile={profile} prs={prs} navigate={navigate} />
+      </AthleteLayout>
+    )
+  }
 
   const lopen = prs.filter((p) => p.category === 'lopen')
   const kracht = prs.filter((p) => p.category === 'kracht')

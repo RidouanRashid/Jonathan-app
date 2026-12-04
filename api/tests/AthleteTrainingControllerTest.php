@@ -136,8 +136,14 @@ final class AthleteTrainingControllerTest extends DatabaseTestCase
     {
         $coachId = $this->makeCoach();
         $athleteId = $this->makeAthlete();
-        $this->assignTraining($coachId, $athleteId, '2020-01-05');
+        $trainingId = $this->assignTraining($coachId, $athleteId, '2020-01-05');
         $this->assignTraining($coachId, $athleteId, '2020-01-06');
+
+        $chat = $this->pdo->prepare("INSERT INTO chats (type) VALUES ('direct')");
+        $chat->execute();
+        $chatId = (int) $this->pdo->lastInsertId();
+        $this->pdo->prepare('INSERT INTO messages (chat_id, sender_id, training_id, body) VALUES (?, ?, ?, ?)')
+            ->execute([$chatId, $coachId, $trainingId, 'Hoe ging het?']);
 
         $this->loginAs($athleteId);
         $_GET['before'] = '2020-01-06';
@@ -145,6 +151,7 @@ final class AthleteTrainingControllerTest extends DatabaseTestCase
 
         self::assertCount(1, $result['body']['trainings']);
         self::assertSame('2020-01-05', $result['body']['trainings'][0]['date']);
+        self::assertSame(1, $result['body']['trainings'][0]['messageCount']);
     }
 
     public function testFeedIncludesPastAndFutureTrainingsNewestFirst(): void

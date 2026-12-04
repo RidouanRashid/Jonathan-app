@@ -169,7 +169,7 @@ in 5.3 Afronden – klachten.
 | `/chat/:id` | 5.8 Chat met coach (`147:1077`) | 9.16 (`205:2352`) · 9.17 Toevoegen aan bericht (`206:3344`) | `GET/POST /api/chats/:id/messages` | klaar (mobiel + 9.16 web)******* ************************ |
 | `/chat/toevoegen` | 5.19 Toevoegen aan bericht (`187:1652`) | — | — | klaar (mobiel)************* |
 | `/chat/training-koppelen` | 5.9 Training koppelen (`147:1169`) | — | `GET /api/athlete/trainings/feed` | klaar (mobiel) |
-| `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/prs` · `GET /api/athlete/profile` | klaar (mobiel)*********** |
+| `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/prs` · `GET /api/athlete/profile` · `GET /api/athlete/trainings/history` | klaar (mobiel + 9.18 web)*********** ************************* |
 | `/prs` | 5.12 Mijn PR's (`88:943`) | 9.19 (`205:2450`) | `GET /api/prs` | klaar (mobiel) |
 | `/profiel` | 5.13 Profiel atleet (`14:1072`) · 3.11 Profiel coach (`159:1324`) | 9.21 Profiel & instellingen (`205:2692`) | `GET /api/athlete/profile` | klaar (mobiel)********* |
 | `/wedstrijd/afronden/:trainingId` | 5.14 (`187:1428`) | 9.20 Wedstrijd invullen & nieuw PR (`205:2558`) | `POST/GET /api/trainings/:id/competition` | klaar (mobiel)************ |
@@ -420,5 +420,16 @@ groepschat) is niet gebouwd: er bestaat nergens een group-type chat, alleen 1-op
 (`chats.type = 'direct'`). Het "+"-knopje (⟶ 9.17 Toevoegen aan bericht) blijft net als bij
 de coach-kant op de bestaande mobiele `/chat/toevoegen`-route.
 
-Alle overige ~37 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
+`*************************` Atleet `/progressie` (9.18) is nu ook volledig uitgevoerd:
+`ProgressieDesktop.tsx` vervangt de mobiele Lopen/Kracht-tabs door 1 gemengde PR-tegelrij
+(max 3 lopen + 3 kracht) bovenaan, "Eerdere trainingen" links en "Rekenhulp kracht" rechts.
+"Eerdere trainingen" hergebruikt dezelfde `/athlete/trainings/history`-data als 9.14, nu met
+een nieuw `messageCount`-leesveld op `AthleteTrainingController::history()`/`index()` voor
+Figma's "x berichten"-tekst (`messages.training_id` bestond al). De rode "nieuw"-markering
+op een PR-tegel is geïnterpreteerd als "vandaag behaald" (`achievedAt === vandaag`) — er is
+geen apart `isNew`-veld, maar dit klopt met hoe een PR ontstaat (5.15 zet `achieved_at`
+altijd op `CURDATE()`). "Kilometers per week" (bestaande mobiele grafiek, niet in Figma's
+screenshot) staat als extra paneel onder de rekenhulp i.p.v. te verdwijnen.
+
+Alle overige ~36 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
 zijbalk-pagina (geen eigen desktop-layout) — opgepakt in latere stappen.

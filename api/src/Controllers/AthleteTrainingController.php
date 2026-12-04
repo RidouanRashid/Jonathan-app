@@ -84,7 +84,8 @@ final class AthleteTrainingController
         $pdo = Database::connection();
         $stmt = $pdo->prepare(
             'SELECT t.id, t.title, t.training_date, t.training_time, t.location, t.status,
-                    c.status AS completion_status, c.id AS completion_id
+                    c.status AS completion_status, c.id AS completion_id,
+                    (SELECT COUNT(*) FROM messages m WHERE m.training_id = t.id) AS message_count
              FROM training_assignments ta
              JOIN trainings t ON t.id = ta.training_id
              LEFT JOIN completions c ON c.training_id = t.id AND c.athlete_id = ta.athlete_id
@@ -268,6 +269,7 @@ final class AthleteTrainingController
             'status' => $t['status'],
             'completionId' => $t['completion_id'] !== null ? (int) $t['completion_id'] : null,
             'completionStatus' => $t['completion_status'],
+            'messageCount' => array_key_exists('message_count', $t) ? (int) $t['message_count'] : null,
         ];
     }
 }
