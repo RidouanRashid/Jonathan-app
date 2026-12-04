@@ -171,7 +171,7 @@ in 5.3 Afronden – klachten.
 | `/chat/training-koppelen` | 5.9 Training koppelen (`147:1169`) | — | `GET /api/athlete/trainings/feed` | klaar (mobiel) |
 | `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/prs` · `GET /api/athlete/profile` · `GET /api/athlete/trainings/history` | klaar (mobiel + 9.18 web)*********** ************************* |
 | `/prs` | 5.12 Mijn PR's (`88:943`) | 9.19 (`205:2450`) | `GET /api/prs` | klaar (mobiel + 9.19 web)************************** |
-| `/profiel` | 5.13 Profiel atleet (`14:1072`) · 3.11 Profiel coach (`159:1324`) | 9.21 Profiel & instellingen (`205:2692`) | `GET /api/athlete/profile` | klaar (mobiel)********* |
+| `/profiel` | 5.13 Profiel atleet (`14:1072`) · 3.11 Profiel coach (`159:1324`) | 9.21 Profiel & instellingen (`205:2692`) | `GET /api/athlete/profile` · `GET/PUT /api/athlete/settings` · `GET/PUT /api/privacy-settings` | klaar (mobiel + 9.21 web)********* **************************** |
 | `/wedstrijd/afronden/:trainingId` | 5.14 (`187:1428`) | 9.20 Wedstrijd invullen & nieuw PR (`205:2558`) | `POST/GET /api/trainings/:id/competition` | klaar (mobiel + 9.20 web)************ *************************** |
 | `/pr/nieuw` | 5.15 Nieuw PR (`187:1472`) | onderdeel van 9.20 | — (navigatie-state vanuit 5.14) | klaar (mobiel) |
 | `/afronding/:trainingId/wijzigen` | 5.16 (`187:1496`) | bewerk-actie binnen 8.18/9.9 | `PUT /api/completions/:id` | klaar (mobiel)********** |
@@ -452,5 +452,21 @@ immers geen vorige waarde om mee te vergelijken). Zonder nieuw PR gaat het metee
 Mijn PR's; mét nieuw PR eerst de bevestiging, dan een knop naar Mijn PR's — geen aparte
 `/pr/nieuw`-route nodig op desktop.
 
-Alle overige ~34 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
-zijbalk-pagina (geen eigen desktop-layout) — opgepakt in latere stappen.
+`****************************` Atleet `/profiel` (9.21) is nu ook volledig uitgevoerd:
+`AthleteProfielDesktop.tsx` legt Account/Meldingen & weergave/Privacy & hulp als 3 panelen
+naast elkaar neer, zelfde opzet als de coach-kant (8.25) — hergebruikt `/athlete/profile`,
+`/athlete/settings` en `/privacy-settings`. Naam/hoofdonderdeel blijven read-only (geen
+bestaande mutatie, ook niet mobiel). Figma's "Voor de training" (1 uur vooraf) en
+"Chatberichten"-meldingen-toggles zijn niet gebouwd: geen bijbehorend veld in
+`notification_settings`, alleen de 5 die mobiel ook al had. Figma's "Wie ziet wat?"-rij is
+dezelfde informatie als de bestaande "Opslaan van mijn klachten"-toggle, dus niet apart
+herhaald. Dit completeert elk item in de atleet-zijbalk — Vandaag/Week/Chat/Progressie/
+Profiel hebben nu allemaal een echte desktop-layout.
+
+Dit completeert alle schermen uit de expliciet gevraagde lijst (Uploaden 8.14-8.17, Week
+9.14, Training terugkijken 9.15, Chat 9.16, Progressie 9.18, Mijn PR's 9.19, Wedstrijd/PR
+9.20, Profiel 9.21). Nog open: de overige `/vandaag`-substaten (wachten op coach, afgelast,
+rustdag — alleen de hoofdstaat "voor/na de training" heeft tot nu toe een desktop-layout,
+zie 9.6/`VandaagWeekDesktop.tsx`) en ~33 andere schermen die voorlopig nog hun mobiele
+inhoud binnen de bredere zijbalk-pagina draaien (geen eigen desktop-layout) — opgepakt in
+latere stappen.

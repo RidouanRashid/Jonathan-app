@@ -6,6 +6,8 @@ import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/AuthContext'
 import { AthleteLayout } from './AthleteLayout'
+import { AthleteProfielDesktop } from './AthleteProfielDesktop'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 
 interface Coach {
   id: number
@@ -22,6 +24,7 @@ interface Profile {
 // Figma 5.13 "Profiel" (node 14:1072).
 export function AthleteProfile() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const { user, setUser } = useAuth()
   const [profile, setProfile] = useState<Profile | null>(null)
 
@@ -30,6 +33,14 @@ export function AthleteProfile() {
   }, [])
 
   if (!profile) return null
+
+  if (isDesktop) {
+    return (
+      <AthleteLayout>
+        <AthleteProfielDesktop navigate={navigate} />
+      </AthleteLayout>
+    )
+  }
 
   return (
     <AthleteLayout>
