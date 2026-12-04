@@ -165,8 +165,8 @@ in 5.3 Afronden – klachten.
 | `/afronden/:trainingId` | 5.1 snel (`156:1153`) · 5.2 hoe ging het (`14:608`) · 5.3 klachten (`14:808`) · 5.4 resultaten (`14:685`) · 5.5 versturen (`14:906`) · 5.6 Verzonden (`14:957`) | 9.8 Afronden – uitgebreid (`204:2178`) · 9.9 Vandaag – afgerond (`206:2917`) | `POST /api/completions` · `POST /api/complaints` | klaar (mobiel)******** |
 | `/afronden/opgeslagen` | 5.17 opgeslagen zonder internet | — | — (lokale `localStorage`-wachtrij) | klaar (mobiel)******** |
 | `/nog-invullen` | 5.7 (`169:1472`) | onderdeel van `/vandaag` / `/afrondingen` | `GET /api/athlete/pending-completions` | klaar (mobiel) |
-| `/chat` | 5.18 Chats (`187:1588`) | 9.16 Chat (`205:2352`) | `GET /api/chats` | klaar (mobiel)******* |
-| `/chat/:id` | 5.8 Chat met coach (`147:1077`) | 9.16 (`205:2352`) · 9.17 Toevoegen aan bericht (`206:3344`) | `GET/POST /api/chats/:id/messages` | klaar (mobiel)******* |
+| `/chat` | 5.18 Chats (`187:1588`) | 9.16 Chat (`205:2352`) | `GET /api/chats` | klaar (mobiel + 9.16 web)******* ************************ |
+| `/chat/:id` | 5.8 Chat met coach (`147:1077`) | 9.16 (`205:2352`) · 9.17 Toevoegen aan bericht (`206:3344`) | `GET/POST /api/chats/:id/messages` | klaar (mobiel + 9.16 web)******* ************************ |
 | `/chat/toevoegen` | 5.19 Toevoegen aan bericht (`187:1652`) | — | — | klaar (mobiel)************* |
 | `/chat/training-koppelen` | 5.9 Training koppelen (`147:1169`) | — | `GET /api/athlete/trainings/feed` | klaar (mobiel) |
 | `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/prs` · `GET /api/athlete/profile` | klaar (mobiel)*********** |
@@ -412,5 +412,13 @@ StrictMode voert de fetch-effect in dev 2x uit bij mount, en `setState(prev => [
 ...nieuw])` was niet idempotent tegen die dubbele aanroep. Gefixt met een dedupe-op-id in
 beide bestanden (pre-existing bug, nu gefixt in plaats van alleen gemeld).
 
-Alle overige ~38 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
+`************************` Atleet `/chat` + `/chat/:id` (9.16) zijn nu ook volledig
+uitgevoerd: `ChatAthleteDesktop.tsx` is dezelfde lijst-links + gesprek-rechts-opzet als de
+coach-kant `ChatDesktop.tsx` (8.21), hergebruikt dezelfde `/chats`-data en
+`ChatBubble`/`ChatTrainingCard`/`Avatar`-componenten. Figma's "Sprintgroep"-rij (een
+groepschat) is niet gebouwd: er bestaat nergens een group-type chat, alleen 1-op-1
+(`chats.type = 'direct'`). Het "+"-knopje (⟶ 9.17 Toevoegen aan bericht) blijft net als bij
+de coach-kant op de bestaande mobiele `/chat/toevoegen`-route.
+
+Alle overige ~37 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
 zijbalk-pagina (geen eigen desktop-layout) — opgepakt in latere stappen.

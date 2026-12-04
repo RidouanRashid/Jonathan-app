@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { Avatar } from '../../components/Avatar'
 import { apiFetch } from '../../lib/api'
 import { AthleteLayout } from './AthleteLayout'
+import { ChatAthleteDesktop } from './ChatAthleteDesktop'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 
 interface ChatSummary {
   chatId: number
@@ -17,11 +19,20 @@ interface ChatSummary {
 // Figma 5.18 "Chats" (node 187:1588) — atleet-kant, zelfde data als coach-kant `/chats`.
 export function AthleteChats() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [chats, setChats] = useState<ChatSummary[]>([])
 
   useEffect(() => {
     apiFetch<{ chats: ChatSummary[] }>('/chats').then((res) => setChats(res.chats))
   }, [])
+
+  if (isDesktop) {
+    return (
+      <AthleteLayout>
+        <ChatAthleteDesktop navigate={navigate} />
+      </AthleteLayout>
+    )
+  }
 
   return (
     <AthleteLayout>
