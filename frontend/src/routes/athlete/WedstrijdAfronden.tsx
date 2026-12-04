@@ -4,6 +4,9 @@ import { TopBar } from '../../components/TopBar'
 import { Button } from '../../components/Button'
 import { InputField } from '../../components/InputField'
 import { apiFetch } from '../../lib/api'
+import { AthleteLayout } from './AthleteLayout'
+import { WedstrijdAfrondenDesktop } from './WedstrijdAfrondenDesktop'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 
 interface TrainingInfo {
   id: number
@@ -27,6 +30,7 @@ function parseNumeric(value: string): number | null {
 export function WedstrijdAfronden() {
   const { trainingId } = useParams()
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [training, setTraining] = useState<TrainingInfo | null>(null)
   const [previousPr, setPreviousPr] = useState<string | null>(null)
   const [resultValue, setResultValue] = useState('')
@@ -77,6 +81,14 @@ export function WedstrijdAfronden() {
   }
 
   if (!training) return null
+
+  if (isDesktop) {
+    return (
+      <AthleteLayout>
+        <WedstrijdAfrondenDesktop training={training} previousPr={previousPr} navigate={navigate} />
+      </AthleteLayout>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-bg px-6 pb-10 text-ink">

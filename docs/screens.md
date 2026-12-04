@@ -172,7 +172,7 @@ in 5.3 Afronden – klachten.
 | `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/prs` · `GET /api/athlete/profile` · `GET /api/athlete/trainings/history` | klaar (mobiel + 9.18 web)*********** ************************* |
 | `/prs` | 5.12 Mijn PR's (`88:943`) | 9.19 (`205:2450`) | `GET /api/prs` | klaar (mobiel + 9.19 web)************************** |
 | `/profiel` | 5.13 Profiel atleet (`14:1072`) · 3.11 Profiel coach (`159:1324`) | 9.21 Profiel & instellingen (`205:2692`) | `GET /api/athlete/profile` | klaar (mobiel)********* |
-| `/wedstrijd/afronden/:trainingId` | 5.14 (`187:1428`) | 9.20 Wedstrijd invullen & nieuw PR (`205:2558`) | `POST/GET /api/trainings/:id/competition` | klaar (mobiel)************ |
+| `/wedstrijd/afronden/:trainingId` | 5.14 (`187:1428`) | 9.20 Wedstrijd invullen & nieuw PR (`205:2558`) | `POST/GET /api/trainings/:id/competition` | klaar (mobiel + 9.20 web)************ *************************** |
 | `/pr/nieuw` | 5.15 Nieuw PR (`187:1472`) | onderdeel van 9.20 | — (navigatie-state vanuit 5.14) | klaar (mobiel) |
 | `/afronding/:trainingId/wijzigen` | 5.16 (`187:1496`) | bewerk-actie binnen 8.18/9.9 | `PUT /api/completions/:id` | klaar (mobiel)********** |
 | `/opgeslagen-offline` | 5.17 (`187:1566`) | n.v.t. | — (lokale wachtrij) | todo (PWA-werk, zie 4.13) |
@@ -440,5 +440,17 @@ bijgehouden. "+ Wedstrijd of PR invullen" in Figma wijst naar 9.20 (die een spec
 trainingId nodig heeft); de knop blijft hier op de bestaande generieke `/pr/invullen`-route,
 zelfde als mobiel.
 
-Alle overige ~35 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
+`***************************` Atleet `/wedstrijd/afronden/:trainingId` (9.20) is nu ook
+volledig uitgevoerd: `WedstrijdAfrondenDesktop.tsx` is een eigen pagina op dezelfde route
+i.p.v. Figma's modaal venster over 9.19 heen. Figma's "Delen met je coaches"-schakelaar is
+niet gebouwd (`POST /trainings/:id/competition` kent geen share/notify-veld, en "delen met
+een andere coach" bestaat nergens als concept) — in plaats daarvan staat hier
+"Elektronische tijd", de échte schakelaar die mobiel ook gebruikt. Figma's "Nieuw PR!"
+-banner staat pas ná het opslaan (gevuld uit `isNewPr`/`previousValue`/`newValue` in de
+server-respons, niet uit een client-side gok vooraf — een eerste PR voor een oefening heeft
+immers geen vorige waarde om mee te vergelijken). Zonder nieuw PR gaat het meteen terug naar
+Mijn PR's; mét nieuw PR eerst de bevestiging, dan een knop naar Mijn PR's — geen aparte
+`/pr/nieuw`-route nodig op desktop.
+
+Alle overige ~34 schermen draaien voorlopig nog hun mobiele inhoud binnen de bredere
 zijbalk-pagina (geen eigen desktop-layout) — opgepakt in latere stappen.
