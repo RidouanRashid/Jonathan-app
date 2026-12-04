@@ -6,17 +6,23 @@ import { Button } from '../../components/Button'
 import { apiFetch, ApiError } from '../../lib/api'
 import { errorMessage } from '../../lib/errors'
 import { useAuth, type User } from '../../lib/AuthContext'
+import { useIsDesktop } from '../../lib/useIsDesktop'
+import { LoginDesktop } from './LoginDesktop'
 
 // Figma 1.4 "Inloggen" (node 9:292) — root-scherm, geen TopBar/terugknop.
 export function Login() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const { refresh } = useAuth()
-
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [remember, setRemember] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+
+  if (isDesktop) {
+    return <LoginDesktop navigate={navigate} />
+  }
 
   async function handleSubmit() {
     setError(null)

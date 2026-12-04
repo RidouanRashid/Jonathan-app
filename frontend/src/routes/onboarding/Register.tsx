@@ -7,16 +7,18 @@ import { Button } from '../../components/Button'
 import { apiFetch, ApiError } from '../../lib/api'
 import { errorMessage } from '../../lib/errors'
 import { useAuth } from '../../lib/AuthContext'
+import { useIsDesktop } from '../../lib/useIsDesktop'
+import { RegisterDesktop } from './RegisterDesktop'
 
 // Figma 1.2 "Account aanmaken" (9:235) / 1.3 "Account aanmaken – coach" (100:797) —
 // zelfde route, veldverschillen op basis van de rol die op 1.1 gekozen is.
 export function Register() {
   const navigate = useNavigate()
   const location = useLocation()
+  const isDesktop = useIsDesktop()
   const { refresh } = useAuth()
   const role = (location.state as { role?: 'athlete' | 'coach' } | null)?.role ?? 'athlete'
   const isCoach = role === 'coach'
-
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -24,6 +26,10 @@ export function Register() {
   const [agreed, setAgreed] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+
+  if (isDesktop) {
+    return <RegisterDesktop navigate={navigate} />
+  }
 
   async function handleSubmit() {
     setError(null)

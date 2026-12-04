@@ -5,10 +5,13 @@ import { InputField } from '../../components/InputField'
 import { Button } from '../../components/Button'
 import { apiFetch, ApiError } from '../../lib/api'
 import { errorMessage } from '../../lib/errors'
+import { useIsDesktop } from '../../lib/useIsDesktop'
+import { AgeDesktop } from './AgeDesktop'
 
 // Figma 1.6 "Leeftijd en ouder" (node 183:1227), stap 2 van 4.
 export function Age() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [birthDate, setBirthDate] = useState('')
   const [parentEmail, setParentEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -20,6 +23,10 @@ export function Age() {
     const age = (Date.now() - birth.getTime()) / (365.25 * 24 * 60 * 60 * 1000)
     return age < 16
   }, [birthDate])
+
+  if (isDesktop) {
+    return <AgeDesktop navigate={navigate} />
+  }
 
   async function handleSubmit() {
     setError(null)

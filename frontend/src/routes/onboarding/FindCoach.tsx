@@ -9,6 +9,8 @@ import { Button } from '../../components/Button'
 import { apiFetch, ApiError } from '../../lib/api'
 import { errorMessage } from '../../lib/errors'
 import { InviteCoachDialog } from './InviteCoachDialog'
+import { useIsDesktop } from '../../lib/useIsDesktop'
+import { FindCoachDesktop } from './FindCoachDesktop'
 
 interface Coach {
   id: number
@@ -25,6 +27,7 @@ const FILTERS = ['Sprint', 'Horden', 'Kracht & conditie', 'In de buurt']
 // Figma 4.1 "Coach zoeken" (node 13:498), stap 2 van 2.
 export function FindCoach() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [query, setQuery] = useState('')
   const [activeFilter, setActiveFilter] = useState<string | null>(null)
   const [coaches, setCoaches] = useState<Coach[]>([])
@@ -46,6 +49,10 @@ export function FindCoach() {
 
     return () => clearTimeout(timeout)
   }, [query, activeFilter])
+
+  if (isDesktop) {
+    return <FindCoachDesktop navigate={navigate} />
+  }
 
   async function sendRequest(coachId: number) {
     setError(null)

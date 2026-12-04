@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { TopBar } from '../../components/TopBar'
 import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
+import { useIsDesktop } from '../../lib/useIsDesktop'
+import { HealthConsentDesktop } from './HealthConsentDesktop'
 
 // Figma 1.7 "Toestemming klachtgegevens" (node 183:1255), stap 3 van 4.
 const ROWS: Array<[string, string]> = [
@@ -14,7 +16,12 @@ const ROWS: Array<[string, string]> = [
 
 export function HealthConsent() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [submitting, setSubmitting] = useState(false)
+
+  if (isDesktop) {
+    return <HealthConsentDesktop navigate={navigate} />
+  }
 
   async function respond(granted: boolean) {
     setSubmitting(true)

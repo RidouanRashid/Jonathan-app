@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
+import { useIsDesktop } from '../../lib/useIsDesktop'
+import { NotificationsPromptDesktop } from './NotificationsPromptDesktop'
 
 // Figma 1.8 "Meldingen toestaan" (node 183:1303). Geen TopBar/terugknop.
 const ITEMS: Array<[string, string]> = [
@@ -12,7 +14,12 @@ const ITEMS: Array<[string, string]> = [
 
 export function NotificationsPrompt() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [submitting, setSubmitting] = useState(false)
+
+  if (isDesktop) {
+    return <NotificationsPromptDesktop navigate={navigate} />
+  }
 
   async function enable() {
     setSubmitting(true)

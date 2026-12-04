@@ -17,16 +17,16 @@ Ochtendcheck `135:1087`, Koppelingen `135:998`) wordt **niet gebouwd**.
 | Route | Mobiel scherm(en) | Web scherm(en) | API | Status |
 |---|---|---|---|---|
 | `/welkom` | 1.1 Welkom – rol kiezen (`9:195`) | n.v.t. (web begint bij `/inloggen`) | — | klaar (mobiel) |
-| `/registreren` | 1.2 Account aanmaken (`9:235`) · 1.3 Account aanmaken – coach (`100:797`) | 8.2 Account aanmaken (`201:1746`) | `POST /api/auth/register` | klaar (mobiel) |
-| `/inloggen` | 1.4 Inloggen (`9:292`) | 8.1 Inloggen (`201:1695`) | `POST /api/auth/login` | klaar (mobiel) |
+| `/registreren` | 1.2 Account aanmaken (`9:235`) · 1.3 Account aanmaken – coach (`100:797`) | 8.2 Account aanmaken (`201:1746`) | `POST /api/auth/register` | klaar (mobiel + 8.2 web)****************************** |
+| `/inloggen` | 1.4 Inloggen (`9:292`) | 8.1 Inloggen (`201:1695`) | `POST /api/auth/login` | klaar (mobiel + 8.1 web)****************************** |
 | `/ontgrendelen` | 1.5 Snel ontgrendelen (`169:1224`) | n.v.t. | — (client-only, zie opmerking) | klaar (mobiel)* |
-| `/onboarding/leeftijd` | 1.6 Leeftijd en ouder (`183:1227`) | 9.1 (`206:2622`) | `POST /api/onboarding/age` | klaar (mobiel) |
-| `/onboarding/toestemming-klachten` | 1.7 Toestemming klachtgegevens (`183:1255`) | 9.2 (`206:2642`) | `POST /api/onboarding/consent/health` | klaar (mobiel) |
-| `/onboarding/meldingen` | 1.8 Meldingen toestaan (`183:1303`) | 9.4 (`206:2674`) | `POST /api/push/subscribe` | klaar (mobiel) |
-| `/wachtwoord-vergeten` | 1.9 (`183:1345`) | 8.3 (`203:2025`) | `POST /api/auth/password/forgot` | klaar (mobiel) |
-| `/wachtwoord-vergeten/verzonden` | 1.10 Check je mail (`183:1366`) | 8.4 (`206:2389`) | — | klaar (mobiel) |
-| `/coach-zoeken` | 4.1 Coach zoeken (`13:498`) | 9.3 (`204:2145`) | `GET /api/coaches/search`, `GET /api/coaches/by-code/:code` | klaar (mobiel) |
-| `/coach-toevoegen` (dialog op `/coach-zoeken`) | 4.15 Coach uitnodigen (`186:1469`) | 9.22 Coach toevoegen (`206:3469`) | `GET /api/athlete-invites/me` | klaar (mobiel) |
+| `/onboarding/leeftijd` | 1.6 Leeftijd en ouder (`183:1227`) | 9.1 (`206:2622`) | `POST /api/onboarding/age` | klaar (mobiel + 9.1 web)****************************** |
+| `/onboarding/toestemming-klachten` | 1.7 Toestemming klachtgegevens (`183:1255`) | 9.2 (`206:2642`) | `POST /api/onboarding/consent/health` | klaar (mobiel + 9.2 web)****************************** |
+| `/onboarding/meldingen` | 1.8 Meldingen toestaan (`183:1303`) | 9.4 (`206:2674`) | `POST /api/push/subscribe` | klaar (mobiel + 9.4 web)****************************** |
+| `/wachtwoord-vergeten` | 1.9 (`183:1345`) | 8.3 (`203:2025`) | `POST /api/auth/password/forgot` | klaar (mobiel + 8.3 web)****************************** |
+| `/wachtwoord-vergeten/verzonden` | 1.10 Check je mail (`183:1366`) | 8.4 (`206:2389`) | — | klaar (mobiel + 8.4 web)****************************** |
+| `/coach-zoeken` | 4.1 Coach zoeken (`13:498`) | 9.3 (`204:2145`) | `GET /api/coaches/search`, `GET /api/coaches/by-code/:code` | klaar (mobiel + 9.3 web)****************************** |
+| `/coach-toevoegen` (dialog op `/coach-zoeken`) | 4.15 Coach uitnodigen (`186:1469`) | 9.22 Coach toevoegen (`206:3469`) | `GET /api/athlete-invites/me` | klaar (mobiel + 9.22 web)****************************** |
 
 `*` 1.5 is visueel gebouwd en geprobeerd met WebAuthn (`navigator.credentials.get`), maar er bestaat nergens in Figma
 een registratiescherm voor een platform-credential — zonder een eerder geregistreerde credential valt dit scherm dus
@@ -476,6 +476,25 @@ desktop (wachten_op_coach/rust/afgelast/afgemeld/voor_de_training/na_de_training
 
 Dit completeert alle schermen uit de expliciet gevraagde lijst (Uploaden 8.14-8.17, Week
 9.14, Training terugkijken 9.15, Chat 9.16, Progressie 9.18, Mijn PR's 9.19, Wedstrijd/PR
-9.20, Profiel 9.21, en nu ook alle `/vandaag`-substaten). ~33 andere schermen draaien
-voorlopig nog hun mobiele inhoud binnen de bredere zijbalk-pagina (geen eigen
-desktop-layout) — opgepakt in latere stappen.
+9.20, Profiel 9.21, en alle `/vandaag`-substaten). Vervolgens gevraagd om de resterende
+~33 schermen ook te maken — zie hieronder voor de voortgang daarop.
+
+`******************************` 8.1 Inloggen, 8.2 Account aanmaken, 8.3 Wachtwoord
+vergeten, 8.4 Check je mail, 9.1 Leeftijd en ouder, 9.2 Toestemming klachtgegevens,
+9.3 Coach zoeken (incl. 9.22 Coach toevoegen) en 9.4 Meldingen toestaan zijn nu ook
+volledig uitgevoerd. 8.1-8.4 delen een nieuw `AuthSplitLayout.tsx` (donker merkpaneel
+links + gecentreerde kaart rechts, geen Sidebar — dit is vóór het inloggen). 9.1/9.2/9.4
+delen een nieuw `OnboardingCardLayout.tsx` (gecentreerde kaart op de gewone achtergrond,
+ook geen Sidebar — nog vóór er een groep/profiel-context bestaat). 9.3 `FindCoachDesktop.
+tsx` legt Figma's "Code of link"/"Zoek op naam"-segment en het "Coach toevoegen"-paneel
+(9.22, dezelfde data als mobiele `InviteCoachDialog.tsx`) op 1 kaart neer i.p.v. een los
+scherm + bottom sheet. Figma's "Demo: inloggen als atleet"/"Demo: Mark accepteert"-links en
+de "Browservraag"-mockup op 9.4 (de native browser-toestemmingspopup, die
+`Notification.requestPermission()` al echt toont) zijn niet nagebouwd — Figma-
+prototype-artefacten, geen echte functies.
+
+Bijvangst: 3 van deze schermen (Login/Register/Age) kregen eerst per ongeluk de
+`isDesktop`-vroege-return VÓÓR andere `useState`/`useMemo`-aanroepen — een schending van de
+Rules of Hooks die crasht zodra `useIsDesktop()` live verandert (vensterbreedte over de
+1024px-grens, zonder page reload). Ontdekt en gefixt vóórdat het gecommit werd, door de
+vroege return na alle hooks te zetten, zoals elk ander scherm in deze retrofit al deed.

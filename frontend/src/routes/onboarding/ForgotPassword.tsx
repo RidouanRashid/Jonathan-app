@@ -4,12 +4,19 @@ import { TopBar } from '../../components/TopBar'
 import { InputField } from '../../components/InputField'
 import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
+import { useIsDesktop } from '../../lib/useIsDesktop'
+import { ForgotPasswordDesktop } from './ForgotPasswordDesktop'
 
 // Figma 1.9 "Wachtwoord vergeten" (node 183:1345).
 export function ForgotPassword() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [email, setEmail] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  if (isDesktop) {
+    return <ForgotPasswordDesktop navigate={navigate} />
+  }
 
   async function handleSubmit() {
     setSubmitting(true)

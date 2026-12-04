@@ -1,13 +1,20 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
+import { useIsDesktop } from '../../lib/useIsDesktop'
+import { CheckEmailDesktop } from './CheckEmailDesktop'
 
 // Figma 1.10 "Check je mail" (node 183:1366). Geen TopBar. Wordt hergebruikt na
 // "Link versturen" (1.9) — zie Uitleg.
 export function CheckEmail() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const location = useLocation()
   const email = (location.state as { email?: string } | null)?.email ?? ''
+
+  if (isDesktop) {
+    return <CheckEmailDesktop email={email} navigate={navigate} />
+  }
 
   return (
     <div className="flex min-h-screen flex-col items-center bg-bg px-6 pt-20 text-center text-ink">
