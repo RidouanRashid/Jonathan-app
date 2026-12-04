@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { TopBar } from '../../components/TopBar'
 import { Tag } from '../../components/Tag'
 import { AthleteLayout } from './AthleteLayout'
+import { WeekDesktop } from './WeekDesktop'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 import { apiFetch } from '../../lib/api'
 import { addWeeks, DAY_NAMES, isoWeekKey, startOfIsoWeek, toDateKey } from '../../lib/isoWeek'
 
@@ -35,12 +37,21 @@ const STATUS_TAG: Record<string, { label: string; variant: 'accent' | 'success' 
 // Figma 4.6 "Week" (node 13:701).
 export function Week() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [anchor, setAnchor] = useState(() => new Date())
   const [data, setData] = useState<WeekResponse | null>(null)
 
   useEffect(() => {
     apiFetch<WeekResponse>(`/athlete/trainings?week=${isoWeekKey(anchor)}`).then(setData)
   }, [anchor])
+
+  if (isDesktop) {
+    return (
+      <AthleteLayout>
+        <WeekDesktop navigate={navigate} />
+      </AthleteLayout>
+    )
+  }
 
   const monday = startOfIsoWeek(anchor)
   const days = Array.from({ length: 7 }, (_, i) => {

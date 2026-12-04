@@ -30,8 +30,10 @@ export function PreviousTrainings() {
   const [before, setBefore] = useState<string>(() => new Date().toISOString().slice(0, 10))
 
   useEffect(() => {
+    // Dedupe op id: React StrictMode voert deze effect in dev 2x uit bij mount, anders
+    // komt dezelfde pagina er dubbel in te staan.
     apiFetch<{ trainings: Training[] }>(`/athlete/trainings/history?before=${before}`).then((res) =>
-      setTrainings((prev) => [...prev, ...res.trainings]),
+      setTrainings((prev) => [...prev, ...res.trainings.filter((t) => !prev.some((p) => p.id === t.id))]),
     )
   }, [before])
 

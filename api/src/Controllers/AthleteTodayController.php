@@ -137,12 +137,16 @@ final class AthleteTodayController
             return;
         }
 
+        // blockTitle is alleen voor de laptop/web-weergave (9.15), die de resultaten per
+        // blok groepeert i.p.v. als 1 platte lijst zoals mobiel — puur een leesveld erbij,
+        // geen nieuwe mutatie.
         $results = $pdo->prepare(
-            'SELECT cr.result_value, sr.series_label, sr.volume, sr.intensity, sr.rest, e.name AS exercise_name
+            'SELECT cr.result_value, sr.series_label, sr.volume, sr.intensity, sr.rest, e.name AS exercise_name, b.title AS block_title
              FROM completion_results cr
              JOIN schema_rows sr ON sr.id = cr.schema_row_id
              JOIN exercises e ON e.id = sr.exercise_id
-             WHERE cr.completion_id = ? ORDER BY sr.sort_order'
+             JOIN blocks b ON b.id = e.block_id
+             WHERE cr.completion_id = ? ORDER BY b.sort_order, sr.sort_order'
         );
         $results->execute([$completion['id']]);
 
@@ -184,6 +188,7 @@ final class AthleteTodayController
                 'intensity' => $r['intensity'],
                 'rest' => $r['rest'],
                 'resultValue' => $r['result_value'],
+                'blockTitle' => $r['block_title'],
             ], $results->fetchAll()),
             'complaint' => $complaintRow !== false ? [
                 'id' => (int) $complaintRow['id'],

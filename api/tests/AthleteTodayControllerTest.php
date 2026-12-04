@@ -215,6 +215,7 @@ final class AthleteTodayControllerTest extends DatabaseTestCase
 
         self::assertSame(200, $result['status']);
         self::assertSame('43,1 s', $result['body']['results'][0]['resultValue']);
+        self::assertSame('Baanwerk', $result['body']['results'][0]['blockTitle']);
         self::assertSame('Kuit', $result['body']['complaint']['bodyLocation']);
         self::assertSame(4, $result['body']['complaint']['painLevel']);
         self::assertSame('Mark Koster', $result['body']['coachReply']['coachName']);

@@ -6,6 +6,9 @@ import { SchemaRow } from '../../components/SchemaRow'
 import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
 import { openChatWith } from '../../lib/chat'
+import { AthleteLayout } from './AthleteLayout'
+import { TrainingReviewDesktop } from './TrainingReviewDesktop'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 
 interface ReviewResult {
   exerciseName: string
@@ -14,6 +17,7 @@ interface ReviewResult {
   intensity: string | null
   rest: string | null
   resultValue: string | null
+  blockTitle: string | null
 }
 interface Review {
   id: number
@@ -37,6 +41,7 @@ const EFFORT_WORD: Record<number, string> = { 1: 'heel licht', 2: 'licht', 3: 'l
 export function TrainingReview() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [review, setReview] = useState<Review | null>(null)
 
   useEffect(() => {
@@ -44,6 +49,14 @@ export function TrainingReview() {
   }, [id])
 
   if (!review) return null
+
+  if (isDesktop) {
+    return (
+      <AthleteLayout>
+        <TrainingReviewDesktop review={review} navigate={navigate} />
+      </AthleteLayout>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-bg px-6 pb-10 text-ink">
