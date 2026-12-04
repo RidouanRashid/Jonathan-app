@@ -120,7 +120,7 @@ grafiek gewoon minder balkjes.
 
 | Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
 |---|---|---|---|---|
-| `/vandaag` | 4.2 wachten op coach (`159:1496`) · 4.3 vóór de training (`13:560`) · 4.4 na de training (`156:1236`) · 4.5 rustdag (`159:1447`) · 4.11 afgemeld (`169:1369`) · 4.13 zonder internet (`186:1412`) · 4.14 afgelast (`186:1412`) · 4.16 donkere modus (`186:1487`) | 9.5 wachten op coach (`206:2699`) · 9.6 Vandaag en week (`193:1556`) · 9.7 na de training (`206:2758`) · 9.9 afgerond (`206:2917`) · 9.12 rustdag (`206:2996`) · 9.13 afgelast (`204:2696`) | `GET /api/athlete/today` | klaar (mobiel + 9.6 web)***** |
+| `/vandaag` | 4.2 wachten op coach (`159:1496`) · 4.3 vóór de training (`13:560`) · 4.4 na de training (`156:1236`) · 4.5 rustdag (`159:1447`) · 4.11 afgemeld (`169:1369`) · 4.13 zonder internet (`186:1412`) · 4.14 afgelast (`186:1412`) · 4.16 donkere modus (`186:1487`) | 9.5 wachten op coach (`206:2699`) · 9.6 Vandaag en week (`193:1556`) · 9.7 na de training (`206:2758`) · 9.9 afgerond (`206:2917`) · 9.12 rustdag (`206:2996`) · 9.13 afgelast (`204:2696`) | `GET /api/athlete/today` | klaar (mobiel + 9.6/9.5/9.12/9.13 web)***** ***************************** |
 | `/week` | 4.6 Week (`13:701`) | 9.6 (`193:1556`, gecombineerd paneel) · 9.14 Week & eerdere trainingen (`204:2776`) | `GET /api/athlete/trainings` | klaar (mobiel + 9.14 web)*********************** |
 | `/week/eerder` | 4.7 Eerdere trainingen (`144:963`) | onderdeel van 9.14 | `GET /api/athlete/trainings/history` | klaar (mobiel) |
 | `/training/:id/terugkijken` | 4.8 (`144:1104`) | 9.15 (`204:2908`) | `GET /api/athlete/trainings/:id/review` | klaar (mobiel + 9.15 web)*********************** |
@@ -463,10 +463,19 @@ dezelfde informatie als de bestaande "Opslaan van mijn klachten"-toggle, dus nie
 herhaald. Dit completeert elk item in de atleet-zijbalk — Vandaag/Week/Chat/Progressie/
 Profiel hebben nu allemaal een echte desktop-layout.
 
+`*****************************` De overige `/vandaag`-substaten zijn nu ook volledig
+uitgevoerd: 9.5 wachten op coach, 9.12 rustdag en 9.13 afgelast (`VandaagStatesDesktop.tsx`),
+plus "afgemeld" (geen apart Figma-nummer in sectie 9, qua opzet hergebruikt dit dezelfde
+kaart + weekpaneel-structuur als de andere 3, consistent gehouden i.p.v. losstaand
+ontworpen). Een gedeeld `WeekSidePanel`-component toont "Deze week"/"Rest van de week",
+hergebruikt dezelfde `/athlete/trainings?week=`-data als 9.6. Figma's "Herinnering
+sturen"-knop (9.5) is niet gebouwd: geen endpoint bestaat om de coach een herinnering te
+sturen over een openstaand koppelverzoek; "Demo: Mark accepteert" is een
+Figma-prototype-link, geen echte functie. Dit completeert alle 6 `/vandaag`-staten op
+desktop (wachten_op_coach/rust/afgelast/afgemeld/voor_de_training/na_de_training).
+
 Dit completeert alle schermen uit de expliciet gevraagde lijst (Uploaden 8.14-8.17, Week
 9.14, Training terugkijken 9.15, Chat 9.16, Progressie 9.18, Mijn PR's 9.19, Wedstrijd/PR
-9.20, Profiel 9.21). Nog open: de overige `/vandaag`-substaten (wachten op coach, afgelast,
-rustdag — alleen de hoofdstaat "voor/na de training" heeft tot nu toe een desktop-layout,
-zie 9.6/`VandaagWeekDesktop.tsx`) en ~33 andere schermen die voorlopig nog hun mobiele
-inhoud binnen de bredere zijbalk-pagina draaien (geen eigen desktop-layout) — opgepakt in
-latere stappen.
+9.20, Profiel 9.21, en nu ook alle `/vandaag`-substaten). ~33 andere schermen draaien
+voorlopig nog hun mobiele inhoud binnen de bredere zijbalk-pagina (geen eigen
+desktop-layout) — opgepakt in latere stappen.

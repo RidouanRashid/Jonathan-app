@@ -11,6 +11,7 @@ import { toDateKey } from '../../lib/isoWeek'
 import { useIsDesktop } from '../../lib/useIsDesktop'
 import { AthleteLayout } from './AthleteLayout'
 import { VandaagWeekDesktop } from './VandaagWeekDesktop'
+import { AfgelastDesktop, AfgemeldDesktop, RustdagDesktop, WachtenOpCoachDesktop } from './VandaagStatesDesktop'
 
 interface SchemaRowData {
   seriesLabel: string | null
@@ -136,12 +137,51 @@ export function Vandaag() {
 
   if (!data) return null
 
-  if (isDesktop && (data.state === 'voor_de_training' || data.state === 'na_de_training')) {
-    return (
-      <AthleteLayout>
-        <VandaagWeekDesktop training={data.training} navigate={navigate} onSubmitted={refresh} />
-      </AthleteLayout>
-    )
+  if (isDesktop) {
+    if (data.state === 'voor_de_training' || data.state === 'na_de_training') {
+      return (
+        <AthleteLayout>
+          <VandaagWeekDesktop training={data.training} navigate={navigate} onSubmitted={refresh} />
+        </AthleteLayout>
+      )
+    }
+    if (data.state === 'wachten_op_coach') {
+      return (
+        <AthleteLayout>
+          <WachtenOpCoachDesktop coachName={data.coachName} navigate={navigate} />
+        </AthleteLayout>
+      )
+    }
+    if (data.state === 'rust') {
+      return (
+        <AthleteLayout>
+          <RustdagDesktop nextTraining={data.nextTraining} />
+        </AthleteLayout>
+      )
+    }
+    if (data.state === 'afgelast') {
+      return (
+        <AthleteLayout>
+          <AfgelastDesktop training={data.training} navigate={navigate} />
+        </AthleteLayout>
+      )
+    }
+    if (data.state === 'afgemeld') {
+      return (
+        <AthleteLayout>
+          <AfgemeldDesktop
+            signoffReason={data.signoffReason}
+            lateMinutes={data.lateMinutes}
+            trainingTitle={data.trainingTitle}
+            trainingId={data.trainingId}
+            coachId={data.coachId}
+            coachName={data.coachName}
+            navigate={navigate}
+            onUndo={refresh}
+          />
+        </AthleteLayout>
+      )
+    }
   }
 
   return <AthleteLayout>{renderVandaag(data, navigate, user, setData, isOffline)}</AthleteLayout>
