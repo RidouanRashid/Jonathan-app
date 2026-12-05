@@ -89,7 +89,7 @@ training, waardoor die nergens in de weekweergave verscheen — nu krijgt een ni
 |---|---|---|---|---|
 | `/afrondingen` | 3.1 Afrondingen (`12:343`) | 8.18 (`203:2089`) | `GET /api/completions` · `POST /api/completions/reminders` | klaar (mobiel + 8.18 web)****************** |
 | `/afronding/:id` | 3.2 Afgeronde training, detail (`12:441`) | paneel binnen 8.18 | `GET /api/completions/:id` | klaar (mobiel) |
-| `/klacht/:id` | 3.3 Klachtmelding (`12:570`) | 8.19 (`203:2259`) | `GET /api/complaints/:id` | klaar (mobiel) |
+| `/klacht/:id` | 3.3 Klachtmelding (`12:570`) | 8.19 (`203:2259`) | `GET /api/complaints/:id` | klaar (mobiel + 8.19 web)********************************* |
 | `/presentie` | 3.4 (`103:950`) | 8.20 (`203:2386`) | `GET /api/presence` · `GET /api/presence/export.csv` | klaar (mobiel) |
 | `/chats` | 3.5 Chats (`147:1284`) | 8.21 Chat, lijst+paneel (`203:2539`) | `GET /api/chats` | klaar (mobiel + 8.21 web)******************* |
 | `/chat/:id` | 3.6 Chat met atleet (`133:850`) | 8.21 (`203:2539`) | `GET/POST /api/chats/:id/messages` · `GET /api/chats/with/:userId` | klaar (mobiel)** |
@@ -536,3 +536,22 @@ de nieuwe laptop/web-test (die, anders dan de bestaande mobiele test, de trainin
 URL las en vergeleek met een losse PUT) en gefixt met een `useRef`-guard in
 `TrainingEditor.tsx`, zelfde patroon als de eerdere StrictMode-dubbele-paginatie-fix in
 `PreviousTrainings.tsx`.
+
+`*********************************` 8.19 Klachtmelding is nu ook volledig uitgevoerd:
+`ComplaintDetailDesktop.tsx` legt Melding, "Eerder bij [naam]" (historie) en Opvolgen naast
+elkaar neer. `ComplaintController::show()` kreeg 2 nieuwe read-only velden:
+`acknowledgedAt` (bestond al als kolom, werd nooit teruggegeven) en `history` (de atleets
+andere klachten). Figma's "Markeer als besproken"-knop is hier status-tekst i.p.v. een echte
+knop: het openen van deze pagina zet `acknowledged_at` al automatisch (bestaand gedrag, zie
+`AthleteController`'s "has_new_complaint"), een losse knop zou altijd een no-op zijn. Figma's
+"Rest van de week afmelden" is niet gebouwd: er bestaat nergens een coach-kant
+bulk-afmeld-endpoint (alleen de atleet kan zichzelf afmelden, en dat per training). Figma's
+"na 4 dagen weg"/"na 1 week weg"-duur in de historie is niet gebouwd: er wordt nergens een
+"opgelost op"-datum bijgehouden.
+
+Bugfix (ontdekt tijdens het bouwen, niet alleen een desktop-probleem): de mobiele
+`ComplaintDetail.tsx` gebruikte een `onset`-veld dat niet meer bestaat — migratie 016
+hernoemde die kolom naar `kind` en maakte 'm een 6-waarden-enum (plotseling/stijfheid/
+kramp/zeurend/oude_blessure/weet_niet). "Soort" toonde daardoor op mobiel al die tijd
+stilletjes altijd "Geleidelijk". Gefixt in beide bestanden met het echte `kind`-veld en alle
+6 labels (dezelfde set als `Afronden.tsx` al gebruikt).

@@ -4,6 +4,9 @@ import { TopBar } from '../../components/TopBar'
 import { Tag } from '../../components/Tag'
 import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
+import { useIsDesktop } from '../../lib/useIsDesktop'
+import { ComplaintDetailDesktop } from './ComplaintDetailDesktop'
+import { CoachLayout } from './CoachLayout'
 
 interface Detail {
   id: number
@@ -13,15 +16,29 @@ interface Detail {
   bodyLocation: string
   side: string
   painLevel: number
-  onset: string
+  kind: string | null
   createdAt: string
+  acknowledgedAt: string
+  trainingTitle: string | null
+  trainingDate: string | null
   upcomingTrainings: Array<{ id: number; title: string; date: string; status: string }>
+  history: Array<{ id: number; bodyLocation: string; side: string; painLevel: number; createdAt: string; acknowledgedAt: string | null }>
+}
+
+const KIND_LABEL: Record<string, string> = {
+  plotseling: 'Plotseling',
+  stijfheid: 'Stijfheid',
+  kramp: 'Kramp',
+  zeurend: 'Zeurend',
+  oude_blessure: 'Oude blessure',
+  weet_niet: 'Weet ik niet',
 }
 
 // Figma 3.3 "Klachtmelding" (node 12:570).
 export function ComplaintDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [data, setData] = useState<Detail | null>(null)
 
   useEffect(() => {
@@ -30,10 +47,18 @@ export function ComplaintDetail() {
 
   if (!data) return null
 
+  if (isDesktop) {
+    return (
+      <CoachLayout>
+        <ComplaintDetailDesktop data={data} navigate={navigate} />
+      </CoachLayout>
+    )
+  }
+
   const rows: Array<[string, string]> = [
     ['Lichaamsdeel', `${data.bodyLocation}${data.side !== 'n.v.t.' ? ' · ' + data.side : ''}`],
     ['Pijn', `${data.painLevel} / 10`],
-    ['Soort', data.onset === 'plotseling' ? 'Plotseling' : 'Geleidelijk'],
+    ['Soort', data.kind ? KIND_LABEL[data.kind] ?? data.kind : '—'],
   ]
 
   return (

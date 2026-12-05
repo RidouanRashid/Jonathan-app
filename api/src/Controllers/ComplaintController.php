@@ -119,10 +119,11 @@ final class ComplaintController
 
         $pdo = Database::connection();
         $stmt = $pdo->prepare(
-            "SELECT c.*, u.name AS athlete_name
+            "SELECT c.*, u.name AS athlete_name, t.title AS training_title, t.training_date
              FROM complaints c
              JOIN users u ON u.id = c.athlete_id
              JOIN coach_athlete_links l ON l.athlete_id = c.athlete_id AND l.status = 'accepted'
+             LEFT JOIN trainings t ON t.id = c.training_id
              WHERE c.id = ? AND l.coach_id = ?"
         );
         $stmt->execute([$id, $coachId]);
@@ -135,6 +136,7 @@ final class ComplaintController
 
         $pdo->prepare('UPDATE complaints SET acknowledged_at = COALESCE(acknowledged_at, NOW()) WHERE id = ?')
             ->execute([$id]);
+        $acknowledgedAt = $complaint['acknowledged_at'] ?? date('Y-m-d H:i:s');
 
         // 3.3 "Gevolgen voor planning": gepubliceerde/geplande trainingen na de klacht, om aan te passen.
         $upcoming = $pdo->prepare(
@@ -145,6 +147,13 @@ final class ComplaintController
              ORDER BY t.training_date LIMIT 5"
         );
         $upcoming->execute([$complaint['athlete_id'], $coachId]);
+
+        // 8.19 "Eerder bij Sanne": deze atleets andere klachten, nieuwste eerst.
+        $history = $pdo->prepare(
+            "SELECT id, body_location, side, pain_level, created_at, acknowledged_at
+             FROM complaints WHERE athlete_id = ? AND id != ? ORDER BY created_at DESC LIMIT 5"
+        );
+        $history->execute([$complaint['athlete_id'], $id]);
 
         Response::json([
             'id' => (int) $complaint['id'],
@@ -157,12 +166,23 @@ final class ComplaintController
             'kind' => $complaint['kind'],
             'capability' => $complaint['capability'],
             'createdAt' => $complaint['created_at'],
+            'acknowledgedAt' => $acknowledgedAt,
+            'trainingTitle' => $complaint['training_title'],
+            'trainingDate' => $complaint['training_date'],
             'upcomingTrainings' => array_map(static fn (array $t) => [
                 'id' => (int) $t['id'],
                 'title' => $t['title'],
                 'date' => $t['training_date'],
                 'status' => $t['status'],
             ], $upcoming->fetchAll()),
+            'history' => array_map(static fn (array $h) => [
+                'id' => (int) $h['id'],
+                'bodyLocation' => $h['body_location'],
+                'side' => $h['side'],
+                'painLevel' => (int) $h['pain_level'],
+                'createdAt' => $h['created_at'],
+                'acknowledgedAt' => $h['acknowledged_at'],
+            ], $history->fetchAll()),
         ]);
     }
 }

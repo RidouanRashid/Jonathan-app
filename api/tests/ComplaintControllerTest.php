@@ -114,4 +114,36 @@ final class ComplaintControllerTest extends DatabaseTestCase
         self::assertSame('Sanne de Vries', $result['body']['athleteName']);
         self::assertSame('links', $result['body']['side']);
     }
+
+    public function testShowIncludesHistoryAndAcknowledgedAt(): void
+    {
+        $coachId = $this->createUser('mark9@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
+        $athleteId = $this->createUser('sanne9@voorbeeld.nl', 'wachtwoord123', 'Sanne de Vries');
+        $this->pdo->prepare(
+            "INSERT INTO coach_athlete_links (coach_id, athlete_id, status, initiated_by, accepted_at)
+             VALUES (?, ?, 'accepted', 'athlete', NOW())"
+        )->execute([$coachId, $athleteId]);
+
+        $this->pdo->prepare(
+            "INSERT INTO complaints (athlete_id, context, body_location, side, pain_level, kind, created_at)
+             VALUES (?, 'na_afloop', 'Hamstring', 'rechts', 4, 'stijfheid', '2026-11-20 10:00:00')"
+        )->execute([$athleteId]);
+        $olderId = (int) $this->pdo->lastInsertId();
+
+        $this->pdo->prepare(
+            "INSERT INTO complaints (athlete_id, context, body_location, side, pain_level, kind, created_at)
+             VALUES (?, 'na_afloop', 'Enkel', 'links', 6, 'plotseling', '2026-12-02 10:00:00')"
+        )->execute([$athleteId]);
+        $complaintId = (int) $this->pdo->lastInsertId();
+
+        $this->loginAs($coachId);
+        $result = $this->capture(static fn () => ComplaintController::show((string) $complaintId));
+
+        self::assertSame(200, $result['status']);
+        self::assertNotNull($result['body']['acknowledgedAt']);
+        self::assertCount(1, $result['body']['history']);
+        self::assertSame($olderId, $result['body']['history'][0]['id']);
+        self::assertSame('Hamstring', $result['body']['history'][0]['bodyLocation']);
+        self::assertNull($result['body']['history'][0]['acknowledgedAt']);
+    }
 }
