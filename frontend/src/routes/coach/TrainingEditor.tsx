@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { TopBar } from '../../components/TopBar'
 import { SchemaRow } from '../../components/SchemaRow'
@@ -7,6 +7,9 @@ import { apiFetch } from '../../lib/api'
 import { AddBlockDialog, type BlockType } from './AddBlockDialog'
 import { ExerciseDialog } from './ExerciseDialog'
 import { CancelOrMoveDialog } from './CancelOrMoveDialog'
+import { useIsDesktop } from '../../lib/useIsDesktop'
+import { TrainingEditorDesktop } from './TrainingEditorDesktop'
+import { CoachLayout } from './CoachLayout'
 
 interface TrainingDetail {
   id: number
@@ -44,6 +47,7 @@ interface NavState {
 export function TrainingEditor() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const location = useLocation()
   const navState = (location.state as NavState | null) ?? {}
 
@@ -52,6 +56,7 @@ export function TrainingEditor() {
   const [addingBlockTo, setAddingBlockTo] = useState<'new' | null>(null)
   const [exerciseDialogBlockId, setExerciseDialogBlockId] = useState<number | null>(null)
   const [showCancelMove, setShowCancelMove] = useState(false)
+  const creating = useRef(false)
 
   async function load(trainingId: number) {
     const data = await apiFetch<TrainingDetail>(`/trainings/${trainingId}`)
@@ -64,6 +69,10 @@ export function TrainingEditor() {
       load(Number(id))
       return
     }
+    // StrictMode voert deze effect twee keer uit bij mount; zonder guard zou dat twee keer
+    // een training aanmaken (en twee races om de navigate(replace:true) "winnen").
+    if (creating.current) return
+    creating.current = true
     // Nieuwe training aanmaken (evt. vanuit een sjabloon) en meteen doorzetten naar de
     // "echte" route /training/:id/bewerken.
     apiFetch<{ id: number }>('/trainings', {
@@ -78,6 +87,14 @@ export function TrainingEditor() {
   }, [id])
 
   if (!training) return null
+
+  if (isDesktop) {
+    return (
+      <CoachLayout>
+        <TrainingEditorDesktop training={training} navState={navState} onReload={() => load(training.id)} navigate={navigate} />
+      </CoachLayout>
+    )
+  }
 
   async function addBlock(block: { title: string; blockType: BlockType; strengthGoal: string | null }) {
     const res = await apiFetch<{ id: number }>(`/trainings/${training!.id}/blocks`, {

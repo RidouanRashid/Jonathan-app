@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { TopBar } from '../../components/TopBar'
 import { apiFetch } from '../../lib/api'
+import { useIsDesktop } from '../../lib/useIsDesktop'
+import { TemplatePickerDesktop } from './TemplatePickerDesktop'
 
 interface Template {
   id: number
@@ -19,6 +21,7 @@ interface NavState {
 // Figma 2.5 "Sjabloon kiezen" (node 169:1244).
 export function TemplatePicker() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const location = useLocation()
   const state = (location.state as NavState | null) ?? {}
   const [templates, setTemplates] = useState<Template[]>([])
@@ -29,6 +32,10 @@ export function TemplatePicker() {
 
   function startWith(sourceTemplateId: number | null) {
     navigate('/training/nieuw', { state: { ...state, sourceTemplateId } })
+  }
+
+  if (isDesktop) {
+    return <TemplatePickerDesktop state={state} navigate={navigate} />
   }
 
   return (

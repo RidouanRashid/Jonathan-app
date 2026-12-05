@@ -37,7 +37,7 @@ test('coach: sjabloon kiezen, training bouwen, concept opslaan', async ({ page }
   await page.getByLabel('Waarde').fill('85')
   await page.getByLabel('Rust').fill('2:00')
   await shot(page, '2.8-oefening-bewerken')
-  await page.getByRole('button', { name: 'Opslaan' }).click()
+  await page.getByRole('button', { name: 'Opslaan', exact: true }).click()
   await page.getByText('Back squat').waitFor()
 
   await page.getByText('+ Oefening toevoegen').click()
@@ -45,7 +45,7 @@ test('coach: sjabloon kiezen, training bouwen, concept opslaan', async ({ page }
   await page.getByRole('button', { name: 'Per serie' }).click()
   await shot(page, '2.9-oefening-per-serie')
   await page.getByRole('button', { name: '+ Serie toevoegen' }).click()
-  await page.getByRole('button', { name: 'Opslaan' }).click()
+  await page.getByRole('button', { name: 'Opslaan', exact: true }).click()
   await page.getByText('Hang clean', { exact: false }).first().waitFor()
 
   await page.getByRole('button', { name: 'Concept' }).click()

@@ -41,8 +41,8 @@ altijd terug op de wachtwoordlink. Apple/Google-knoppen op `/inloggen` zijn zich
 | `/planning` | 2.2 Weekplanning (`10:225`) | 8.8 Planning – week (`189:1503`) | `GET /api/trainings?week=&group_id=` | klaar (mobiel + 8.8 web)***************** |
 | `/planning` (dialog erbinnen) | 2.3 Week kiezen (`133:907`) | 8.9 (`201:2035`, dialog) | — (client datumlogica) | klaar (mobiel + 8.9 web)******************************* |
 | `/planning/week-kopieren` | 2.4 (`159:1386`) | 8.11 (`202:1879`, dialog) | `POST /api/trainings/weeks/copy` | klaar (mobiel + 8.11 web)******************************* |
-| `/planning/sjabloon-kiezen` | 2.5 Sjabloon kiezen (`169:1244`) | onderdeel van 8.10 | `GET /api/templates` · `POST /api/trainings` | klaar (mobiel) |
-| `/training/nieuw` (en `/training/:id/bewerken`) | 2.6 Training maken (`10:327`) · 2.7 Blok toevoegen (`10:447`, dialog) · 2.8 Oefening bewerken (`10:511`, dialog) · 2.9 Oefening – per serie (`88:801`, dialog) | 8.10 Training maken (`202:1680`, alles-in-1 dialog) | `GET/PUT /api/trainings/:id` · `POST /api/trainings/:id/{publish,blocks}` · `POST /api/blocks/:id/exercises` · `POST /api/exercises/:id/series` | klaar (mobiel) |
+| `/planning/sjabloon-kiezen` | 2.5 Sjabloon kiezen (`169:1244`) | onderdeel van 8.10 | `GET /api/templates` · `POST /api/trainings` | klaar (mobiel + 8.10 web)******************************** |
+| `/training/nieuw` (en `/training/:id/bewerken`) | 2.6 Training maken (`10:327`) · 2.7 Blok toevoegen (`10:447`, dialog) · 2.8 Oefening bewerken (`10:511`, dialog) · 2.9 Oefening – per serie (`88:801`, dialog) | 8.10 Training maken (`202:1680`, alles-in-1 dialog) | `GET/PUT /api/trainings/:id` · `POST /api/trainings/:id/{publish,blocks}` · `POST /api/blocks/:id/exercises` · `POST /api/exercises/:id/series` | klaar (mobiel + 8.10 web)******************************** |
 | `/upload` | 2.10 Uploaden – bron kiezen (`11:280`) | 8.14 Uploaden (`202:2501`) | `POST /api/uploads` | klaar (mobiel + 8.14 web)**********************  |
 | `/upload/:id/verwerken` | 2.11 (`11:359`) | onderdeel van 8.14/8.15 | — (verwerking is synchroon, zie code) | klaar (mobiel) |
 | `/upload/:id/controleren` | 2.12 (`11:419`) | 8.15 Controleren (`202:2587`) | `GET /api/uploads/:id` · `PUT /api/upload-rows/:rowId` | klaar (mobiel + 8.15 web)**********************  |
@@ -513,3 +513,26 @@ overgenomen — mobiel kan al naar meerdere weken tegelijk kopiëren (chip-selec
 zou anders een bestaande functie weggooien. Figma's "Zelfde atleten en groepen"-schakelaar
 is niet gebouwd: `POST /trainings/weeks/copy` kent geen los veld hiervoor, de kopie is
 altijd al gescopet op dezelfde `group_id` als de bronweek.
+
+`********************************` 8.10 Training maken is nu ook volledig uitgevoerd, als
+twee delen die ook op mobiel al los van elkaar staan: "Begin met" (sjabloon kiezen) blijft
+een eigen pagina op `/planning/sjabloon-kiezen` (`TemplatePickerDesktop.tsx`, gecentreerde
+kaart) vóórdat de training bestaat, en `/training/:id/bewerken` krijgt een volwaardige
+`TrainingEditorDesktop.tsx` met zijbalk (`CoachLayout`) i.p.v. Figma's enkele "alles-in-1
+dialog"-mockup. Figma toont een 3e, permanent paneel voor de geselecteerde oefening; dat is
+hier bewust niet gebouwd — het bewerken van een oefening blijft in de al-bestaande (en sinds
+8.9/8.12 al responsive) `ExerciseDialog`/`AddBlockDialog`, i.p.v. een 2e plek met dezelfde
+logica te dupliceren. Naam/datum/tijd/locatie zijn op laptop/web wél rechtstreeks
+bewerkbaar (mobiel toont ze alleen als vaste tegels): `TrainingController::update()`
+ondersteunde deze velden al voor `note_for_athletes`, dus dit is een bestaande endpoint
+beter benutten, geen nieuwe mutatie.
+
+Bijvangst: het blijken-leeg-beginnen-pad (`/training/nieuw` zonder `id`) maakt via een
+`useEffect` zonder dependency-guard een nieuwe training aan; onder React StrictMode draait
+die effect twee keer bij mount, wat *twee* trainingen aanmaakte en een race tussen de twee
+daaropvolgende `navigate(..., {replace:true})`-aanroepen — de uiteindelijke URL en de
+daadwerkelijk geladen trainingdata konden zo naar verschillende records wijzen. Ontdekt via
+de nieuwe laptop/web-test (die, anders dan de bestaande mobiele test, de training-ID uit de
+URL las en vergeleek met een losse PUT) en gefixt met een `useRef`-guard in
+`TrainingEditor.tsx`, zelfde patroon als de eerdere StrictMode-dubbele-paginatie-fix in
+`PreviousTrainings.tsx`.
