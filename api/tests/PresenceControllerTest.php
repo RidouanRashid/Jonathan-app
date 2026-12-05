@@ -60,4 +60,32 @@ final class PresenceControllerTest extends DatabaseTestCase
         self::assertStringContainsString('Naam;Gedaan;Deels', $csv);
         self::assertStringContainsString('"Sanne de Vries";1;0;0;0;0;0;100', $csv);
     }
+
+    public function testGroupIdFiltersToGroupMembersOnly(): void
+    {
+        $coachId = $this->createUser('mark3@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
+        $inGroupId = $this->createUser('sanne3@voorbeeld.nl', 'wachtwoord123', 'Sanne de Vries');
+        $soloId = $this->createUser('milan3@voorbeeld.nl', 'wachtwoord123', 'Milan Jansen');
+        foreach ([$inGroupId, $soloId] as $athleteId) {
+            $this->pdo->prepare(
+                "INSERT INTO coach_athlete_links (coach_id, athlete_id, status, initiated_by, accepted_at)
+                 VALUES (?, ?, 'accepted', 'athlete', NOW())"
+            )->execute([$coachId, $athleteId]);
+        }
+        $this->pdo->prepare("INSERT INTO `groups` (owner_coach_id, name) VALUES (?, 'Sprintgroep')")->execute([$coachId]);
+        $groupId = (int) $this->pdo->lastInsertId();
+        $this->pdo->prepare('INSERT INTO group_members (group_id, athlete_id) VALUES (?, ?)')->execute([$groupId, $inGroupId]);
+
+        $this->loginAs($coachId);
+        $_GET['group_id'] = (string) $groupId;
+        $grouped = $this->capture(static fn () => PresenceController::show());
+        self::assertCount(1, $grouped['body']['athletes']);
+        self::assertSame('Sanne de Vries', $grouped['body']['athletes'][0]['athleteName']);
+
+        $_GET['group_id'] = '0';
+        $solo = $this->capture(static fn () => PresenceController::show());
+        self::assertCount(1, $solo['body']['athletes']);
+        self::assertSame('Milan Jansen', $solo['body']['athletes'][0]['athleteName']);
+        unset($_GET['group_id']);
+    }
 }

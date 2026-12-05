@@ -11,6 +11,37 @@ use CoachAtleet\Response;
 // 3.4 Presentie. Formule exact uit Figma sectie 0.3: (gedaan + deels) ÷ (gepland − afgemeld).
 final class PresenceController
 {
+    // 8.20 groepchips: group_id=0 is "Individueel" (atleten in geen enkele groep), anders
+    // één van de coach's groups (zie group_members). Zonder group_id: alle atleten (bestaand
+    // gedrag op mobiel, ongewijzigd).
+    private static function athletesFor(\PDO $pdo, int $coachId, ?int $groupId): array
+    {
+        if ($groupId === null) {
+            $stmt = $pdo->prepare(
+                "SELECT u.id, u.name FROM coach_athlete_links l JOIN users u ON u.id = l.athlete_id
+                 WHERE l.coach_id = ? AND l.status = 'accepted' ORDER BY u.name"
+            );
+            $stmt->execute([$coachId]);
+            return $stmt->fetchAll();
+        }
+        if ($groupId === 0) {
+            $stmt = $pdo->prepare(
+                "SELECT u.id, u.name FROM coach_athlete_links l JOIN users u ON u.id = l.athlete_id
+                 WHERE l.coach_id = ? AND l.status = 'accepted'
+                 AND u.id NOT IN (SELECT athlete_id FROM group_members) ORDER BY u.name"
+            );
+            $stmt->execute([$coachId]);
+            return $stmt->fetchAll();
+        }
+        $stmt = $pdo->prepare(
+            "SELECT u.id, u.name FROM coach_athlete_links l JOIN users u ON u.id = l.athlete_id
+             JOIN group_members gm ON gm.athlete_id = u.id AND gm.group_id = ?
+             WHERE l.coach_id = ? AND l.status = 'accepted' ORDER BY u.name"
+        );
+        $stmt->execute([$groupId, $coachId]);
+        return $stmt->fetchAll();
+    }
+
     public static function show(): void
     {
         $coachId = Auth::requireLogin();
@@ -19,17 +50,14 @@ final class PresenceController
         }
 
         $period = (string) ($_GET['period'] ?? 'maand'); // 'week' of 'maand'
+        $groupId = isset($_GET['group_id']) && $_GET['group_id'] !== '' ? (int) $_GET['group_id'] : null;
         $pdo = Database::connection();
 
         $dateFilter = $period === 'week'
             ? 't.training_date >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)'
             : "t.training_date >= DATE_FORMAT(CURDATE(), '%Y-%m-01')";
 
-        $athletes = $pdo->prepare(
-            "SELECT u.id, u.name FROM coach_athlete_links l JOIN users u ON u.id = l.athlete_id
-             WHERE l.coach_id = ? AND l.status = 'accepted' ORDER BY u.name"
-        );
-        $athletes->execute([$coachId]);
+        $athletes = self::athletesFor($pdo, $coachId, $groupId);
 
         $countsStmt = $pdo->prepare(
             "SELECT c.status, COUNT(*) AS n
@@ -40,7 +68,7 @@ final class PresenceController
         );
 
         $rows = [];
-        foreach ($athletes->fetchAll() as $athlete) {
+        foreach ($athletes as $athlete) {
             $countsStmt->execute([$coachId, $athlete['id']]);
             $counts = array_fill_keys(['gedaan', 'deels', 'gestopt', 'niet_gedaan', 'afgemeld', 'niet_ingevuld'], 0);
             foreach ($countsStmt->fetchAll() as $row) {
@@ -82,17 +110,14 @@ final class PresenceController
         }
 
         $period = (string) ($_GET['period'] ?? 'maand');
+        $groupId = isset($_GET['group_id']) && $_GET['group_id'] !== '' ? (int) $_GET['group_id'] : null;
         $pdo = Database::connection();
 
         $dateFilter = $period === 'week'
             ? 't.training_date >= DATE_SUB(CURDATE(), INTERVAL WEEKDAY(CURDATE()) DAY)'
             : "t.training_date >= DATE_FORMAT(CURDATE(), '%Y-%m-01')";
 
-        $athletes = $pdo->prepare(
-            "SELECT u.id, u.name FROM coach_athlete_links l JOIN users u ON u.id = l.athlete_id
-             WHERE l.coach_id = ? AND l.status = 'accepted' ORDER BY u.name"
-        );
-        $athletes->execute([$coachId]);
+        $athletes = self::athletesFor($pdo, $coachId, $groupId);
 
         $countsStmt = $pdo->prepare(
             "SELECT c.status, COUNT(*) AS n
@@ -107,7 +132,7 @@ final class PresenceController
         $out = fopen('php://output', 'w');
         fputcsv($out, ['Naam', 'Gedaan', 'Deels', 'Gestopt', 'Niet gedaan', 'Afgemeld', 'Niet ingevuld', 'Presentie %'], ';');
 
-        foreach ($athletes->fetchAll() as $athlete) {
+        foreach ($athletes as $athlete) {
             $countsStmt->execute([$coachId, $athlete['id']]);
             $counts = array_fill_keys(['gedaan', 'deels', 'gestopt', 'niet_gedaan', 'afgemeld', 'niet_ingevuld'], 0);
             foreach ($countsStmt->fetchAll() as $row) {

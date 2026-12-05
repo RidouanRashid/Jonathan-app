@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { TopBar } from '../../components/TopBar'
 import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
+import { useIsDesktop } from '../../lib/useIsDesktop'
+import { PresenceDesktop } from './PresenceDesktop'
+import { CoachLayout } from './CoachLayout'
 
 interface AthleteRow {
   athleteId: number
@@ -22,6 +25,7 @@ const STATUS_COLOR: Record<string, string> = {
 // Figma 3.4 "Presentie" (node 103:950).
 export function Presence() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [period, setPeriod] = useState<'week' | 'maand'>('maand')
   const [athletes, setAthletes] = useState<AthleteRow[]>([])
   const [average, setAverage] = useState<number | null>(null)
@@ -39,6 +43,14 @@ export function Presence() {
       setTotalNietIngevuld(res.totalNietIngevuld)
     })
   }, [period])
+
+  if (isDesktop) {
+    return (
+      <CoachLayout>
+        <PresenceDesktop navigate={navigate} />
+      </CoachLayout>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-bg px-6 pb-10 text-ink">

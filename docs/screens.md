@@ -90,7 +90,7 @@ training, waardoor die nergens in de weekweergave verscheen — nu krijgt een ni
 | `/afrondingen` | 3.1 Afrondingen (`12:343`) | 8.18 (`203:2089`) | `GET /api/completions` · `POST /api/completions/reminders` | klaar (mobiel + 8.18 web)****************** |
 | `/afronding/:id` | 3.2 Afgeronde training, detail (`12:441`) | paneel binnen 8.18 | `GET /api/completions/:id` | klaar (mobiel) |
 | `/klacht/:id` | 3.3 Klachtmelding (`12:570`) | 8.19 (`203:2259`) | `GET /api/complaints/:id` | klaar (mobiel + 8.19 web)********************************* |
-| `/presentie` | 3.4 (`103:950`) | 8.20 (`203:2386`) | `GET /api/presence` · `GET /api/presence/export.csv` | klaar (mobiel) |
+| `/presentie` | 3.4 (`103:950`) | 8.20 (`203:2386`) | `GET /api/presence` · `GET /api/presence/export.csv` | klaar (mobiel + 8.20 web)********************************** |
 | `/chats` | 3.5 Chats (`147:1284`) | 8.21 Chat, lijst+paneel (`203:2539`) | `GET /api/chats` | klaar (mobiel + 8.21 web)******************* |
 | `/chat/:id` | 3.6 Chat met atleet (`133:850`) | 8.21 (`203:2539`) | `GET/POST /api/chats/:id/messages` · `GET /api/chats/with/:userId` | klaar (mobiel)** |
 | `/atleten` | 3.7 Atleten (`159:1133`) | 8.23 Atleten & groepen (`203:2819`) | `GET /api/athletes` | klaar (mobiel + 8.23 web)******************** |
@@ -555,3 +555,16 @@ hernoemde die kolom naar `kind` en maakte 'm een 6-waarden-enum (plotseling/stij
 kramp/zeurend/oude_blessure/weet_niet). "Soort" toonde daardoor op mobiel al die tijd
 stilletjes altijd "Geleidelijk". Gefixt in beide bestanden met het echte `kind`-veld en alle
 6 labels (dezelfde set als `Afronden.tsx` al gebruikt).
+
+`**********************************` 8.20 Presentie is nu ook volledig uitgevoerd:
+`PresenceDesktop.tsx` legt groepchips + een tabel neer i.p.v. mobiel's lijst-met-staafjes.
+Het groepfilter is nieuw (bestond nergens, ook niet op mobiel): `PresenceController` kreeg
+een `group_id`-query-param (`0` = "Individueel", atleten in geen enkele groep) op zowel
+`show()` als `exportCsv()`, puur additief — zonder filter blijft het bestaande
+"alle atleten"-gedrag exact gelijk. Figma's "Aanwezig"-kolomtekst noemt letterlijk
+"+ gestopt" in de formule, maar CLAUDE.md's canonieke presentie-formule
+`(gedaan + deels) ÷ (gepland − afgemeld)` — zonder gestopt — blijft hier gehandhaafd; alleen
+de kolomnaam volgt Figma's "Aanwezig" label. Anders dan Figma's mockup heeft de tabel hier
+wél een eigen "Niet gedaan"-kolom: dat is een echte, al bestaande status (zie
+`Afronden.tsx`) die anders stilletjes uit de tabel zou verdwijnen terwijl de kolommen dan
+niet meer optellen tot "Gepland".
