@@ -46,4 +46,27 @@ test('coach: laptop/web Planning toont weekraster en detailpaneel bij selectie',
   await expect(page.locator(':visible', { hasText: '42-43 s' }).first()).toBeVisible()
   await expect(page.getByRole('button', { name: 'Toewijzen' })).toBeVisible()
   await shot(page, '8.8-planning-week-web-detail')
+
+  // 8.12 Afgelasten of verplaatsen (CancelOrMoveDialog, nu gecentreerd op desktop via Dialog.tsx)
+  await page.getByText('Afgelasten of verplaatsen ›').click()
+  await page.getByRole('dialog').getByRole('heading', { name: 'Tempo 300m + kracht' }).waitFor()
+  await shot(page, '8.12-afgelasten-of-verplaatsen-web')
+  await page.getByText('Onweer', { exact: true }).click()
+  await page.getByRole('button', { name: 'Afgelasten en melden' }).click()
+  await expect(page.locator(':visible', { hasText: 'Afgelast' }).first()).toBeVisible()
+
+  // 8.9 Planning – week kiezen (WeekPickerDialog, nu gecentreerd op desktop)
+  await page.getByRole('button', { name: /^Week \d+/ }).click()
+  await page.getByText('Ga naar week').waitFor()
+  await shot(page, '8.9-planning-week-kiezen-web')
+  await page.locator('[role="dialog"] button.grid').nth(1).click()
+  await page.getByRole('button', { name: /Naar week/ }).click()
+  await page.getByRole('button', { name: /^Week \d+/ }).waitFor()
+
+  // 8.11 Week kopiëren
+  await page.goto('/planning')
+  await page.getByText('Week kopiëren', { exact: true }).click()
+  await page.waitForURL('**/planning/week-kopieren')
+  await page.getByRole('heading', { name: 'Week kopiëren' }).waitFor()
+  await shot(page, '8.11-week-kopieren-web')
 })

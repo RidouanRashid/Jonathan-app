@@ -5,6 +5,8 @@ import { Chip } from '../../components/Chip'
 import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
 import { addWeeks, isoWeekKey, mondayOfIsoWeek, startOfIsoWeek, weekLabel } from '../../lib/isoWeek'
+import { useIsDesktop } from '../../lib/useIsDesktop'
+import { WeekCopyDesktop } from './WeekCopyDesktop'
 
 interface Training {
   id: number
@@ -20,6 +22,7 @@ interface NavState {
 // Figma 2.4 "Week kopiëren" (node 159:1386).
 export function WeekCopy() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const location = useLocation()
   const state = (location.state as NavState | null) ?? {}
   const fromWeek = state.week ?? isoWeekKey(new Date())
@@ -40,6 +43,10 @@ export function WeekCopy() {
 
   // Volgende 6 weken als keuzeopties, zoals Figma's chip-rij.
   const options = Array.from({ length: 6 }, (_, i) => addWeeks(startOfIsoWeek(anchor), i + 1)).map((d) => isoWeekKey(d))
+
+  if (isDesktop) {
+    return <WeekCopyDesktop fromWeek={fromWeek} targetOptions={options} trainings={trainings} groupId={state.groupId} navigate={navigate} />
+  }
 
   function toggleWeek(week: string) {
     setTargetWeeks((prev) => (prev.includes(week) ? prev.filter((w) => w !== week) : [...prev, week]))

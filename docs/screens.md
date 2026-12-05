@@ -39,8 +39,8 @@ altijd terug op de wachtwoordlink. Apple/Google-knoppen op `/inloggen` zijn zich
 |---|---|---|---|---|
 | `/overzicht` | 2.1 Overzicht (coach) (`10:124`) · 2.15 Eerste keer, lege staat (`185:1259`) | 8.6 Overzicht (`201:1883`) · 8.7 meldingen (`206:2453`) · 8.5 Eerste keer (`201:1805`) | `GET /api/coach/overview` · `GET /api/groups` | klaar (mobiel + 8.6 web)**************** |
 | `/planning` | 2.2 Weekplanning (`10:225`) | 8.8 Planning – week (`189:1503`) | `GET /api/trainings?week=&group_id=` | klaar (mobiel + 8.8 web)***************** |
-| `/planning` (dialog erbinnen) | 2.3 Week kiezen (`133:907`) | 8.9 (`201:2035`, dialog) | — (client datumlogica) | klaar (mobiel) |
-| `/planning/week-kopieren` | 2.4 (`159:1386`) | 8.11 (`202:1879`, dialog) | `POST /api/trainings/weeks/copy` | klaar (mobiel) |
+| `/planning` (dialog erbinnen) | 2.3 Week kiezen (`133:907`) | 8.9 (`201:2035`, dialog) | — (client datumlogica) | klaar (mobiel + 8.9 web)******************************* |
+| `/planning/week-kopieren` | 2.4 (`159:1386`) | 8.11 (`202:1879`, dialog) | `POST /api/trainings/weeks/copy` | klaar (mobiel + 8.11 web)******************************* |
 | `/planning/sjabloon-kiezen` | 2.5 Sjabloon kiezen (`169:1244`) | onderdeel van 8.10 | `GET /api/templates` · `POST /api/trainings` | klaar (mobiel) |
 | `/training/nieuw` (en `/training/:id/bewerken`) | 2.6 Training maken (`10:327`) · 2.7 Blok toevoegen (`10:447`, dialog) · 2.8 Oefening bewerken (`10:511`, dialog) · 2.9 Oefening – per serie (`88:801`, dialog) | 8.10 Training maken (`202:1680`, alles-in-1 dialog) | `GET/PUT /api/trainings/:id` · `POST /api/trainings/:id/{publish,blocks}` · `POST /api/blocks/:id/exercises` · `POST /api/exercises/:id/series` | klaar (mobiel) |
 | `/upload` | 2.10 Uploaden – bron kiezen (`11:280`) | 8.14 Uploaden (`202:2501`) | `POST /api/uploads` | klaar (mobiel + 8.14 web)**********************  |
@@ -48,7 +48,7 @@ altijd terug op de wachtwoordlink. Apple/Google-knoppen op `/inloggen` zijn zich
 | `/upload/:id/controleren` | 2.12 (`11:419`) | 8.15 Controleren (`202:2587`) | `GET /api/uploads/:id` · `PUT /api/upload-rows/:rowId` | klaar (mobiel + 8.15 web)**********************  |
 | `/upload/:id/toewijzen` | 2.13 Toewijzen & publiceren (`11:522`) | 8.16 (`202:2723`) | `POST /api/uploads/:id/assign` | klaar (mobiel + 8.16 web)**********************  |
 | `/upload/beheren` | 2.14 (`103:854`) | 8.17 (`202:2891`) | `GET /api/uploads` · `DELETE /api/uploads/:id` | klaar (mobiel + 8.17 web)**********************  |
-| `/training/:id/bewerken` (dialog erbinnen) | 2.16 Afgelasten of verplaatsen (`185:1326`) | 8.12 (`202:2082`, dialog) | `POST /api/trainings/:id/{cancel,move}` | klaar (mobiel) |
+| `/training/:id/bewerken` (dialog erbinnen) | 2.16 Afgelasten of verplaatsen (`185:1326`) | 8.12 (`202:2082`, dialog) | `POST /api/trainings/:id/{cancel,move}` | klaar (mobiel + 8.12 web)******************************* |
 | `/training/:id/aanpassen/:athleteId` | 2.17 (`185:1360`) | 8.13 (`202:2288`, dialog) | `GET /api/trainings/:id/athletes/:athleteId` · `POST /api/trainings/:id/athletes/:athleteId/overrides` | klaar (mobiel) |
 
 2.15 "Eerste keer (coach)" is nu gebouwd: trigger is 0 groepen (client-side localStorage-vlag
@@ -498,3 +498,18 @@ Bijvangst: 3 van deze schermen (Login/Register/Age) kregen eerst per ongeluk de
 Rules of Hooks die crasht zodra `useIsDesktop()` live verandert (vensterbreedte over de
 1024px-grens, zonder page reload). Ontdekt en gefixt vóórdat het gecommit werd, door de
 vroege return na alle hooks te zetten, zoals elk ander scherm in deze retrofit al deed.
+
+`*******************************` 8.9 Planning – week kiezen, 8.11 Week kopiëren en 8.12
+Afgelasten of verplaatsen zijn nu ook volledig uitgevoerd. In plaats van 3 losse
+desktop-varianten te bouwen is het gedeelde `Dialog.tsx`-component zelf responsive gemaakt:
+gecentreerde kaart op laptop/web i.p.v. de mobiele bottom sheet, zelfde patroon als elk
+ander "modaal venster"-scherm in deze retrofit. Dat maakt in 1 keer `WeekPickerDialog.tsx`
+(8.9, nu ook vanuit `PlanningWeekDesktop.tsx`'s weeklabel te openen — stond er nog niet) en
+`CancelOrMoveDialog.tsx` (8.12, hergebruikte deze al sinds de 8.8-uitvoering) goed, en
+draagt bij aan 8.10 (`AddBlockDialog`/`ExerciseDialog`). 8.11 `WeekCopyDesktop.tsx` is een
+eigen pagina op dezelfde `/planning/week-kopieren`-route (net als 8.3/8.16/9.20) i.p.v.
+Figma's modaal venster over 8.8 heen; Figma's "Naar"-veld (1 doelweek) is bewust niet
+overgenomen — mobiel kan al naar meerdere weken tegelijk kopiëren (chip-selectie), dat
+zou anders een bestaande functie weggooien. Figma's "Zelfde atleten en groepen"-schakelaar
+is niet gebouwd: `POST /trainings/weeks/copy` kent geen los veld hiervoor, de kopie is
+altijd al gescopet op dezelfde `group_id` als de bronweek.

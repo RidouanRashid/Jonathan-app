@@ -59,7 +59,7 @@ export function WeekPlanning() {
   if (isDesktop) {
     return (
       <CoachLayout>
-        <PlanningWeekDesktop anchor={anchor} days={days} activeGroup={activeGroup} groups={groups} navigate={navigate} />
+        <PlanningWeekDesktop anchor={anchor} onAnchorChange={setAnchor} days={days} activeGroup={activeGroup} groups={groups} navigate={navigate} />
       </CoachLayout>
     )
   }

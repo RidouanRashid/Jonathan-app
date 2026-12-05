@@ -5,6 +5,7 @@ import { Tag, type TagVariant } from '../../components/Tag'
 import { apiFetch } from '../../lib/api'
 import { DAY_NAMES, weekLabel } from '../../lib/isoWeek'
 import { CancelOrMoveDialog } from './CancelOrMoveDialog'
+import { WeekPickerDialog } from './WeekPickerDialog'
 
 interface Training {
   id: number
@@ -38,12 +39,14 @@ const STATUS_LABEL: Record<Training['status'], string> = { concept: 'Concept', g
 // i.p.v. ernaartoe te navigeren — hergebruikt dezelfde /trainings-data als WeekPlanning.tsx.
 export function PlanningWeekDesktop({
   anchor,
+  onAnchorChange,
   days,
   activeGroup,
   groups,
   navigate,
 }: {
   anchor: Date
+  onAnchorChange: (date: Date) => void
   days: Array<{ date: Date; dateStr: string; training: Training | undefined }>
   activeGroup: number | null
   groups: Array<{ id: number; name: string }>
@@ -52,6 +55,7 @@ export function PlanningWeekDesktop({
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [detail, setDetail] = useState<TrainingDetail | null>(null)
   const [showCancelMove, setShowCancelMove] = useState(false)
+  const [showWeekPicker, setShowWeekPicker] = useState(false)
 
   useEffect(() => {
     if (selectedId === null) {
@@ -78,10 +82,10 @@ export function PlanningWeekDesktop({
       <div className="flex items-center gap-3">
         <div className="flex-1">
           <h1 className="font-heading text-[26px] font-bold">Planning</h1>
-          <p className="text-sm text-muted-2">
+          <button type="button" onClick={() => setShowWeekPicker(true)} className="text-sm font-semibold text-muted-2 underline decoration-dotted">
             {weekLabel(anchor)}
             {activeGroup ? ` · ${groups.find((g) => g.id === activeGroup)?.name ?? ''}` : ''}
-          </p>
+          </button>
         </div>
         <Button variant="outline" onClick={() => navigate('/planning/week-kopieren', { state: { groupId: activeGroup } })}>
           Week kopiëren
@@ -168,6 +172,16 @@ export function PlanningWeekDesktop({
           </div>
         )}
       </div>
+
+      {showWeekPicker && (
+        <WeekPickerDialog
+          onClose={() => setShowWeekPicker(false)}
+          onSelect={(weekStart) => {
+            onAnchorChange(weekStart)
+            setShowWeekPicker(false)
+          }}
+        />
+      )}
 
       {showCancelMove && selectedTraining && (
         <CancelOrMoveDialog
