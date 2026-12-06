@@ -634,3 +634,18 @@ client-only "Ik kijk eerst rond"-vlag). Stap 2 "Uitnodigen" linkt, net als stap 
 gedaan, exact zoals mobiel dat ook al deed (geen regressie, een bestaande beperking).
 Hiermee is het coach-sidebar-item "Overzicht" nu in 2 van de 3 staten (leeg/eerste-keer,
 gevuld) op desktop gedekt, met 8.7 "meldingen" als enige nog openstaande variant.
+
+**8.7 "Overzicht – meldingen" (`206:2453`) is bewust niet gebouwd.** De enige inhoud die dit
+scherm toevoegt aan het al-gebouwde 8.6 is 2 toast-achtige meldingen rechtsboven in beeld:
+"Melding klacht" en "Dagsamenvatting · 21:00". Die tweede is letterlijk hetzelfde als sectie
+6.4 "Coach – dagsamenvatting", die dit document zelf al als `fase 2` bestempelt (zie sectie
+6 hierboven) — en de app verstuurt nergens een echte browser-`Notification` (geen
+`new Notification(...)` ergens in de codebase; `POST /api/push/subscribe` uit 9.4 bestaat
+wel, maar niets stuurt er ooit iets naartoe). 8.7 nabouwen zou dus betekenen: ofwel een
+nep-toast tonen zonder echte trigger erachter (in strijd met de rest van deze hele
+retrofit, die nergens UI zonder werkende logica neerzet), ofwel een volledige
+push-infrastructuur bouwen (service-worker-push-handling + server-side triggers voor
+klachten en een dagelijkse 21:00-job) — en dat is precies het soort werk dat het project
+zelf al "fase 2 — later" noemt, niet een desktop-retrofit van bestaande mobiele
+functionaliteit. Dit is dus geen gat, maar een bewuste scope-grens, consistent met hoe
+sectie 6/7 al voor de rest van het project is afgebakend.
