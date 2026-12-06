@@ -102,7 +102,7 @@ training, waardoor die nergens in de weekweergave verscheen — nu krijgt een ni
 | `/groep/:id/uitnodigen` | 3.12 Atleten uitnodigen (`185:1424`) | onderdeel van 8.24 | `GET /api/groups/:id/join-link` · `POST /api/groups/join` | klaar (mobiel + 8.24 web)************************************ |
 | `/bericht-aan-groep` | 3.13 Bericht aan groep (`185:1643`) | 8.22 (`203:2665`) | `POST /api/groups/:id/messages` | klaar (mobiel + 8.22 web)*********************************** |
 | `/privacy` (coach) | 3.14 Privacy & account (`185:1691`) | onderdeel van 8.25 | `GET /api/privacy/my-data` · `POST /api/privacy/export` | klaar (mobiel) |
-| `/account/verwijderen` (coach) | — | 8.26 (`203:3445`) | `POST /api/account/delete` | klaar (mobiel) — zie sectie 5, gedeelde route |
+| `/account/verwijderen` (coach) | — | 8.26 (`203:3445`) | `POST /api/account/delete` | klaar (mobiel + 8.26/9.24 web)************************************* — zie sectie 5, gedeelde route |
 
 `**` Chat: alleen tekst; video-bijlagen en systeemberichten (audit-regel bij schema-wijziging) zijn in Figma
 gezien maar bewust niet gebouwd — zie `ChatBubble.tsx`.
@@ -178,7 +178,7 @@ in 5.3 Afronden – klachten.
 | `/opgeslagen-offline` | 5.17 (`187:1566`) | n.v.t. | — (lokale wachtrij) | todo (PWA-werk, zie 4.13) |
 | `/privacy` | 5.20 Privacy atleet (`188:1482`) · 3.14 Privacy coach (`185:1691`) | onderdeel van 9.21 | `GET/PUT /api/privacy-settings` | klaar (mobiel)********* |
 | `/privacy/mijn-gegevens` | gedeeld, geen eigen node | 9.22 | `GET /api/privacy/my-data` | klaar (mobiel) |
-| `/account/verwijderen` | 5.21 (`188:1529`) — gedeeld met coach | 9.24 (`206:3630`) | `POST /api/account/delete` | klaar (mobiel) |
+| `/account/verwijderen` | 5.21 (`188:1529`) — gedeeld met coach | 9.24 (`206:3630`) | `POST /api/account/delete` | klaar (mobiel + 8.26/9.24 web)************************************* |
 | `/instellingen` | 5.22 (`188:1546`) | onderdeel van 8.25/9.21 | `GET/PUT /api/athlete/settings` | klaar (mobiel) |
 | `/help` | 5.23 Help & contact (`188:1607`) — gedeeld met coach | 9.23 (`205:2836`) | — (statisch) | klaar (mobiel) |
 
@@ -604,3 +604,24 @@ Bijvangst: `sectie3-opvolgen.spec.ts`'s gedeelde coach-test zocht op laptop-view
 letterlijke mobiele tekst ("ATLETEN IN DEZE GROEP", "Laat scannen op de baan") op de nu
 samengevoegde 8.24-pagina. Gefixt met dezelfde viewport-afhankelijke aanpak als eerder voor
 `/atleten`.
+
+`*************************************` 8.26/9.24 "Account verwijderen" zijn nu ook
+volledig uitgevoerd — dit is al 1 gedeeld bestand tussen coach en atleet
+(`AccountDelete.tsx`), dus 1 nieuwe `AccountDeleteDesktop.tsx` (gecentreerde kaart i.p.v.
+Figma's modaal venster over Profiel heen) dekt allebei. De "Gevolgen"-lijst (alleen bij
+coaches; Figma's 9.24-mockup voor de atleet toont 'm niet) gebruikt echte aantallen via de
+al bestaande `GET /athletes` i.p.v. Figma's verzonnen voorbeeldgetallen (7 atleten/3
+groepen/12 trainingen) — geen nieuwe backend-velden nodig. Figma's "Spijt? Log binnen 7
+dagen in om het terug te draaien" is in beide varianten niet gebouwd:
+`deletion_requested_at` wordt nergens in de backend gelezen of teruggedraaid bij inloggen —
+die herstelfunctie bestaat gewoon niet (en zou ook geen 7 maar 30 dagen zijn, zie
+`PrivacyController::requestDeletion()`), dus die Figma-tekst zou feitelijk onjuist zijn.
+
+Bijvangst: de gedeelde `sectie5-profiel-privacy.spec.ts`-test struikelt op laptop-viewport
+al vóór `/account/verwijderen` wordt bereikt, op twee oudere, niet aan deze sessie
+gerelateerde gaten: de coach-`/profiel`-pagina toont niet de letterlijke tekst "Atleten
+vinden je hiermee", en de atleet-`/profiel`-pagina heeft geen knop "Privacy & account" (die
+functionaliteit zit daar vermoedelijk al los op het scherm, zonder die overgangsknop).
+Niet gefixt — zelfde categorie als de eerdere `/profiel`-bijvangsten bij 8.22/8.24. Een
+nieuwe, losstaande `tier5-web-account-verwijderen.spec.ts` test rechtstreeks de
+`/account/verwijderen`-route zonder via `/profiel` te navigeren, om dit gat te omzeilen.
