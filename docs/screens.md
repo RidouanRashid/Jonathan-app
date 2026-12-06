@@ -96,10 +96,10 @@ training, waardoor die nergens in de weekweergave verscheen — nu krijgt een ni
 | `/atleten` | 3.7 Atleten (`159:1133`) | 8.23 Atleten & groepen (`203:2819`) | `GET /api/athletes` | klaar (mobiel + 8.23 web)******************** |
 | `/atleet/:id` | 3.8 Atleetprofiel (`12:634`) | paneel binnen 8.23 | `GET /api/athletes/:id` | klaar (mobiel) |
 | `/koppelverzoeken` | 3.9 Koppelverzoeken (`12:727`) | onderdeel van 8.23 | `GET /api/links/requests` · `POST /api/links/:id/{accept,decline}` | klaar (mobiel) |
-| `/groep/nieuw` | geen eigen node, zie 2.15 stap 1 | — | `POST /api/groups` | klaar (mobiel)***** |
-| `/groep/:id/beheren` | 3.10 Groep beheren (`159:1253`) | 8.24 Groep beheren & uitnodigen (`203:3015`) | `GET/PUT /api/groups/:id` · `DELETE /api/groups/:id/members/:athleteId` | klaar (mobiel) |
+| `/groep/nieuw` | geen eigen node, zie 2.15 stap 1 | — | `POST /api/groups` | klaar (mobiel + 8.24 web)************************************ |
+| `/groep/:id/beheren` | 3.10 Groep beheren (`159:1253`) | 8.24 Groep beheren & uitnodigen (`203:3015`) | `GET/PUT /api/groups/:id` · `DELETE /api/groups/:id/members/:athleteId` | klaar (mobiel + 8.24 web)************************************ |
 | `/profiel` (coach) | 3.11 Profiel coach (`159:1324`) | 8.25 Profiel & instellingen (`203:3311`) | `GET/PUT /api/coach/profile` · `POST /api/profile/switch-role` | klaar (mobiel + 8.25 web)********************* |
-| `/groep/:id/uitnodigen` | 3.12 Atleten uitnodigen (`185:1424`) | onderdeel van 8.24 | `GET /api/groups/:id/join-link` · `POST /api/groups/join` | klaar (mobiel) |
+| `/groep/:id/uitnodigen` | 3.12 Atleten uitnodigen (`185:1424`) | onderdeel van 8.24 | `GET /api/groups/:id/join-link` · `POST /api/groups/join` | klaar (mobiel + 8.24 web)************************************ |
 | `/bericht-aan-groep` | 3.13 Bericht aan groep (`185:1643`) | 8.22 (`203:2665`) | `POST /api/groups/:id/messages` | klaar (mobiel + 8.22 web)*********************************** |
 | `/privacy` (coach) | 3.14 Privacy & account (`185:1691`) | onderdeel van 8.25 | `GET /api/privacy/my-data` · `POST /api/privacy/export` | klaar (mobiel) |
 | `/account/verwijderen` (coach) | — | 8.26 (`203:3445`) | `POST /api/account/delete` | klaar (mobiel) — zie sectie 5, gedeelde route |
@@ -586,3 +586,21 @@ dezelfde `/atleten`-pagina i.p.v. te navigeren naar `/atleet/:id` zoals mobiel d
 viewport-afhankelijke assertion in die test. De test struikelt daarna nog een keer op
 `/profiel` (desktop toont "SPECIALISATIES" blijkbaar anders) — dat is niet gefixt, verder
 weg van 8.22 en een apart, ouder scherm.
+
+`************************************` 8.24 Groep beheren & uitnodigen is nu ook volledig
+uitgevoerd: `GroupManageDesktop.tsx` legt "Groep beheren" (3.10) en "Atleten uitnodigen"
+(3.12) — op mobiel 2 losse routes — naast elkaar neer op 1 pagina, zoals Figma's 8.24 doet.
+`/groep/:id/uitnodigen` (`InviteAthletes.tsx`) redirect't op desktop naar
+`/groep/:id/beheren`, dat beide kolommen toont — zo blijven bestaande navigatiepunten
+(`AtletenDesktop.tsx`'s "Uitnodigen"-knop, `CoachProfile.tsx`'s "Atleten uitnodigen") werken
+zonder aanpassing. `/groep/nieuw` (aanmaken, geen groep-id nog) blijft op desktop een
+eenvoudige gecentreerde kaart zonder uitnodigen-kolom. Figma's "Direct in
+Sprintgroep"-schakelaar, "De link werkt 7 dagen"-tekst en "Link intrekken"-knop zijn niet
+gebouwd: `GroupController::joinLink()` maakt een permanente link zonder vervaldatum en
+zonder revoke-mogelijkheid, en instant-accept staat altijd aan (geen los veld om uit te
+zetten) — die Figma-teksten zouden feitelijk onjuist zijn over het bestaande gedrag.
+
+Bijvangst: `sectie3-opvolgen.spec.ts`'s gedeelde coach-test zocht op laptop-viewport nog
+letterlijke mobiele tekst ("ATLETEN IN DEZE GROEP", "Laat scannen op de baan") op de nu
+samengevoegde 8.24-pagina. Gefixt met dezelfde viewport-afhankelijke aanpak als eerder voor
+`/atleten`.

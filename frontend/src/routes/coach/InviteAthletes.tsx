@@ -4,12 +4,16 @@ import QRCode from 'qrcode'
 import { TopBar } from '../../components/TopBar'
 import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
+import { useIsDesktop } from '../../lib/useIsDesktop'
 
 // Figma 3.12 "Atleten uitnodigen" (node 185:1424). Instant-accept join-link + QR per groep
-// (zie 2.15/3.10/3.11 — allemaal dezelfde route, optioneel met groepscontext).
+// (zie 2.15/3.10/3.11 — allemaal dezelfde route, optioneel met groepscontext). Op
+// laptop/web hoort dit samen met 3.10 "Groep beheren" op 1 pagina (8.24): redirect naar
+// /groep/:id/beheren, dat de 2 kolommen naast elkaar toont (GroupManageDesktop.tsx).
 export function InviteAthletes() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [url, setUrl] = useState<string | null>(null)
   const [qr, setQr] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
@@ -21,6 +25,14 @@ export function InviteAthletes() {
       setQr(await QRCode.toDataURL(`https://coachatleet.app${res.url}`, { width: 150, margin: 1 }))
     })
   }, [id])
+
+  useEffect(() => {
+    if (isDesktop && id) {
+      navigate(`/groep/${id}/beheren`, { replace: true })
+    }
+  }, [isDesktop, id])
+
+  if (isDesktop) return null
 
   const fullLink = url ? `coachatleet.app${url}` : ''
 

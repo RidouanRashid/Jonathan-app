@@ -4,6 +4,9 @@ import { TopBar } from '../../components/TopBar'
 import { InputField } from '../../components/InputField'
 import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
+import { useIsDesktop } from '../../lib/useIsDesktop'
+import { GroupManageDesktop } from './GroupManageDesktop'
+import { CoachLayout } from './CoachLayout'
 
 interface GroupDetail {
   id: number
@@ -22,6 +25,7 @@ export function GroupManage() {
   const { id } = useParams()
   const isNew = id === undefined
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [group, setGroup] = useState<GroupDetail | null>(isNew ? EMPTY_GROUP : null)
   const [name, setName] = useState('')
 
@@ -57,6 +61,51 @@ export function GroupManage() {
   }
 
   if (!group) return null
+
+  if (isDesktop) {
+    if (isNew) {
+      return (
+        <CoachLayout>
+          <div className="flex h-screen items-center justify-center px-7 py-6 text-ink">
+            <div className="flex w-[420px] flex-col gap-3 rounded-[20px] border border-line bg-card p-7">
+              <h1 className="font-heading text-[22px] font-bold">Nieuwe groep</h1>
+              <label className="flex flex-col gap-1.5">
+                <span className="text-xs font-semibold text-muted-2">Naam van de groep</span>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Bijv. Sprintgroep"
+                  className="h-12 rounded-xl border border-line bg-white px-3.5 text-[15px]"
+                />
+              </label>
+              <Button variant="primary" disabled={name.trim() === ''} onClick={save}>
+                Groep aanmaken
+              </Button>
+            </div>
+          </div>
+        </CoachLayout>
+      )
+    }
+    return (
+      <CoachLayout>
+        <GroupManageDesktop
+          id={id!}
+          group={group}
+          navigate={navigate}
+          onSaved={async (fields) => {
+            await apiFetch(`/groups/${id}`, {
+              method: 'PUT',
+              body: JSON.stringify({
+                name: fields.name,
+                reminder_enabled: fields.reminderEnabled,
+                complaint_notify_enabled: fields.complaintNotifyEnabled,
+              }),
+            })
+          }}
+        />
+      </CoachLayout>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-bg px-6 pb-10 text-ink">

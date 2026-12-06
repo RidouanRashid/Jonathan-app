@@ -65,12 +65,15 @@ test('coach: afrondingen, klachten, presentie, chat, atleten, groep, profiel', a
   await page.getByText('Hoe ging de training?').waitFor()
   await shot(page, '3.6-chat-met-atleet')
 
+  // GroupManageDesktop.tsx (8.24) combineert "Groep beheren" en "Atleten uitnodigen" op 1
+  // pagina met andere letterlijke tekst dan de mobiele losse schermen (isDesktopViewport
+  // hierboven al bepaald bij de /atleten-stap).
   await page.goto(`/groep/${groupId}/beheren`)
-  await page.getByText('ATLETEN IN DEZE GROEP').waitFor()
+  await page.getByText(isDesktopViewport ? /Leden \(\d+\)/ : 'ATLETEN IN DEZE GROEP').waitFor()
   await shot(page, '3.10-groep-beheren')
 
   await page.goto(`/groep/${groupId}/uitnodigen`)
-  await page.getByText('Laat scannen op de baan').waitFor()
+  await page.getByText(isDesktopViewport ? 'Laat atleten de code scannen' : 'Laat scannen op de baan').waitFor()
   await shot(page, '3.12-atleten-uitnodigen')
 
   await page.goto('/bericht-aan-groep')
