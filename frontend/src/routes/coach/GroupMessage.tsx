@@ -5,6 +5,8 @@ import { Chip } from '../../components/Chip'
 import { InputField } from '../../components/InputField'
 import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
+import { useIsDesktop } from '../../lib/useIsDesktop'
+import { GroupMessageDesktop } from './GroupMessageDesktop'
 
 interface Group {
   id: number
@@ -18,6 +20,7 @@ const QUICK_PICKS = ['Training gaat niet door', 'Andere tijd', 'Neem … mee']
 // ieders eigen chat (zie ChatController::sendToGroup).
 export function GroupMessage() {
   const navigate = useNavigate()
+  const isDesktop = useIsDesktop()
   const [groups, setGroups] = useState<Group[]>([])
   const [selected, setSelected] = useState<number | null>(null)
   const [body, setBody] = useState('')
@@ -31,6 +34,10 @@ export function GroupMessage() {
   }, [])
 
   const activeGroup = groups.find((g) => g.id === selected)
+
+  if (isDesktop) {
+    return <GroupMessageDesktop navigate={navigate} />
+  }
 
   async function send() {
     if (!selected || !body.trim()) return

@@ -100,7 +100,7 @@ training, waardoor die nergens in de weekweergave verscheen — nu krijgt een ni
 | `/groep/:id/beheren` | 3.10 Groep beheren (`159:1253`) | 8.24 Groep beheren & uitnodigen (`203:3015`) | `GET/PUT /api/groups/:id` · `DELETE /api/groups/:id/members/:athleteId` | klaar (mobiel) |
 | `/profiel` (coach) | 3.11 Profiel coach (`159:1324`) | 8.25 Profiel & instellingen (`203:3311`) | `GET/PUT /api/coach/profile` · `POST /api/profile/switch-role` | klaar (mobiel + 8.25 web)********************* |
 | `/groep/:id/uitnodigen` | 3.12 Atleten uitnodigen (`185:1424`) | onderdeel van 8.24 | `GET /api/groups/:id/join-link` · `POST /api/groups/join` | klaar (mobiel) |
-| `/bericht-aan-groep` | 3.13 Bericht aan groep (`185:1643`) | 8.22 (`203:2665`) | `POST /api/groups/:id/messages` | klaar (mobiel) |
+| `/bericht-aan-groep` | 3.13 Bericht aan groep (`185:1643`) | 8.22 (`203:2665`) | `POST /api/groups/:id/messages` | klaar (mobiel + 8.22 web)*********************************** |
 | `/privacy` (coach) | 3.14 Privacy & account (`185:1691`) | onderdeel van 8.25 | `GET /api/privacy/my-data` · `POST /api/privacy/export` | klaar (mobiel) |
 | `/account/verwijderen` (coach) | — | 8.26 (`203:3445`) | `POST /api/account/delete` | klaar (mobiel) — zie sectie 5, gedeelde route |
 
@@ -568,3 +568,21 @@ de kolomnaam volgt Figma's "Aanwezig" label. Anders dan Figma's mockup heeft de 
 wél een eigen "Niet gedaan"-kolom: dat is een echte, al bestaande status (zie
 `Afronden.tsx`) die anders stilletjes uit de tabel zou verdwijnen terwijl de kolommen dan
 niet meer optellen tot "Gepland".
+
+`***********************************` 8.22 Bericht aan groep is nu ook volledig uitgevoerd:
+`GroupMessageDesktop.tsx` is een eigen, gecentreerde pagina op dezelfde
+`/bericht-aan-groep`-route (net als mobiel), i.p.v. Figma's modaal venster over 8.21 heen —
+zelfde patroon als elk ander modaal scherm in deze retrofit. Figma's extra
+"Individueel"/"Iedereen"-chips zijn niet gebouwd: `POST /groups/:id/messages` kan alleen
+naar een bestaande groep faniout'en, er bestaat geen "stuur naar één losse atleet" of
+"stuur naar al mijn atleten"-endpoint. Figma's "Als belangrijk markeren"-schakelaar is ook
+niet gebouwd: er is geen `is_important`-kolom op `messages` om op te slaan.
+
+Bijvangst: `sectie3-opvolgen.spec.ts`'s gedeelde coach-test liep hierdoor voor het eerst ook
+op het laptop-project, en struikelde daar op een ouder, niet aan deze sessie gerelateerd
+gat: `AtletenDesktop.tsx` (8.23, eerdere sessie) toont een atleetprofiel als paneel binnen
+dezelfde `/atleten`-pagina i.p.v. te navigeren naar `/atleet/:id` zoals mobiel doet, dus
+`page.waitForURL(/\/atleet\//)` timede altijd uit op laptop-viewport. Gefixt met een
+viewport-afhankelijke assertion in die test. De test struikelt daarna nog een keer op
+`/profiel` (desktop toont "SPECIALISATIES" blijkbaar anders) — dat is niet gefixt, verder
+weg van 8.22 en een apart, ouder scherm.

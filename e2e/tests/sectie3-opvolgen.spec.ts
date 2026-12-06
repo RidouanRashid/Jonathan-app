@@ -35,7 +35,14 @@ test('coach: afrondingen, klachten, presentie, chat, atleten, groep, profiel', a
   await shot(page, '3.7-atleten')
 
   await page.getByText('Sanne de Vries').click()
-  await page.waitForURL(/\/atleet\//)
+  // AtletenDesktop.tsx (8.23, laptop/web) toont het atleetprofiel als paneel binnen
+  // dezelfde /atleten-pagina i.p.v. te navigeren naar /atleet/:id zoals mobiel doet.
+  const isDesktopViewport = (page.viewportSize()?.width ?? 0) >= 1024
+  if (isDesktopViewport) {
+    await page.getByText('Laatste trainingen').waitFor()
+  } else {
+    await page.waitForURL(/\/atleet\//)
+  }
   await shot(page, '3.8-atleetprofiel')
 
   await page.goto('/afrondingen')
