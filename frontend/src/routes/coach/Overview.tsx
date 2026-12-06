@@ -7,6 +7,7 @@ import { useAuth } from '../../lib/AuthContext'
 import { toDateKey } from '../../lib/isoWeek'
 import { useIsDesktop } from '../../lib/useIsDesktop'
 import { CoachLayout } from './CoachLayout'
+import { OverviewFirstTimeDesktop } from './OverviewFirstTimeDesktop'
 
 interface Overview {
   coachName: string
@@ -61,6 +62,20 @@ export function Overview() {
   const todayLabel = new Date().toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'long' })
 
   if (groupCount === 0 && !dismissed) {
+    if (isDesktop) {
+      return (
+        <CoachLayout>
+          <OverviewFirstTimeDesktop
+            coachName={data?.coachName ?? user?.name ?? ''}
+            onDismiss={() => {
+              localStorage.setItem(DISMISS_KEY, '1')
+              setDismissed(true)
+            }}
+            navigate={navigate}
+          />
+        </CoachLayout>
+      )
+    }
     return (
       <CoachLayout>
         <div className="px-6 pt-12 text-ink">

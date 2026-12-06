@@ -37,7 +37,7 @@ altijd terug op de wachtwoordlink. Apple/Google-knoppen op `/inloggen` zijn zich
 
 | Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
 |---|---|---|---|---|
-| `/overzicht` | 2.1 Overzicht (coach) (`10:124`) · 2.15 Eerste keer, lege staat (`185:1259`) | 8.6 Overzicht (`201:1883`) · 8.7 meldingen (`206:2453`) · 8.5 Eerste keer (`201:1805`) | `GET /api/coach/overview` · `GET /api/groups` | klaar (mobiel + 8.6 web)**************** |
+| `/overzicht` | 2.1 Overzicht (coach) (`10:124`) · 2.15 Eerste keer, lege staat (`185:1259`) | 8.6 Overzicht (`201:1883`) · 8.7 meldingen (`206:2453`) · 8.5 Eerste keer (`201:1805`) | `GET /api/coach/overview` · `GET /api/groups` | klaar (mobiel + 8.6/8.5 web)************************************** |
 | `/planning` | 2.2 Weekplanning (`10:225`) | 8.8 Planning – week (`189:1503`) | `GET /api/trainings?week=&group_id=` | klaar (mobiel + 8.8 web)***************** |
 | `/planning` (dialog erbinnen) | 2.3 Week kiezen (`133:907`) | 8.9 (`201:2035`, dialog) | — (client datumlogica) | klaar (mobiel + 8.9 web)******************************* |
 | `/planning/week-kopieren` | 2.4 (`159:1386`) | 8.11 (`202:1879`, dialog) | `POST /api/trainings/weeks/copy` | klaar (mobiel + 8.11 web)******************************* |
@@ -625,3 +625,12 @@ functionaliteit zit daar vermoedelijk al los op het scherm, zonder die overgangs
 Niet gefixt — zelfde categorie als de eerdere `/profiel`-bijvangsten bij 8.22/8.24. Een
 nieuwe, losstaande `tier5-web-account-verwijderen.spec.ts` test rechtstreeks de
 `/account/verwijderen`-route zonder via `/profiel` te navigeren, om dit gat te omzeilen.
+
+`**************************************************` 8.5 "Eerste keer (coach)" is nu ook
+volledig uitgevoerd: `OverviewFirstTimeDesktop.tsx` legt de 3 stappen als kolommen naast
+elkaar neer i.p.v. mobiel's verticale lijst, zelfde trigger/logica als mobiel (0 groepen,
+client-only "Ik kijk eerst rond"-vlag). Stap 2 "Uitnodigen" linkt, net als stap 1, naar
+`/groep/nieuw` — er bestaat geen groep om atleten in uit te nodigen vóórdat stap 1 is
+gedaan, exact zoals mobiel dat ook al deed (geen regressie, een bestaande beperking).
+Hiermee is het coach-sidebar-item "Overzicht" nu in 2 van de 3 staten (leeg/eerste-keer,
+gevuld) op desktop gedekt, met 8.7 "meldingen" als enige nog openstaande variant.
