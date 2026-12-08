@@ -385,11 +385,24 @@ bestaat nergens een bulk-actie om gepubliceerde trainingen terug naar concept te
 de precieze afhandeling van al ingevulde afrondingen tijdens zo'n overgang is nooit
 uitgewerkt. Beide zijn nieuwe features, geen desktop-retrofit van iets bestaands.
 
-Twee bestaande bugs ontdekt tijdens het testen, los van deze retrofit (nog niet gefixt,
-hier alleen gemeld): (1) SheetJS leest een CSV-datumkolom als "2026-12-09" of "09/12/2026"
-als Excel-seriegetal i.p.v. als tekst (`parseSpreadsheetFile`'s `sheet_to_json` zonder
-`raw:false`), wat vastloopt op de DATE-kolom — treft elke CSV-upload met zo'n datumnotatie,
-niet alleen web. (2) "Tekst plakken"/PDF/foto-uploads leveren nooit een datum op
+Twee bestaande bugs ontdekt tijdens het testen, los van deze retrofit: (1) **Gefixt op
+2026-12-08**: SheetJS herkent een datumkolom (zowel uit een echte Excel-kolom als uit
+CSV-tekstsniffing) soms als datum en geeft dan het Excel-seriegetal terug i.p.v. leesbare
+tekst (bv. "2026-12-09" -> `46365.041666666664`), wat vastliep op de DATE-kolom bij
+`assign()` — trof elke Excel/CSV-upload met een herkende datumnotatie, niet alleen web.
+`parseSpreadsheetFile` (`frontend/src/lib/parseSpreadsheet.ts`) gebruikt nu `XLSX.SSF.
+format('yyyy-mm-dd', …)` om zo'n seriegetal terug om te zetten naar tekst via dezelfde
+kalenderberekening die Excel zelf gebruikt — bewust geen `Date`-object/`cellDates`, want die
+route loopt voor dit soort epoch-waarden (bv. een los tijd-only-seriegetal, geankerd op
+1899-12-30) tegen tijdzone-afhankelijke randgevallen aan; `SSF.format` rekent puur op het
+getal, dus geen tijdzone in het spel. Alleen de `date`-kolom wordt zo omgezet — `time` en de
+overige kolommen (die hier nooit als getal binnenkomen) blijven ongewijzigd. Gedekt door een
+nieuwe Vitest-unit-test (`frontend/src/lib/__tests__/parseSpreadsheet.test.ts`, bewust geen
+e2e: dit is zuiver client-side SheetJS-gedrag, geen backend/route-verandering) die zowel een
+CSV- als een echte Excel-datumkolom door de echte `parseSpreadsheetFile` haalt en controleert
+dat het resultaat "2026-12-09" is, niet een seriegetal — eerst bevestigd dat 'ie faalt tegen
+de oude code, dan pas de fix toegepast. (2) "Tekst plakken"/PDF/foto-uploads leveren nooit
+een datum op
 (`ScheduleRowParser` kent geen date/time-veld), en `UploadController::assign()` slaat rijen
 zonder datum stilzwijgend over (`WHERE parsed_date IS NOT NULL`) — er worden dus nooit
 echte trainingen aangemaakt voor die 3 bronnen, ook al meldt de API "x trainingen

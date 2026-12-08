@@ -8,12 +8,14 @@ async function shot(page: Page, name: string) {
 // hele flow (bron kiezen -> controleren -> toewijzen -> beheren) als eigen pagina's neer op
 // dezelfde routes als mobiel. De data komt rechtstreeks via POST /uploads met kant-en-klare
 // rows (zoals parseSpreadsheetFile die client-side zou opleveren) i.p.v. een echt bestand
-// door de browser te droppen — dat raakt twee bestaande, losstaande bugs (niet door deze
-// retrofit veroorzaakt, apart gemeld): SheetJS leest CSV-datums als "2026-12-09" als een
-// Excel-seriegetal, en "Tekst plakken"/PDF/foto-uploads leveren nooit een datum op
-// (ScheduleRowParser kent geen date/time-veld), waardoor assign() ze overslaat
-// (parsed_date IS NOT NULL). Dit bestand test dus de 8.14-8.17-schermen zelf, niet die
-// twee upstream parsers. Forceert het laptop-viewport en draait maar in 1 project.
+// door de browser te droppen — dat raakt een bestaande, losstaande bug (niet door deze
+// retrofit veroorzaakt, apart gemeld): "Tekst plakken"/PDF/foto-uploads leveren nooit een
+// datum op (ScheduleRowParser kent geen date/time-veld), waardoor assign() ze overslaat
+// (parsed_date IS NOT NULL). (SheetJS' CSV-datumkolom-als-seriegetal-bug is inmiddels
+// gefixt in parseSpreadsheetFile zelf, gedekt door een losse Vitest-test — zie
+// frontend/src/lib/__tests__/parseSpreadsheet.test.ts.) Dit bestand test dus de
+// 8.14-8.17-schermen zelf, niet de upstream parsers. Forceert het laptop-viewport en
+// draait maar in 1 project.
 test.use({ viewport: { width: 1600, height: 900 } })
 
 test('coach: laptop/web Uploaden-flow van bestand kiezen tot beheren', async ({ page }, testInfo) => {
