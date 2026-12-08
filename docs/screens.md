@@ -124,7 +124,7 @@ grafiek gewoon minder balkjes.
 | `/week` | 4.6 Week (`13:701`) | 9.6 (`193:1556`, gecombineerd paneel) · 9.14 Week & eerdere trainingen (`204:2776`) | `GET /api/athlete/trainings` | klaar (mobiel + 9.14 web)*********************** |
 | `/week/eerder` | 4.7 Eerdere trainingen (`144:963`) | onderdeel van 9.14 | `GET /api/athlete/trainings/history` | klaar (mobiel) |
 | `/training/:id/terugkijken` | 4.8 (`144:1104`) | 9.15 (`204:2908`) | `GET /api/athlete/trainings/:id/review` | klaar (mobiel + 9.15 web)*********************** |
-| `/afmelden` | 4.9 (`169:1331`) | 9.10 (`204:2477`, dialog) | `POST /api/trainings/:id/signout` | klaar (mobiel) |
+| `/afmelden` | 4.9 (`169:1331`) | 9.10 (`204:2477`, dialog) | `POST /api/trainings/:id/signout` | klaar (mobiel + 9.10 web)**************************************** |
 | `/klacht/vooraf` | 4.10 (`13:799`) | 9.11 (`206:3074`, dialog) | `POST /api/complaints` | klaar (mobiel)****** |
 | `/pr/invullen` | 4.12 (`159:1558`) | onderdeel van 9.20 | `POST /api/prs` | klaar (mobiel) |
 
@@ -668,3 +668,13 @@ Bugfix/uitbreiding (backend, puur additief): `AthleteTodayController::today()` s
 al `sr.*` (dus `schema_rows.id`) voor elke schema-rij, maar gaf dit veld nooit terug aan de
 frontend — nodig om per rij een resultaat op te slaan. Toegevoegd als `schemaRowId` in de
 JSON-respons; bestaande velden/gedrag blijven ongewijzigd.
+
+`****************************************` 9.10 "Afmelden" is nu ook volledig uitgevoerd:
+`SignOffDialog.tsx` is een dialoog over 9.6 heen i.p.v. apart op `/afmelden`, zelfde patroon
+als 9.8 — Figma's eigen "Afmelden ⟶ 9.6" bevestigt dit. Figma's 4 reden-chips (Ziek/
+Blessure/School of werk/Anders) zijn niet 1-op-1 gebouwd: `POST /trainings/:id/signout`
+accepteert alleen `ziek`/`kan_niet`/`later` (zelfde 3 als mobiel, zie `SignOff.tsx`) —
+"Blessure" en "Anders" bestaan niet als backend-reden, dus de 3 echte mobiele opties blijven
+hier gehandhaafd i.p.v. nieuwe labels te verzinnen die de backend niet kent. "Klacht of
+blessure" blijft, net als op mobiel, een link naar de aparte `/klacht/vooraf`-flow (9.11,
+nog niet op desktop gebouwd) i.p.v. dat hier te dupliceren.

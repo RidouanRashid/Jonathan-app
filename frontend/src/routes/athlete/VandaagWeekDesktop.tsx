@@ -6,6 +6,7 @@ import { apiFetch } from '../../lib/api'
 import { openChatWith } from '../../lib/chat'
 import { DAY_NAMES, isoWeekKey, startOfIsoWeek, toDateKey } from '../../lib/isoWeek'
 import { AfrondenExtendedDialog } from './AfrondenExtendedDialog'
+import { SignOffDialog } from './SignOffDialog'
 
 type Status = 'gedaan' | 'deels' | 'gestopt' | 'niet_gedaan'
 const STATUS_OPTIONS: Array<{ value: Status; label: string }> = [
@@ -90,6 +91,7 @@ export function VandaagWeekDesktop({
   const [saving, setSaving] = useState(false)
   const [sent, setSent] = useState(false)
   const [showExtended, setShowExtended] = useState(false)
+  const [showSignOff, setShowSignOff] = useState(false)
 
   useEffect(() => {
     apiFetch<{ trainings: WeekTraining[] }>(`/athlete/trainings?week=${isoWeekKey(new Date())}`).then((res) => setWeek(res.trainings))
@@ -231,7 +233,7 @@ export function VandaagWeekDesktop({
                   >
                     {status === 'gedaan' ? 'Versturen naar coach' : 'Details invullen'}
                   </Button>
-                  <Button variant="outline" className="w-full" onClick={() => navigate('/afmelden', { state: { trainingId: training.id } })}>
+                  <Button variant="outline" className="w-full" onClick={() => setShowSignOff(true)}>
                     Afmelden of klacht melden
                   </Button>
                   <button
@@ -286,6 +288,17 @@ export function VandaagWeekDesktop({
             setStatus(finalStatus)
             setShowExtended(false)
             setSent(true)
+            onSubmitted()
+          }}
+        />
+      )}
+      {showSignOff && (
+        <SignOffDialog
+          trainingId={training.id}
+          navigate={navigate}
+          onClose={() => setShowSignOff(false)}
+          onSignedOff={() => {
+            setShowSignOff(false)
             onSubmitted()
           }}
         />
