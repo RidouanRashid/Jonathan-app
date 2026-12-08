@@ -180,7 +180,7 @@ in 5.3 Afronden – klachten.
 | `/privacy/mijn-gegevens` | gedeeld, geen eigen node | 9.22 | `GET /api/privacy/my-data` | klaar (mobiel) |
 | `/account/verwijderen` | 5.21 (`188:1529`) — gedeeld met coach | 9.24 (`206:3630`) | `POST /api/account/delete` | klaar (mobiel + 8.26/9.24 web)************************************* |
 | `/instellingen` | 5.22 (`188:1546`) | onderdeel van 8.25/9.21 | `GET/PUT /api/athlete/settings` | klaar (mobiel) |
-| `/help` | 5.23 Help & contact (`188:1607`) — gedeeld met coach | 9.23 (`205:2836`) | — (statisch) | klaar (mobiel) |
+| `/help` | 5.23 Help & contact (`188:1607`) — gedeeld met coach | 9.23 (`205:2836`) | — (statisch) | klaar (mobiel + 9.23 web)****************************************** |
 
 `*************` Foto/video en camera (de andere 2 opties op dit scherm) zijn bewust niet
 gebouwd: dat vereist een nieuwe upload/opslag-voorziening voor chat-bijlagen die nergens
@@ -698,3 +698,21 @@ Bijvangst: `sectie4-vandaag.spec.ts`'s gedeelde atleet-test zocht op laptop-view
 letterlijke mobiele tekst ("Tik waar je het voelt", "Stuur naar coach") voor de nu
 dialoog-gebaseerde 9.11-stap. Gefixt met dezelfde viewport-afhankelijke aanpak als eerder
 voor `/atleten`/`/groep`.
+
+`**********************************************` 9.23 "Help & contact" is nu ook volledig
+uitgevoerd — **dit was het laatste nog openstaande Tier 5-scherm.** `HelpContactDesktop.tsx`
+is nieuw, maar `/help` was al 1 gedeeld bestand tussen coach en atleet (`HelpContact.tsx`,
+zonder rol-specifieke inhoud) — i.p.v. een `PrivacyRouter`-achtige rol-router (zoals
+`/privacy` heeft) kiest `HelpContact.tsx` hier gewoon de juiste laag (`CoachLayout` vs.
+`AthleteLayout`) op basis van `useAuth()`'s `isCoach`, dezelfde inhoud voor beide. Figma's
+"Contact"-paneel toont een echt formulier (Onderwerp/Bericht + "Versturen"), maar er bestaat
+geen backend-endpoint voor contactberichten — mobiel gebruikt 2 losse `mailto:`-links. Hier
+vullen de 2 velden een `mailto:`-link met vooraf ingevuld onderwerp/bericht i.p.v. een
+nep-formulier zonder werking: een echte verzend-actie via het al-bestaande mailto-
+mechanisme, geen nieuwe backend-mutatie.
+
+**Dit completeert Tier 5** (de laptop/web-retrofit, sectie 8 + 9, alle 50 schermen):
+iedere coach- en atleet-route heeft nu een passende laptop/web-weergave, op de bewust
+gedocumenteerde scope-grenzen na (8.7 "meldingen" — fase 2 pushmeldingen; diverse
+Figma-functies zonder backend-steun, elk apart gedocumenteerd bij het betreffende scherm
+hierboven).

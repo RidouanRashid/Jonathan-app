@@ -1,5 +1,10 @@
 import { useNavigate } from 'react-router-dom'
 import { TopBar } from '../components/TopBar'
+import { useAuth } from '../lib/AuthContext'
+import { useIsDesktop } from '../lib/useIsDesktop'
+import { HelpContactDesktop } from './HelpContactDesktop'
+import { CoachLayout } from './coach/CoachLayout'
+import { AthleteLayout } from './athlete/AthleteLayout'
 
 const FAQS = [
   'Hoe rond ik een training snel af?',
@@ -12,6 +17,17 @@ const FAQS = [
 // gevonden in het Figma-onderzoek).
 export function HelpContact() {
   const navigate = useNavigate()
+  const { user } = useAuth()
+  const isDesktop = useIsDesktop()
+
+  if (isDesktop) {
+    const Layout = user?.isCoach ? CoachLayout : AthleteLayout
+    return (
+      <Layout>
+        <HelpContactDesktop navigate={navigate} />
+      </Layout>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-bg px-6 pb-10 text-ink">
