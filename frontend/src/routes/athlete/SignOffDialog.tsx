@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import type { useNavigate } from 'react-router-dom'
 import { Dialog } from '../../components/Dialog'
 import { Chip } from '../../components/Chip'
 import { Button } from '../../components/Button'
@@ -23,12 +22,12 @@ export function SignOffDialog({
   trainingId,
   onClose,
   onSignedOff,
-  navigate,
+  onOpenComplaint,
 }: {
   trainingId: number
   onClose: () => void
   onSignedOff: () => void
-  navigate: ReturnType<typeof useNavigate>
+  onOpenComplaint: () => void
 }) {
   const [laterMinutes, setLaterMinutes] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
@@ -80,7 +79,7 @@ export function SignOffDialog({
         type="button"
         onClick={() => {
           onClose()
-          navigate('/klacht/vooraf', { state: { trainingId } })
+          onOpenComplaint()
         }}
         className="mt-3 flex min-h-9 w-full items-center gap-1.5 rounded-xl bg-accent-soft p-3 text-left"
       >

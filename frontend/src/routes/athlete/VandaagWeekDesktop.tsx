@@ -7,6 +7,7 @@ import { openChatWith } from '../../lib/chat'
 import { DAY_NAMES, isoWeekKey, startOfIsoWeek, toDateKey } from '../../lib/isoWeek'
 import { AfrondenExtendedDialog } from './AfrondenExtendedDialog'
 import { SignOffDialog } from './SignOffDialog'
+import { ComplaintVoorafDialog } from './ComplaintVoorafDialog'
 
 type Status = 'gedaan' | 'deels' | 'gestopt' | 'niet_gedaan'
 const STATUS_OPTIONS: Array<{ value: Status; label: string }> = [
@@ -92,6 +93,7 @@ export function VandaagWeekDesktop({
   const [sent, setSent] = useState(false)
   const [showExtended, setShowExtended] = useState(false)
   const [showSignOff, setShowSignOff] = useState(false)
+  const [showComplaintVooraf, setShowComplaintVooraf] = useState(false)
 
   useEffect(() => {
     apiFetch<{ trainings: WeekTraining[] }>(`/athlete/trainings?week=${isoWeekKey(new Date())}`).then((res) => setWeek(res.trainings))
@@ -238,7 +240,7 @@ export function VandaagWeekDesktop({
                   </Button>
                   <button
                     type="button"
-                    onClick={() => navigate('/klacht/vooraf', { state: { trainingId: training.id } })}
+                    onClick={() => setShowComplaintVooraf(true)}
                     className="flex min-h-9 items-center gap-1.5 text-[13px] font-bold text-accent"
                   >
                     Klacht melden zonder af te melden ›
@@ -295,13 +297,16 @@ export function VandaagWeekDesktop({
       {showSignOff && (
         <SignOffDialog
           trainingId={training.id}
-          navigate={navigate}
           onClose={() => setShowSignOff(false)}
           onSignedOff={() => {
             setShowSignOff(false)
             onSubmitted()
           }}
+          onOpenComplaint={() => setShowComplaintVooraf(true)}
         />
+      )}
+      {showComplaintVooraf && (
+        <ComplaintVoorafDialog trainingId={training.id} trainingTime={training.time} onClose={() => setShowComplaintVooraf(false)} />
       )}
     </div>
   )

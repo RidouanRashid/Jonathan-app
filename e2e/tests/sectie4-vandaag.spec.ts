@@ -64,17 +64,30 @@ test('atleet: vandaag-states, afmelden, klacht vooraf en PR invullen', async ({ 
   await page.getByRole('button', { name: 'Ongedaan maken' }).click()
   await page.getByText('Tempo 300m + kracht').first().waitFor()
 
-  // 4.10 Klacht vooraf.
+  // 4.10 Klacht vooraf. ComplaintVoorafDialog.tsx (9.11, laptop/web) is een dialoog over
+  // 9.6 heen i.p.v. apart op /klacht/vooraf, met andere letterlijke tekst dan mobiel.
+  const isDesktopViewport = (page.viewportSize()?.width ?? 0) >= 1024
   await page.getByRole('button', { name: 'Afmelden of klacht melden' }).click()
   await page.getByText('Klacht of blessure').click()
-  await page.getByText('Tik waar je het voelt').waitFor()
-  await shot(page, '4.10-klacht-vooraf')
-  await page.locator('.cursor-pointer').click({ position: { x: 20, y: 190 } })
-  await page.locator('button', { hasText: /^(Kuit|Scheen|Enkel|Voet)/ }).first().click()
-  await page.getByText('Hoeveel pijn?').waitFor()
-  await page.getByRole('button', { name: '6', exact: true }).click()
-  await page.getByRole('button', { name: 'Stuur naar coach' }).click()
-  await page.waitForURL('**/vandaag')
+  if (isDesktopViewport) {
+    const dialog = page.getByRole('dialog')
+    await dialog.getByRole('heading', { name: 'Klacht melden' }).waitFor()
+    await shot(page, '4.10-klacht-vooraf')
+    await dialog.locator('.cursor-pointer').first().click({ position: { x: 20, y: 190 } })
+    await dialog.locator('button', { hasText: /^(Kuit|Scheen|Enkel|Voet)/ }).first().click()
+    await dialog.getByText('Hoeveel pijn?').waitFor()
+    await dialog.getByRole('button', { name: '6', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Versturen' }).click()
+  } else {
+    await page.getByText('Tik waar je het voelt').waitFor()
+    await shot(page, '4.10-klacht-vooraf')
+    await page.locator('.cursor-pointer').click({ position: { x: 20, y: 190 } })
+    await page.locator('button', { hasText: /^(Kuit|Scheen|Enkel|Voet)/ }).first().click()
+    await page.getByText('Hoeveel pijn?').waitFor()
+    await page.getByRole('button', { name: '6', exact: true }).click()
+    await page.getByRole('button', { name: 'Stuur naar coach' }).click()
+    await page.waitForURL('**/vandaag')
+  }
 
   const complaints = await (await coachCtx.get('/api/athletes')).json()
   expect(complaints).toBeTruthy()

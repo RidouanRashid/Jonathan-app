@@ -125,7 +125,7 @@ grafiek gewoon minder balkjes.
 | `/week/eerder` | 4.7 Eerdere trainingen (`144:963`) | onderdeel van 9.14 | `GET /api/athlete/trainings/history` | klaar (mobiel) |
 | `/training/:id/terugkijken` | 4.8 (`144:1104`) | 9.15 (`204:2908`) | `GET /api/athlete/trainings/:id/review` | klaar (mobiel + 9.15 web)*********************** |
 | `/afmelden` | 4.9 (`169:1331`) | 9.10 (`204:2477`, dialog) | `POST /api/trainings/:id/signout` | klaar (mobiel + 9.10 web)**************************************** |
-| `/klacht/vooraf` | 4.10 (`13:799`) | 9.11 (`206:3074`, dialog) | `POST /api/complaints` | klaar (mobiel)****** |
+| `/klacht/vooraf` | 4.10 (`13:799`) | 9.11 (`206:3074`, dialog) | `POST /api/complaints` | klaar (mobiel + 9.11 web)***************************************** |
 | `/pr/invullen` | 4.12 (`159:1558`) | onderdeel van 9.20 | `POST /api/prs` | klaar (mobiel) |
 
 *(4.1 Coach zoeken en 4.15 Coach uitnodigen staan bij sectie 1.)*
@@ -678,3 +678,23 @@ accepteert alleen `ziek`/`kan_niet`/`later` (zelfde 3 als mobiel, zie `SignOff.t
 hier gehandhaafd i.p.v. nieuwe labels te verzinnen die de backend niet kent. "Klacht of
 blessure" blijft, net als op mobiel, een link naar de aparte `/klacht/vooraf`-flow (9.11,
 nog niet op desktop gebouwd) i.p.v. dat hier te dupliceren.
+
+`*****************************************` 9.11 "Klacht vooraf" is nu ook volledig
+uitgevoerd: `ComplaintVoorafDialog.tsx` is een dialoog over 9.6 heen i.p.v. apart op
+`/klacht/vooraf`, zelfde patroon als 9.8/9.10 — Figma's eigen "Versturen ⟶ 9.6" bevestigt
+dit. `SignOffDialog.tsx`'s "Klacht of blessure"-link opent deze dialoog nu rechtstreeks
+i.p.v. te navigeren. Figma's "Plotseling/Geleidelijk"-schakelaar is hier het volledige
+6-optie `kind`-veld (dezelfde set als overal elders in de app): `POST /api/complaints`
+ondersteunt dit veld al voor elke context, mobiel's `ComplaintVooraf.tsx` stuurde het
+alleen nooit mee — een veilige, bestaande-endpoint-uitbreiding. Figma's "Train je vandaag
+mee?" (Ja/Liever aangepast/Nee, ik meld me af) is niet gebouwd: dat is een andere indeling
+dan het echte `capability`-veld (alleen_kracht/alleen_loopwerk/niets), en "Nee, ik meld me
+af" zou een aparte afmeld-mutatie moeten combineren die deze endpoint niet doet — de 3 echte
+mobiele opties blijven hier gehandhaafd. Figma's infotekst over een escalatie naar een 2e
+coach na 1 uur is niet gebouwd: die functionaliteit bestaat nergens in de backend (alleen
+een losse `acknowledged_at`, zie 8.19, die hier niet aan de atleet getoond wordt).
+
+Bijvangst: `sectie4-vandaag.spec.ts`'s gedeelde atleet-test zocht op laptop-viewport nog
+letterlijke mobiele tekst ("Tik waar je het voelt", "Stuur naar coach") voor de nu
+dialoog-gebaseerde 9.11-stap. Gefixt met dezelfde viewport-afhankelijke aanpak als eerder
+voor `/atleten`/`/groep`.
