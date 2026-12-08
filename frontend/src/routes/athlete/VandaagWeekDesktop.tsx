@@ -5,6 +5,7 @@ import { Tag } from '../../components/Tag'
 import { apiFetch } from '../../lib/api'
 import { openChatWith } from '../../lib/chat'
 import { DAY_NAMES, isoWeekKey, startOfIsoWeek, toDateKey } from '../../lib/isoWeek'
+import { AfrondenExtendedDialog } from './AfrondenExtendedDialog'
 
 type Status = 'gedaan' | 'deels' | 'gestopt' | 'niet_gedaan'
 const STATUS_OPTIONS: Array<{ value: Status; label: string }> = [
@@ -30,6 +31,7 @@ interface ChatPreview {
   lastMessageFromMe: boolean | null
 }
 interface SchemaRowData {
+  schemaRowId: number
   seriesLabel: string | null
   volume: string | null
   intensity: string | null
@@ -68,7 +70,10 @@ const WEEK_STATUS_TAG: Record<string, { label: string; variant: 'accent' | 'succ
 
 // 9.6 "Vandaag en week" (node 193:1556): de laptop/web-variant combineert /vandaag, /week
 // en de "snelle" Afronden-stap (status + RPE) in 1 pagina i.p.v. 3 aparte mobiele routes —
-// alleen voor de "voor/na de training"-staat, zie Vandaag.tsx.
+// alleen voor de "voor/na de training"-staat, zie Vandaag.tsx. 9.8 "Afronden – uitgebreid"
+// (node 204:2178) voegt hier de uitgebreide velden (tijden/opmerking/klacht) toe als
+// dialoog i.p.v. mobiel's 4-staps-wizard: status/zwaarte blijven in dit paneel, zoals
+// Figma's "Opslaan ⟶ 9.6" al laat zien (sluit de dialoog, geen eigen "verzonden"-pagina).
 export function VandaagWeekDesktop({
   training,
   navigate,
@@ -84,6 +89,7 @@ export function VandaagWeekDesktop({
   const [effort, setEffort] = useState<number | null>(training.expectedEffort)
   const [saving, setSaving] = useState(false)
   const [sent, setSent] = useState(false)
+  const [showExtended, setShowExtended] = useState(false)
 
   useEffect(() => {
     apiFetch<{ trainings: WeekTraining[] }>(`/athlete/trainings?week=${isoWeekKey(new Date())}`).then((res) => setWeek(res.trainings))
@@ -189,7 +195,10 @@ export function VandaagWeekDesktop({
                       <button
                         key={opt.value}
                         type="button"
-                        onClick={() => setStatus(opt.value)}
+                        onClick={() => {
+                          setStatus(opt.value)
+                          if (opt.value !== 'gedaan') setShowExtended(true)
+                        }}
                         className={`rounded-full px-3 py-[7px] text-xs font-semibold ${status === opt.value ? 'bg-ink text-white' : 'bg-chip text-ink'}`}
                       >
                         {opt.label}
@@ -214,8 +223,13 @@ export function VandaagWeekDesktop({
                   {training.expectedEffort !== null && (
                     <p className="text-xs font-semibold text-accent-text">Voorgesteld: {training.expectedEffort}, zoals je coach verwachtte</p>
                   )}
-                  <Button variant="primary" className="w-full" disabled={saving || effort === null} onClick={submit}>
-                    Versturen naar coach
+                  <Button
+                    variant="primary"
+                    className="w-full"
+                    disabled={saving || effort === null}
+                    onClick={() => (status === 'gedaan' ? submit() : setShowExtended(true))}
+                  >
+                    {status === 'gedaan' ? 'Versturen naar coach' : 'Details invullen'}
                   </Button>
                   <Button variant="outline" className="w-full" onClick={() => navigate('/afmelden', { state: { trainingId: training.id } })}>
                     Afmelden of klacht melden
@@ -260,6 +274,22 @@ export function VandaagWeekDesktop({
           </div>
         </div>
       </div>
+
+      {showExtended && (
+        <AfrondenExtendedDialog
+          trainingId={training.id}
+          status={status}
+          effort={effort}
+          blocks={training.blocks}
+          onClose={() => setShowExtended(false)}
+          onSubmitted={(finalStatus) => {
+            setStatus(finalStatus)
+            setShowExtended(false)
+            setSent(true)
+            onSubmitted()
+          }}
+        />
+      )}
     </div>
   )
 }

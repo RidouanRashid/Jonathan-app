@@ -128,6 +128,26 @@ final class AthleteTodayControllerTest extends DatabaseTestCase
         self::assertStringContainsString('100 kg', $result['body']['training']['blocks'][0]['reconciledNote']);
     }
 
+    public function testTodayIncludesSchemaRowIdForResultSubmission(): void
+    {
+        $coachId = $this->makeCoach();
+        $athleteId = $this->makeAthlete();
+        $this->link($coachId, $athleteId, 'accepted');
+        $trainingId = $this->assignTraining($coachId, $athleteId, date('Y-m-d'), ['training_time' => '23:59']);
+
+        $this->pdo->prepare("INSERT INTO blocks (training_id, title, block_type, sort_order) VALUES (?, 'Baan', 'baan', 0)")->execute([$trainingId]);
+        $blockId = (int) $this->pdo->lastInsertId();
+        $this->pdo->prepare("INSERT INTO exercises (block_id, name, intensity_type, sort_order) VALUES (?, '300m', 'time', 0)")->execute([$blockId]);
+        $exerciseId = (int) $this->pdo->lastInsertId();
+        $this->pdo->prepare("INSERT INTO schema_rows (exercise_id, sort_order) VALUES (?, 0)")->execute([$exerciseId]);
+        $schemaRowId = (int) $this->pdo->lastInsertId();
+
+        $this->loginAs($athleteId);
+        $result = $this->capture(static fn () => AthleteTodayController::today());
+
+        self::assertSame($schemaRowId, $result['body']['training']['blocks'][0]['exercises'][0]['rows'][0]['schemaRowId']);
+    }
+
     public function testSignoffRequiresAssignmentAndValidReason(): void
     {
         $coachId = $this->makeCoach();

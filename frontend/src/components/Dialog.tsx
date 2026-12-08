@@ -10,16 +10,19 @@ import { useIsDesktop } from '../lib/useIsDesktop'
 interface DialogProps {
   onClose: () => void
   children: ReactNode
+  // 9.8 "Afronden – uitgebreid" (AfrondenExtendedDialog.tsx) heeft 2 kolommen en past niet
+  // in de standaard 480px-kaart; andere bestaande aanroepers blijven ongewijzigd op 480px.
+  desktopWidthClassName?: string
 }
 
-export function Dialog({ onClose, children }: DialogProps) {
+export function Dialog({ onClose, children, desktopWidthClassName = 'w-[480px]' }: DialogProps) {
   const isDesktop = useIsDesktop()
 
   if (isDesktop) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/60" onClick={onClose}>
         <div
-          className="max-h-[85vh] w-[480px] overflow-y-auto rounded-[20px] border border-line bg-card p-7"
+          className={`max-h-[85vh] overflow-y-auto rounded-[20px] border border-line bg-card p-7 ${desktopWidthClassName}`}
           onClick={(e) => e.stopPropagation()}
           role="dialog"
           aria-modal="true"

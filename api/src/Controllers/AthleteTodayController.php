@@ -344,6 +344,7 @@ final class AthleteTodayController
                 $exerciseList[] = [
                     'name' => $exercise['name'],
                     'rows' => array_map(static fn (array $r) => [
+                        'schemaRowId' => (int) $r['id'],
                         'seriesLabel' => $r['series_label'],
                         'volume' => $r['override_volume'] ?? $r['volume'],
                         'intensity' => $r['override_intensity'] ?? $r['intensity'],

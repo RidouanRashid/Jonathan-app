@@ -14,6 +14,7 @@ import { VandaagWeekDesktop } from './VandaagWeekDesktop'
 import { AfgelastDesktop, AfgemeldDesktop, RustdagDesktop, WachtenOpCoachDesktop } from './VandaagStatesDesktop'
 
 interface SchemaRowData {
+  schemaRowId: number
   seriesLabel: string | null
   volume: string | null
   intensity: string | null

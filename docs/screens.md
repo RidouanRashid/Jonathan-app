@@ -162,7 +162,7 @@ in 5.3 Afronden – klachten.
 
 | Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
 |---|---|---|---|---|
-| `/afronden/:trainingId` | 5.1 snel (`156:1153`) · 5.2 hoe ging het (`14:608`) · 5.3 klachten (`14:808`) · 5.4 resultaten (`14:685`) · 5.5 versturen (`14:906`) · 5.6 Verzonden (`14:957`) | 9.8 Afronden – uitgebreid (`204:2178`) · 9.9 Vandaag – afgerond (`206:2917`) | `POST /api/completions` · `POST /api/complaints` | klaar (mobiel)******** |
+| `/afronden/:trainingId` | 5.1 snel (`156:1153`) · 5.2 hoe ging het (`14:608`) · 5.3 klachten (`14:808`) · 5.4 resultaten (`14:685`) · 5.5 versturen (`14:906`) · 5.6 Verzonden (`14:957`) | 9.8 Afronden – uitgebreid (`204:2178`) · 9.9 Vandaag – afgerond (`206:2917`) | `POST /api/completions` · `POST /api/complaints` | klaar (mobiel + 9.8/9.9 web)*************************************** |
 | `/afronden/opgeslagen` | 5.17 opgeslagen zonder internet | — | — (lokale `localStorage`-wachtrij) | klaar (mobiel)******** |
 | `/nog-invullen` | 5.7 (`169:1472`) | onderdeel van `/vandaag` / `/afrondingen` | `GET /api/athlete/pending-completions` | klaar (mobiel) |
 | `/chat` | 5.18 Chats (`187:1588`) | 9.16 Chat (`205:2352`) | `GET /api/chats` | klaar (mobiel + 9.16 web)******* ************************ |
@@ -626,7 +626,7 @@ Niet gefixt — zelfde categorie als de eerdere `/profiel`-bijvangsten bij 8.22/
 nieuwe, losstaande `tier5-web-account-verwijderen.spec.ts` test rechtstreeks de
 `/account/verwijderen`-route zonder via `/profiel` te navigeren, om dit gat te omzeilen.
 
-`**************************************************` 8.5 "Eerste keer (coach)" is nu ook
+`**************************************` 8.5 "Eerste keer (coach)" is nu ook
 volledig uitgevoerd: `OverviewFirstTimeDesktop.tsx` legt de 3 stappen als kolommen naast
 elkaar neer i.p.v. mobiel's verticale lijst, zelfde trigger/logica als mobiel (0 groepen,
 client-only "Ik kijk eerst rond"-vlag). Stap 2 "Uitnodigen" linkt, net als stap 1, naar
@@ -649,3 +649,22 @@ klachten en een dagelijkse 21:00-job) — en dat is precies het soort werk dat h
 zelf al "fase 2 — later" noemt, niet een desktop-retrofit van bestaande mobiele
 functionaliteit. Dit is dus geen gat, maar een bewuste scope-grens, consistent met hoe
 sectie 6/7 al voor de rest van het project is afgebakend.
+
+`***************************************` 9.8 "Afronden – uitgebreid" is nu ook volledig
+uitgevoerd (en completeert daarmee ook 9.9, al gedekt via het bestaande
+`VandaagWeekDesktop.tsx`). Figma legt mobiel's 4-staps-wizard (`Afronden.tsx`:
+hoe_ging_het/klachten/resultaten/versturen) samen in 1 dialoog
+(`AfrondenExtendedDialog.tsx`) over het al-gebouwde 9.6 heen — Figma's eigen "Opslaan ⟶ 9.6"
+bevestigt dit letterlijk: de dialoog sluit en keert terug naar 9.6, geen eigen
+"verzonden"-pagina nodig op desktop. Status/zwaarte blijven in het "Na de training"-paneel
+van 9.6 (al gebouwd); de dialoog voegt alleen de uitgebreide velden toe (tijden per
+schema-rij, opmerking, optionele klacht met lichaamskaart). Het gedeelde `Dialog.tsx` kreeg
+een optionele `desktopWidthClassName`-prop (`w-[920px]` hier i.p.v. de standaard 480px) om
+dit 2-koloms-formulier te laten passen, zonder de 480px-breedte van bestaande aanroepers te
+raken. Figma's apart "Gestopt bij"-veld is niet gebouwd: geen backend-veld hiervoor (mobiel
+heeft 'm ook niet — welke tijd-velden leeg blijven toont al impliciet waar gestopt werd).
+
+Bugfix/uitbreiding (backend, puur additief): `AthleteTodayController::today()` selecteerde
+al `sr.*` (dus `schema_rows.id`) voor elke schema-rij, maar gaf dit veld nooit terug aan de
+frontend — nodig om per rij een resultaat op te slaan. Toegevoegd als `schemaRowId` in de
+JSON-respons; bestaande velden/gedrag blijven ongewijzigd.
