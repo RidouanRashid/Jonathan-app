@@ -31,8 +31,16 @@ test('coach: schema uploaden via tekst plakken, controleren en toewijzen', async
   await page.getByPlaceholder('Volume').fill('2x')
   await page.getByPlaceholder('Doel').fill('Rustig')
   await page.getByPlaceholder('Rust').fill('0:00')
-  await page.getByRole('button', { name: 'Opslaan' }).click()
+  await page.getByRole('button', { name: 'Opslaan', exact: true }).click()
   await page.getByText('2 klaar').waitFor()
+
+  // "Tekst plakken" levert nooit een datum op (ScheduleRowParser kent geen date/time-veld)
+  // — zonder de datum hier in te vullen slaat assign() beide rijen stilzwijgend over en
+  // worden er 0 trainingen aangemaakt, ook al meldt de API succes. Regressietest voor die
+  // eerder gevonden, nu gefixte bug.
+  await page.getByLabel('Datum').fill('2026-12-10')
+  await page.getByRole('button', { name: 'Datum opslaan' }).click()
+  await page.getByText('2026-12-10').waitFor()
 
   await page.getByRole('button', { name: 'Verder naar toewijzen' }).click()
   await page.waitForURL(/\/upload\/\d+\/toewijzen/)
@@ -40,7 +48,7 @@ test('coach: schema uploaden via tekst plakken, controleren en toewijzen', async
   await shot(page, '2.13-toewijzen-en-publiceren')
 
   await page.getByRole('button', { name: 'Publiceren' }).click()
-  await page.getByText(/trainingen aangemaakt/).waitFor()
+  await page.getByText('1 trainingen aangemaakt.').waitFor()
   await page.waitForURL('**/planning')
 
   await page.goto('/upload/beheren')

@@ -401,14 +401,25 @@ nieuwe Vitest-unit-test (`frontend/src/lib/__tests__/parseSpreadsheet.test.ts`, 
 e2e: dit is zuiver client-side SheetJS-gedrag, geen backend/route-verandering) die zowel een
 CSV- als een echte Excel-datumkolom door de echte `parseSpreadsheetFile` haalt en controleert
 dat het resultaat "2026-12-09" is, niet een seriegetal — eerst bevestigd dat 'ie faalt tegen
-de oude code, dan pas de fix toegepast. (2) "Tekst plakken"/PDF/foto-uploads leveren nooit
-een datum op
-(`ScheduleRowParser` kent geen date/time-veld), en `UploadController::assign()` slaat rijen
-zonder datum stilzwijgend over (`WHERE parsed_date IS NOT NULL`) — er worden dus nooit
-echte trainingen aangemaakt voor die 3 bronnen, ook al meldt de API "x trainingen
-aangemaakt". De bestaande mobiele e2e-test (`sectie2-upload.spec.ts`) controleert dit nooit
-(checkt alleen of de tekst "trainingen aangemaakt" verschijnt, niet het aantal of een
-groepstoewijzing), dus dit bleef tot nu toe onopgemerkt.
+de oude code, dan pas de fix toegepast. (2) **Gefixt op 2026-12-08**: "Tekst plakken"/PDF/
+foto-uploads leveren nooit een datum op (`ScheduleRowParser` kent geen date/time-veld), en
+`UploadController::assign()` sloeg rijen zonder datum stilzwijgend over (`WHERE parsed_date
+IS NOT NULL`) — er werden dus nooit echte trainingen aangemaakt voor die 3 bronnen, ook al
+meldde de API "x trainingen aangemaakt" (x=0). Voor deze 3 bronnen heeft elke rij altijd
+dezelfde (ontbrekende) datum, dus `show()` groepeert ze altijd in precies 1 "Onbekende
+datum"-groep. `UploadController::updateRow()` accepteerde `date`/`time` al langer (nodig om
+een los verkeerd-herkend veld te corrigeren), alleen riep de UI 'm nooit met een datum aan —
+geen nieuwe backend-mutatie nodig. `UploadReview.tsx` (mobiel) en `UploadReviewDesktop.tsx`
+(8.15) tonen nu, alléén wanneer een groep `date === null` heeft, een datum/tijd-invoerveld +
+"Datum opslaan"-knop die `PUT /upload-rows/:id` voor elke rij in die groep aanroept. Figma's
+eigen 2.11/2.12-mockups (nodes `11:359`/`11:419`) tonen uitsluitend het Excel-happy-path (elke
+rij heeft al een datum) en specificeren geen "onbekende datum"-state — dit is dus een
+toegevoegde, niet in Figma getekende invoer, bewust gekozen omdat de bestaande mutatie het al
+ondersteunde en zonder deze invoer 3 van de 4 upload-bronnen volledig onbruikbaar waren (0%
+succes, geen edge case). De bestaande mobiele e2e-test (`sectie2-upload.spec.ts`) controleerde
+dit nooit (checkte alleen of de tekst "trainingen aangemaakt" verschijnt, niet het aantal of
+een groepstoewijzing) — uitgebreid met het echt invullen van de datum en een assertie op
+"1 trainingen aangemaakt." (eerst bevestigd dat de test faalt tegen de oude code).
 
 `***********************` Atleet `/week` (9.14) en `/training/:id/terugkijken` (9.15) zijn
 nu ook volledig uitgevoerd — de eerste stap in sectie 9. `WeekDesktop.tsx` legt "Deze week"

@@ -33,6 +33,7 @@ export function UploadReview() {
   const [trainings, setTrainings] = useState<TrainingGroup[]>([])
   const [expanded, setExpanded] = useState<number | null>(null)
   const [edits, setEdits] = useState<Record<number, Partial<Row>>>({})
+  const [groupDates, setGroupDates] = useState<Record<number, { date: string; time: string }>>({})
 
   async function load() {
     const data = await apiFetch<{ filename: string; trainings: TrainingGroup[] }>(`/uploads/${id}`)
@@ -57,6 +58,22 @@ export function UploadReview() {
       delete next[row.id]
       return next
     })
+    load()
+  }
+
+  // "Tekst plakken"/PDF/foto leveren nooit een datum op (ScheduleRowParser kent geen
+  // date/time-veld) — zonder dit zou assign() deze rijen altijd stilzwijgend overslaan.
+  // Hergebruikt de al bestaande PUT /upload-rows/:id (die date/time al accepteerde, alleen
+  // nooit vanuit de UI aangeroepen) om in één keer alle rijen in de "Onbekende datum"-groep
+  // dezelfde datum te geven.
+  async function saveGroupDate(ti: number, training: TrainingGroup) {
+    const draft = groupDates[ti]
+    if (!draft?.date) return
+    await Promise.all(
+      training.rows.map((row) =>
+        apiFetch(`/upload-rows/${row.id}`, { method: 'PUT', body: JSON.stringify({ date: draft.date, time: draft.time || undefined }) }),
+      ),
+    )
     load()
   }
 
@@ -94,6 +111,37 @@ export function UploadReview() {
 
                 {expanded === ti && (
                   <div className="mt-2 flex flex-col gap-2">
+                    {training.date === null && (
+                      <div className="flex flex-col gap-2 rounded-lg border-[1.5px] border-warn-line bg-warn-soft p-2">
+                        <p className="text-xs font-semibold text-muted-2">
+                          Geen datum gevonden in dit bestand — vul de datum in om er trainingen van te maken
+                        </p>
+                        <div className="flex gap-2">
+                          <InputField
+                            label="Datum"
+                            type="date"
+                            state="controleren"
+                            value={groupDates[ti]?.date ?? ''}
+                            onChange={(e) => setGroupDates((p) => ({ ...p, [ti]: { date: e.target.value, time: p[ti]?.time ?? '' } }))}
+                          />
+                          <InputField
+                            label="Tijd (optioneel)"
+                            type="time"
+                            state="controleren"
+                            value={groupDates[ti]?.time ?? ''}
+                            onChange={(e) => setGroupDates((p) => ({ ...p, [ti]: { date: p[ti]?.date ?? '', time: e.target.value } }))}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          disabled={!groupDates[ti]?.date}
+                          onClick={() => saveGroupDate(ti, training)}
+                          className="text-xs font-semibold text-accent disabled:opacity-40"
+                        >
+                          Datum opslaan
+                        </button>
+                      </div>
+                    )}
                     {training.rows.map((row) => (
                       <div key={row.id} className="border-t border-divider pt-2 text-sm">
                         {row.needsReview ? (

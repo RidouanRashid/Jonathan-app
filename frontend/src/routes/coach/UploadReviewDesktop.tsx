@@ -40,6 +40,7 @@ export function UploadReviewDesktop({
 }) {
   const [selected, setSelected] = useState(0)
   const [edits, setEdits] = useState<Record<number, Partial<Row>>>({})
+  const [groupDate, setGroupDate] = useState<{ date: string; time: string }>({ date: '', time: '' })
 
   const allRows = trainings.flatMap((t) => t.rows)
   const reviewCount = allRows.filter((r) => r.needsReview).length
@@ -54,6 +55,21 @@ export function UploadReviewDesktop({
       delete next[row.id]
       return next
     })
+    onReload()
+  }
+
+  // Zelfde reden als UploadReview.tsx (mobiel): "Tekst plakken"/PDF/foto leveren nooit een
+  // datum op, dus zonder dit slaat assign() deze rijen altijd stilzwijgend over. Hergebruikt
+  // de al bestaande PUT /upload-rows/:id (die date/time al accepteerde) voor alle rijen in de
+  // "Onbekende datum"-groep tegelijk.
+  async function saveGroupDate(training: TrainingGroup) {
+    if (!groupDate.date) return
+    await Promise.all(
+      training.rows.map((row) =>
+        apiFetch(`/upload-rows/${row.id}`, { method: 'PUT', body: JSON.stringify({ date: groupDate.date, time: groupDate.time || undefined }) }),
+      ),
+    )
+    setGroupDate({ date: '', time: '' })
     onReload()
   }
 
@@ -120,6 +136,37 @@ export function UploadReviewDesktop({
               {current.date ?? 'Onbekende datum'}
               {current.time ? ` · ${current.time.slice(0, 5)}` : ''}
             </p>
+            {current.date === null && (
+              <div className="flex flex-col gap-2 rounded-xl border-[1.5px] border-warn-line bg-warn-soft p-3">
+                <p className="text-xs font-semibold text-muted-2">
+                  Geen datum gevonden in dit bestand — vul de datum in om er trainingen van te maken
+                </p>
+                <div className="flex gap-2">
+                  <InputField
+                    label="Datum"
+                    type="date"
+                    state="controleren"
+                    value={groupDate.date}
+                    onChange={(e) => setGroupDate((p) => ({ ...p, date: e.target.value }))}
+                  />
+                  <InputField
+                    label="Tijd (optioneel)"
+                    type="time"
+                    state="controleren"
+                    value={groupDate.time}
+                    onChange={(e) => setGroupDate((p) => ({ ...p, time: e.target.value }))}
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={!groupDate.date}
+                  onClick={() => saveGroupDate(current)}
+                  className="text-xs font-bold text-accent disabled:opacity-40"
+                >
+                  Datum opslaan
+                </button>
+              </div>
+            )}
             {current.rows.map((row) => (
               <div key={row.id} className="border-t border-divider pt-3 text-sm first:border-t-0 first:pt-0">
                 {row.needsReview ? (
