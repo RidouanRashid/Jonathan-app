@@ -22,6 +22,8 @@ Ochtendcheck `135:1087`, Koppelingen `135:998`) wordt **niet gebouwd**.
 | `/ontgrendelen` | 1.5 Snel ontgrendelen (`169:1224`) | n.v.t. | — (client-only, zie opmerking) | klaar (mobiel)* |
 | `/onboarding/leeftijd` | 1.6 Leeftijd en ouder (`183:1227`) | 9.1 (`206:2622`) | `POST /api/onboarding/age` | klaar (mobiel + 9.1 web)****************************** |
 | `/onboarding/toestemming-klachten` | 1.7 Toestemming klachtgegevens (`183:1255`) | 9.2 (`206:2642`) | `POST /api/onboarding/consent/health` | klaar (mobiel + 9.2 web)****************************** |
+| `/onboarding/toestemming-onder-16` | 1.11 Toestemming – onder 16 (`247:2600`), vervangt 1.7 voor <16 | geen apart web-node, hergebruikt `OnboardingCardLayout` | `POST /api/onboarding/consent/parent/resend` | klaar (mobiel + web)************************************************* |
+| `/toestemming-ouder` | geen Figma-node (ouder-landingspagina achter de mail-link) | — | `POST /api/onboarding/consent/parent` | klaar************************************************** |
 | `/onboarding/meldingen` | 1.8 Meldingen toestaan (`183:1303`) | 9.4 (`206:2674`) | `POST /api/push/subscribe` | klaar (mobiel + 9.4 web)****************************** |
 | `/wachtwoord-vergeten` | 1.9 (`183:1345`) | 8.3 (`203:2025`) | `POST /api/auth/password/forgot` | klaar (mobiel + 8.3 web)****************************** |
 | `/wachtwoord-vergeten/verzonden` | 1.10 Check je mail (`183:1366`) | 8.4 (`206:2389`) | — | klaar (mobiel + 8.4 web)****************************** |
@@ -120,7 +122,7 @@ grafiek gewoon minder balkjes.
 
 | Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
 |---|---|---|---|---|
-| `/vandaag` | 4.2 wachten op coach (`159:1496`) · 4.3 vóór de training (`13:560`) · 4.4 na de training (`156:1236`) · 4.5 rustdag (`159:1447`) · 4.11 afgemeld (`169:1369`) · 4.13 zonder internet (`186:1412`) · 4.14 afgelast (`186:1412`) · 4.16 donkere modus (`186:1487`) | 9.5 wachten op coach (`206:2699`) · 9.6 Vandaag en week (`193:1556`) · 9.7 na de training (`206:2758`) · 9.9 afgerond (`206:2917`) · 9.12 rustdag (`206:2996`) · 9.13 afgelast (`204:2696`) | `GET /api/athlete/today` | klaar (mobiel + 9.6/9.5/9.12/9.13 web)***** ***************************** |
+| `/vandaag` | 4.2 wachten op coach (`159:1496`) · 4.3 vóór de training (`13:560`) · 4.4 na de training (`156:1236`) · 4.5 rustdag (`159:1447`) · 4.11 afgemeld (`169:1369`) · 4.13 zonder internet (`186:1412`) · 4.14 afgelast (`186:1412`) · 4.16 donkere modus (`186:1487`) · 4.19 wachten op ouder (`249:2784`) · 1.15 Je bent 16 (`247:2812`, overlay) | 9.5 wachten op coach (`206:2699`) · 9.6 Vandaag en week (`193:1556`) · 9.7 na de training (`206:2758`) · 9.9 afgerond (`206:2917`) · 9.12 rustdag (`206:2996`) · 9.13 afgelast (`204:2696`) · 9.31 wachten op ouder (`254:3858`) · 9.35 Je bent 16 (`254:4225`, overlay) | `GET /api/athlete/today` · `POST /api/onboarding/consent/parent/resend` | klaar (mobiel + 9.6/9.5/9.12/9.13/9.31/9.35 web)`***************************************************` |
 | `/week` | 4.6 Week (`13:701`) | 9.6 (`193:1556`, gecombineerd paneel) · 9.14 Week & eerdere trainingen (`204:2776`) | `GET /api/athlete/trainings` | klaar (mobiel + 9.14 web)*********************** |
 | `/week/eerder` | 4.7 Eerdere trainingen (`144:963`) | onderdeel van 9.14 | `GET /api/athlete/trainings/history` | klaar (mobiel) |
 | `/training/:id/terugkijken` | 4.8 (`144:1104`) | 9.15 (`204:2908`) | `GET /api/athlete/trainings/:id/review` | klaar (mobiel + 9.15 web)*********************** |
@@ -802,3 +804,61 @@ scherm — valt voorlopig terug op de al bestaande generieke "Verwerken is mislu
 programmatisch gegenereerde minimale lege PDF (`e2e/fixtures/leeg-schema.pdf`, geen
 tekst-laag) die écht door de browser wordt geüpload (`setInputFiles`) — de eerste e2e-test in
 deze hele retrofit die een echt bestand door de upload-flow haalt i.p.v. de API te omzeilen.
+
+`*************************************************` 1.11 "Toestemming – onder 16" (`247:2600`)
+is nu gebouwd (mobiel + web, zelfde inhoud via de bestaande `OnboardingCardLayout`) en vervangt
+1.7 voor atleten <16 — een minderjarige kan wettelijk niet zelf akkoord gaan met het opslaan van
+de eigen gezondheidsgegevens, de ouder doet dat. De volledige backend hiervoor (`Onboarding
+Controller::setAge/sendParentConsentMail/confirmParentConsent`, `verification_tokens`,
+`users.parent_email/parent_consent_at`) bestond al vóór deze sessie, maar was vanuit de UI
+nooit bereikbaar: `Age.tsx`/`AgeDesktop.tsx` stuurden een minderjarige atleet altijd gewoon door
+naar 1.7, alsof die zelf toestemming kon geven. Nu stuurt `Age.tsx`/`AgeDesktop.tsx` een
+minderjarige naar `/onboarding/toestemming-onder-16` i.p.v. `/onboarding/toestemming-klachten`.
+Nieuw, puur additief: `POST /api/onboarding/consent/parent/resend` ("Mail opnieuw sturen naar
+je ouder" — gebruikt altijd de eigen, al opgeslagen `parent_email` van de ingelogde atleet,
+nooit een adres uit de request, om misbruik te voorkomen).
+
+Nieuw gebouwd: een landingspagina op `/toestemming-ouder?token=...` voor de ouder zelf (geen
+Figma-node voor gevonden — 1.11's eigen "Uitleg"-tekst verwijst naar "een mail (10.1)", maar er
+bestaat geen sectie 10 in het Figma-bestand). Zonder deze pagina was de al bestaande
+`POST /api/onboarding/consent/parent` nooit bereikbaar en kon een ouder dus **nooit** echt
+toestemming geven — dit was dus geen cosmetische aanvulling maar de ontbrekende schakel die de
+hele bestaande backend-flow functioneel maakte. Geen inlog nodig (de ouder heeft geen account),
+geen TopBar/Sidebar (buiten de normale ingelogde navigatie).
+
+4.19/9.31 "Vandaag – wachten op ouder" (`249:2784`/`254:3858`) tonen een banner + een "NA
+AKKOORD VAN JE OUDER"-lijst (Chat/Klacht, met slotjes) zodra `GET /api/athlete/today` een
+nieuw, puur additief veld `awaitingParentConsent` teruggeeft (minderjarig + `parent_email` gezet
++ `parent_consent_at` nog leeg) — gebruikt dezelfde `state`-discriminator als de rest van
+`/vandaag`, verandert die zelf niet. Bewust beperkt tot de dagelijkse hoofdcase
+(`voor_de_training`/`na_de_training`): bij rust/wachten-op-coach/afgelast/afgemeld blijft die
+staat's eigen scherm leidend, geen losse 4.19-variant daarvan gebouwd. De 2 "op slot"-rijen
+(Chat/Klacht) zijn hier bewust **informatief**, geen echte blokkade van de bestaande Chat-tab of
+`/afmelden`-flow — Figma specificeert niet wat er gebeurt als je daar toch naartoe navigeert
+terwijl dit scherm actief is, dus geen nieuwe toegangscontrole verzonnen die nergens anders in
+de app bestaat. Figma's eigen training-kaart linkt naar "4.3" (de normale weergave) — net als
+elders in dit Figma-bestand is dat een prototype-only demo-link, hier dus bewust niet klikbaar
+gemaakt (zou de hele beperking zinloos maken). Kleine, veilige backend-aanvulling:
+`AthleteTodayController::trainingDetail()` selecteerde al `coach_name` via de bestaande JOIN,
+maar gaf het nooit terug — toegevoegd als `coachName`.
+
+1.15 "Je bent 16" (`247:2812`) / 9.35 (web, zelfde inhoud) verschijnt eenmalig als overlay op
+`/vandaag` zodra `parentConsentAt` niet-leeg is (de atleet registreerde ooit als minderjarige en
+kreeg ouderlijke toestemming) én de huidige leeftijd nu >=16 is — client-side getriggerd en
+gedismisst via localStorage (zelfde patroon als "Eerste keer", `coach/Overview.tsx`), geen
+backend-vlag nodig. Figma's 2 schakelaars ("Klachten en blessures"/"Ziekmeldingen") zijn hier
+bewust niet-interactief: Figma toont ze alleen als "nu aan"-status, de enige echte actie is "Zo
+houden", en dat muteert niets — de bestaande toestemming blijft gewoon staan. Wie iets wil
+uitzetten doet dat al via het bestaande Privacy & account-scherm, niet via dit eenmalige
+transitiescherm.
+
+**Bijvangst, écht gefixt (geen regressie van deze sessie, al veel langer aanwezig)**:
+`RegisterDesktop.tsx` (8.2) negeerde de rolkeuze van `/welkom` volledig en begon altijd op "Ik
+ben coach" (`useState(true)` zonder ooit `location.state.role` te lezen) — elke atleet die via
+een gedeelde `/welkom`-link naar de webregistratie kwam, kreeg dus een coach-formulier te zien.
+Nu leest de segment-toggle `location.state.role` als startwaarde (blijft daarna gewoon lokale
+state, de toggle werkt ongewijzigd). Ontdekt doordat `sectie1-onboarding.spec.ts`'s mobiele
+atleet-registratietest voor het eerst ook op de laptop-viewport bleek te draaien (geen
+`test.skip`-guard) en daar op `/overzicht` in plaats van `/onboarding/leeftijd` belandde — die
+test is nu bewust mobiel-only gemaakt (zelfde minderjarige-flow op desktop zit al apart en
+volledig in `tier5-web-auth.spec.ts`).

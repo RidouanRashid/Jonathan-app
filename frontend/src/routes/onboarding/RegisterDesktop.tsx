@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { useNavigate } from 'react-router-dom'
+import { useLocation, type useNavigate } from 'react-router-dom'
 import { InputField } from '../../components/InputField'
 import { Checkbox } from '../../components/Checkbox'
 import { Button } from '../../components/Button'
@@ -9,12 +9,17 @@ import { useAuth } from '../../lib/AuthContext'
 import { AuthSplitLayout } from './AuthSplitLayout'
 
 // 8.2 "Account aanmaken" (node 201:1746). Mobiel kiest de rol op een los scherm vooraf
-// (1.1 Welkom) en geeft 'm door via navigatie-state; web slaat /welkom over (begint bij
-// /inloggen), dus hier zit de rolkeuze zelf op het formulier als segment, met eigen lokale
-// state i.p.v. navigatie-state.
+// (1.1 Welkom) en geeft 'm door via navigatie-state; web slaat /welkom meestal over (begint
+// bij /inloggen), dus hier zit de rolkeuze ook zelf op het formulier als segment. Eerder
+// negeerde dit scherm `location.state.role` volledig en begon altijd op "Ik ben coach" —
+// echte bug: wie via /welkom (bv. een gedeelde link) toch "Ik ben atleet" had gekozen, kreeg
+// hier alsnog het coach-formulier. Nu gebruikt de segment-toggle die state als startwaarde,
+// maar blijft net zo goed met eigen lokale state verder (de toggle overschrijft 'm gewoon).
 export function RegisterDesktop({ navigate }: { navigate: ReturnType<typeof useNavigate> }) {
   const { refresh } = useAuth()
-  const [isCoach, setIsCoach] = useState(true)
+  const location = useLocation()
+  const initialRole = (location.state as { role?: 'athlete' | 'coach' } | null)?.role
+  const [isCoach, setIsCoach] = useState(initialRole !== 'athlete')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')

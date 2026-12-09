@@ -24,6 +24,19 @@ final class AthleteTodayController
         }
         $pdo = Database::connection();
 
+        // 4.19/9.31 "Vandaag – wachten op ouder": een minderjarige (<16) wiens ouder nog geen
+        // toestemming gaf (zie 1.11/OnboardingController) kan het schema wél zien en afronden,
+        // maar krijgt dit als extra banner op elke staat hieronder — additief, verandert
+        // `state` zelf niet.
+        $consentUser = $pdo->prepare('SELECT birth_date, parent_email, parent_consent_at FROM users WHERE id = ?');
+        $consentUser->execute([$athleteId]);
+        $consentRow = $consentUser->fetch();
+        $awaitingParentConsent = $consentRow !== false
+            && $consentRow['birth_date'] !== null
+            && $consentRow['parent_email'] !== null
+            && $consentRow['parent_consent_at'] === null
+            && (new \DateTimeImmutable($consentRow['birth_date']))->diff(new \DateTimeImmutable())->y < 16;
+
         $accepted = $pdo->prepare("SELECT 1 FROM coach_athlete_links WHERE athlete_id = ? AND status = 'accepted' LIMIT 1");
         $accepted->execute([$athleteId]);
         if ($accepted->fetch() === false) {
@@ -38,6 +51,7 @@ final class AthleteTodayController
                 'state' => 'wachten_op_coach',
                 'pendingLinkId' => $row !== false ? (int) $row['id'] : null,
                 'coachName' => $row !== false ? $row['name'] : null,
+                'awaitingParentConsent' => $awaitingParentConsent,
             ]);
             return;
         }
@@ -58,6 +72,7 @@ final class AthleteTodayController
                 'state' => 'rust',
                 'nextTraining' => self::nextTraining($pdo, $athleteId),
                 'openstaand' => self::openstaand($pdo, $athleteId),
+                'awaitingParentConsent' => $awaitingParentConsent,
             ]);
             return;
         }
@@ -75,6 +90,7 @@ final class AthleteTodayController
                     'coachName' => $trainingRow['coach_name'],
                 ],
                 'nextTraining' => self::nextTraining($pdo, $athleteId),
+                'awaitingParentConsent' => $awaitingParentConsent,
             ]);
             return;
         }
@@ -94,6 +110,7 @@ final class AthleteTodayController
                 'coachName' => $trainingRow['coach_name'],
                 'submittedAt' => $completionRow['submitted_at'],
                 'nextTraining' => self::nextTraining($pdo, $athleteId),
+                'awaitingParentConsent' => $awaitingParentConsent,
             ]);
             return;
         }
@@ -111,6 +128,7 @@ final class AthleteTodayController
             'state' => $isAfter ? 'na_de_training' : 'voor_de_training',
             'training' => self::trainingDetail($pdo, $trainingRow, $athleteId),
             'openstaand' => $isAfter ? null : self::openstaand($pdo, $athleteId),
+            'awaitingParentConsent' => $awaitingParentConsent,
         ]);
     }
 
@@ -373,6 +391,7 @@ final class AthleteTodayController
             'location' => $trainingRow['location'],
             'isCompetition' => (bool) $trainingRow['is_competition'],
             'coachId' => (int) $trainingRow['created_by_coach_id'],
+            'coachName' => $trainingRow['coach_name'],
             'expectedEffort' => $trainingRow['expected_effort'] !== null ? (int) $trainingRow['expected_effort'] : null,
             'blocks' => $blockList,
         ];

@@ -114,4 +114,42 @@ final class OnboardingControllerTest extends DatabaseTestCase
         self::assertSame(400, $result['status']);
         self::assertSame('invalid_or_expired_token', $result['body']['error']);
     }
+
+    public function testResendParentConsentCreatesNewToken(): void
+    {
+        $userId = $this->createUser('jong4@voorbeeld.nl', 'wachtwoord123', 'Jong Atleet 4');
+        $this->pdo->prepare('UPDATE users SET birth_date = ?, parent_email = ? WHERE id = ?')
+            ->execute([(new DateTimeImmutable('-14 years'))->format('Y-m-d'), 'ouder4@voorbeeld.nl', $userId]);
+        $this->loginAs($userId);
+
+        $result = $this->capture(static fn () => OnboardingController::resendParentConsent());
+
+        self::assertSame(200, $result['status']);
+        $stmt = $this->pdo->prepare("SELECT COUNT(*) FROM verification_tokens WHERE user_id = ? AND type = 'parent_consent'");
+        $stmt->execute([$userId]);
+        self::assertSame('1', (string) $stmt->fetchColumn());
+    }
+
+    public function testResendParentConsentFailsWithoutPendingConsent(): void
+    {
+        $userId = $this->createUser('volwassen2@voorbeeld.nl', 'wachtwoord123', 'Volwassen Atleet 2');
+        $this->loginAs($userId);
+
+        $result = $this->capture(static fn () => OnboardingController::resendParentConsent());
+
+        self::assertSame(422, $result['status']);
+        self::assertSame('no_pending_parent_consent', $result['body']['error']);
+    }
+
+    public function testResendParentConsentFailsAfterAlreadyConsented(): void
+    {
+        $userId = $this->createUser('jong5@voorbeeld.nl', 'wachtwoord123', 'Jong Atleet 5');
+        $this->pdo->prepare('UPDATE users SET birth_date = ?, parent_email = ?, parent_consent_at = NOW() WHERE id = ?')
+            ->execute([(new DateTimeImmutable('-14 years'))->format('Y-m-d'), 'ouder5@voorbeeld.nl', $userId]);
+        $this->loginAs($userId);
+
+        $result = $this->capture(static fn () => OnboardingController::resendParentConsent());
+
+        self::assertSame(422, $result['status']);
+    }
 }

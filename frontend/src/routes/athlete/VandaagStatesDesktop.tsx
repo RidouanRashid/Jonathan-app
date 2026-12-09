@@ -145,6 +145,62 @@ export function AfgelastDesktop({
   )
 }
 
+// 9.31 "Vandaag – wachten op ouder" (node 254:3858). Figma's eigen training-kaart linkt naar
+// "4.3"/de normale weergave — net als elders in dit Figma-bestand is dat een prototype-only
+// demo-link, geen echte uitweg uit de beperking, dus hier bewust niet klikbaar gemaakt.
+export function WachtenOpOuderDesktop({
+  training,
+  onResend,
+  resent,
+}: {
+  training: { title: string; time: string | null; coachName: string | null }
+  onResend: () => void
+  resent: boolean
+}) {
+  return (
+    <div className="flex h-screen flex-col px-7 py-6 text-ink">
+      <h1 className="font-heading text-[28px] font-bold">Vandaag</h1>
+      <div className="mt-4 flex min-h-0 flex-1 gap-4">
+        <div className="flex flex-1 flex-col gap-3.5 rounded-2xl border border-line bg-card p-7">
+          <div className="flex items-center gap-3 rounded-[14px] bg-accent-soft px-4 py-3.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-card" aria-hidden="true">✉</span>
+            <span className="flex-1">
+              <span className="block text-sm font-semibold text-accent-text">Je ouder heeft nog niet gereageerd</span>
+              <span className="block text-xs text-muted">Tot dan kun je je schema zien en afronden</span>
+            </span>
+          </div>
+
+          <div className="rounded-[14px] bg-bg px-4 py-3.5">
+            <p className="text-xs font-bold text-accent">{training.time?.slice(0, 5)} · Baan</p>
+            <p className="font-heading text-xl font-bold">{training.title}</p>
+            {training.coachName && <p className="text-sm text-muted-2">{training.coachName}</p>}
+          </div>
+
+          <p className="text-xs font-bold uppercase tracking-wide text-muted">Na akkoord van je ouder</p>
+          <div className="divide-y divide-divider rounded-[14px] border border-line">
+            <div className="flex items-center gap-2.5 px-3.5 py-3">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-subtle" aria-hidden="true">🔒</span>
+              <span className="text-sm font-semibold text-muted-2">Chat met {training.coachName?.split(' ')[0] ?? 'je coach'}</span>
+            </div>
+            <div className="flex items-center gap-2.5 px-3.5 py-3">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-subtle" aria-hidden="true">🔒</span>
+              <span>
+                <span className="block text-sm font-semibold text-muted-2">Klacht of ziekmelding</span>
+                <span className="block text-xs text-muted">Afmelden kan wel, zonder reden</span>
+              </span>
+            </div>
+          </div>
+
+          <button type="button" onClick={onResend} className="text-left text-[13px] font-bold text-accent">
+            {resent ? 'Mail opnieuw verstuurd naar je ouder' : 'Mail opnieuw sturen naar je ouder'}
+          </button>
+        </div>
+        <WeekSidePanel title="Deze week" />
+      </div>
+    </div>
+  )
+}
+
 // Geen apart Figma-nummer voor "afgemeld" in sectie 9 (wel 9.5/9.12/9.13) — qua opzet
 // hergebruikt dit dezelfde kaart + "Deze week"-paneel structuur als die drie, consistent
 // gehouden i.p.v. losstaand ontworpen.

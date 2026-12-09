@@ -52,6 +52,7 @@ $router->post('/api/auth/password/reset', [AuthController::class, 'resetPassword
 $router->post('/api/onboarding/age', [OnboardingController::class, 'setAge']);
 $router->post('/api/onboarding/consent/health', [OnboardingController::class, 'setHealthConsent']);
 $router->post('/api/onboarding/consent/parent', [OnboardingController::class, 'confirmParentConsent']);
+$router->post('/api/onboarding/consent/parent/resend', [OnboardingController::class, 'resendParentConsent']);
 
 $router->post('/api/push/subscribe', [PushController::class, 'subscribe']);
 

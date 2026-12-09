@@ -8,6 +8,8 @@ import { Login } from './routes/onboarding/Login'
 import { QuickUnlock } from './routes/onboarding/QuickUnlock'
 import { Age } from './routes/onboarding/Age'
 import { HealthConsent } from './routes/onboarding/HealthConsent'
+import { ParentConsentPending } from './routes/onboarding/ParentConsentPending'
+import { ParentConsentConfirm } from './routes/onboarding/ParentConsentConfirm'
 import { NotificationsPrompt } from './routes/onboarding/NotificationsPrompt'
 import { ForgotPassword } from './routes/onboarding/ForgotPassword'
 import { CheckEmail } from './routes/onboarding/CheckEmail'
@@ -86,9 +88,11 @@ export default function App() {
         <Route path="/ontgrendelen" element={<QuickUnlock />} />
         <Route path="/onboarding/leeftijd" element={<Age />} />
         <Route path="/onboarding/toestemming-klachten" element={<HealthConsent />} />
+        <Route path="/onboarding/toestemming-onder-16" element={<ParentConsentPending />} />
         <Route path="/onboarding/meldingen" element={<NotificationsPrompt />} />
         <Route path="/wachtwoord-vergeten" element={<ForgotPassword />} />
         <Route path="/wachtwoord-vergeten/verzonden" element={<CheckEmail />} />
+        <Route path="/toestemming-ouder" element={<ParentConsentConfirm />} />
         <Route path="/coach-zoeken" element={<FindCoach />} />
 
         {/* Sectie 2 — coach: plannen & uploaden (zie docs/screens.md) */}

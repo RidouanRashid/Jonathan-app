@@ -72,6 +72,36 @@ final class AthleteTodayControllerTest extends DatabaseTestCase
 
         self::assertSame('rust', $result['body']['state']);
         self::assertNotNull($result['body']['nextTraining']);
+        self::assertFalse($result['body']['awaitingParentConsent']);
+    }
+
+    // 4.19/9.31 "Vandaag – wachten op ouder".
+    public function testTodayFlagsAwaitingParentConsentForMinorWithoutConsent(): void
+    {
+        $coachId = $this->makeCoach();
+        $athleteId = $this->makeAthlete('minderjarig@voorbeeld.nl');
+        $this->link($coachId, $athleteId, 'accepted');
+        $this->pdo->prepare('UPDATE users SET birth_date = ?, parent_email = ? WHERE id = ?')
+            ->execute([date('Y-m-d', strtotime('-14 years')), 'ouder@voorbeeld.nl', $athleteId]);
+
+        $this->loginAs($athleteId);
+        $result = $this->capture(static fn () => AthleteTodayController::today());
+
+        self::assertTrue($result['body']['awaitingParentConsent']);
+    }
+
+    public function testTodayDoesNotFlagAwaitingParentConsentOnceGranted(): void
+    {
+        $coachId = $this->makeCoach();
+        $athleteId = $this->makeAthlete('minderjarig2@voorbeeld.nl');
+        $this->link($coachId, $athleteId, 'accepted');
+        $this->pdo->prepare('UPDATE users SET birth_date = ?, parent_email = ?, parent_consent_at = NOW() WHERE id = ?')
+            ->execute([date('Y-m-d', strtotime('-14 years')), 'ouder2@voorbeeld.nl', $athleteId]);
+
+        $this->loginAs($athleteId);
+        $result = $this->capture(static fn () => AthleteTodayController::today());
+
+        self::assertFalse($result['body']['awaitingParentConsent']);
     }
 
     public function testTodayShowsAfgelastWithCancelMessage(): void

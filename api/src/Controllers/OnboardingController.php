@@ -80,6 +80,30 @@ final class OnboardingController
         );
     }
 
+    // 1.11/4.19/9.31 "Mail opnieuw sturen naar je ouder" — gebruikt de eigen, al opgeslagen
+    // parent_email van de ingelogde atleet (nooit een e-mailadres uit de request), zodat dit
+    // niet misbruikt kan worden om naar een willekeurig adres te mailen.
+    public static function resendParentConsent(): void
+    {
+        $userId = Auth::requireLogin();
+        if ($userId === null) {
+            return;
+        }
+
+        $pdo = Database::connection();
+        $stmt = $pdo->prepare('SELECT parent_email, parent_consent_at FROM users WHERE id = ?');
+        $stmt->execute([$userId]);
+        $row = $stmt->fetch();
+
+        if ($row === false || $row['parent_email'] === null || $row['parent_consent_at'] !== null) {
+            Response::error('no_pending_parent_consent', 422);
+            return;
+        }
+
+        self::sendParentConsentMail($pdo, $userId, (string) $row['parent_email']);
+        Response::json(['status' => 'ok']);
+    }
+
     public static function confirmParentConsent(): void
     {
         $input = Json::body();

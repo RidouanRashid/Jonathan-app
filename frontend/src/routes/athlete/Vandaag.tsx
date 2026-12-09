@@ -11,7 +11,8 @@ import { toDateKey } from '../../lib/isoWeek'
 import { useIsDesktop } from '../../lib/useIsDesktop'
 import { AthleteLayout } from './AthleteLayout'
 import { VandaagWeekDesktop } from './VandaagWeekDesktop'
-import { AfgelastDesktop, AfgemeldDesktop, RustdagDesktop, WachtenOpCoachDesktop } from './VandaagStatesDesktop'
+import { AfgelastDesktop, AfgemeldDesktop, RustdagDesktop, WachtenOpCoachDesktop, WachtenOpOuderDesktop } from './VandaagStatesDesktop'
+import { JeBent16 } from './JeBent16'
 
 interface SchemaRowData {
   schemaRowId: number
@@ -43,6 +44,7 @@ interface TrainingDetail {
   isCompetition: boolean
   coachId: number
   expectedEffort: number | null
+  coachName: string | null
   blocks: BlockData[]
 }
 interface NextTraining {
@@ -58,7 +60,7 @@ interface Openstaand {
   date: string
 }
 
-type TodayResponse =
+type TodayResponse = { awaitingParentConsent: boolean } & (
   | { state: 'wachten_op_coach'; pendingLinkId: number | null; coachName: string | null }
   | { state: 'rust'; nextTraining: NextTraining | null; openstaand: Openstaand | null }
   | {
@@ -86,6 +88,7 @@ type TodayResponse =
       nextTraining: NextTraining | null
     }
   | { state: 'voor_de_training' | 'na_de_training'; training: TrainingDetail; openstaand: Openstaand | null }
+)
 
 const SIGNOFF_LABEL: Record<string, string> = { ziek: 'ziek', kan_niet: 'kan niet', later: 'kom later' }
 
@@ -108,12 +111,51 @@ function countdownLabel(date: string, time: string | null): string {
 
 const TODAY_CACHE_KEY = 'coach-atleet:vandaag-cache'
 
+const JE_BENT_16_KEY = 'coach-atleet:je-bent-16-gezien'
+
+// Figma 1.15 "Je bent 16": `parentConsentAt` niet-null betekent dat deze atleet ooit als
+// minderjarige registreerde en een ouder akkoord gaf (zie 1.11/OnboardingController) — zodra
+// `birthDate` nu >=16 jaar aangeeft, is dit hét transitiemoment, ongeacht of de atleet net
+// vandaag of al eerder 16 werd (geen exacte-verjaardag-check nodig dankzij de
+// localStorage-dismiss hieronder: eenmaal gezien, nooit meer).
+function isJeBent16Moment(user: ReturnType<typeof useAuth>['user']): boolean {
+  if (!user || !user.birthDate || !user.parentConsentAt) return false
+  const age = (Date.now() - new Date(user.birthDate).getTime()) / (365.25 * 24 * 60 * 60 * 1000)
+  return age >= 16
+}
+
 export function Vandaag() {
+  const { user } = useAuth()
+  const [showJeBent16, setShowJeBent16] = useState(false)
+
+  useEffect(() => {
+    if (isJeBent16Moment(user) && localStorage.getItem(JE_BENT_16_KEY) !== String(user?.id)) {
+      setShowJeBent16(true)
+    }
+  }, [user])
+
+  return (
+    <>
+      <VandaagContent />
+      {showJeBent16 && (
+        <JeBent16
+          onDismiss={() => {
+            if (user) localStorage.setItem(JE_BENT_16_KEY, String(user.id))
+            setShowJeBent16(false)
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+function VandaagContent() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const isDesktop = useIsDesktop()
   const [data, setData] = useState<TodayResponse | null>(null)
   const [isOffline, setIsOffline] = useState(false)
+  const [parentMailResent, setParentMailResent] = useState(false)
 
   function refresh() {
     apiFetch<TodayResponse>('/athlete/today')
@@ -137,6 +179,21 @@ export function Vandaag() {
   useEffect(refresh, [])
 
   if (!data) return null
+
+  // 4.19/9.31 "Vandaag – wachten op ouder": alleen voor de dagelijkse hoofdcase (een training
+  // vandaag) — bij rust/wachten-op-coach/afgelast/afgemeld blijft die staat's eigen scherm
+  // leidend, dit is geen aparte state in de API maar een extra vlag bovenop de bestaande.
+  if (data.awaitingParentConsent && (data.state === 'voor_de_training' || data.state === 'na_de_training')) {
+    const resend = () => apiFetch('/onboarding/consent/parent/resend', { method: 'POST' }).then(() => setParentMailResent(true))
+    if (isDesktop) {
+      return (
+        <AthleteLayout>
+          <WachtenOpOuderDesktop training={data.training} onResend={resend} resent={parentMailResent} />
+        </AthleteLayout>
+      )
+    }
+    return <AthleteLayout>{renderWachtenOpOuder(data.training, resend, parentMailResent)}</AthleteLayout>
+  }
 
   if (isDesktop) {
     if (data.state === 'voor_de_training' || data.state === 'na_de_training') {
@@ -186,6 +243,51 @@ export function Vandaag() {
   }
 
   return <AthleteLayout>{renderVandaag(data, navigate, user, setData, isOffline)}</AthleteLayout>
+}
+
+// Figma 4.19 "Vandaag – wachten op ouder" (node 249:2784). Figma's eigen training-kaart
+// linkt naar "4.3" (de normale weergave) — net als elders in dit Figma-bestand is dat een
+// prototype-only demo-link, geen echte uitweg uit de beperking, dus hier bewust niet
+// klikbaar gemaakt.
+function renderWachtenOpOuder(training: TrainingDetail, onResend: () => void, resent: boolean) {
+  return (
+    <div className="min-h-screen bg-bg px-6 pb-24 text-ink">
+      <TopBar title="Vandaag" subtitle={dayLabel(training.date)} />
+
+      <div className="mt-4 flex items-center gap-3 rounded-lg bg-accent-soft p-3.5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-card" aria-hidden="true">✉</span>
+        <span className="flex-1">
+          <span className="block text-sm font-semibold text-accent-text">Je ouder heeft nog niet gereageerd</span>
+          <span className="block text-xs text-muted">Tot dan kun je je schema zien en afronden</span>
+        </span>
+      </div>
+
+      <div className="mt-3 rounded-lg bg-card p-4">
+        <p className="text-xs font-bold text-accent">{training.time?.slice(0, 5)} · Baan</p>
+        <p className="font-heading text-xl font-bold">{training.title}</p>
+        {training.coachName && <p className="text-sm text-muted-2">{training.coachName}</p>}
+      </div>
+
+      <p className="mt-4 text-xs font-bold uppercase tracking-wide text-muted">Na akkoord van je ouder</p>
+      <div className="mt-2 divide-y divide-divider rounded-lg bg-card">
+        <div className="flex items-center gap-2.5 px-3.5 py-3">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-subtle" aria-hidden="true">🔒</span>
+          <span className="text-sm font-semibold text-muted-2">Chat met {training.coachName?.split(' ')[0] ?? 'je coach'}</span>
+        </div>
+        <div className="flex items-center gap-2.5 px-3.5 py-3">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-subtle" aria-hidden="true">🔒</span>
+          <span>
+            <span className="block text-sm font-semibold text-muted-2">Klacht of ziekmelding</span>
+            <span className="block text-xs text-muted">Afmelden kan wel, zonder reden</span>
+          </span>
+        </div>
+      </div>
+
+      <button type="button" onClick={onResend} className="mt-4 block w-full text-center text-sm font-semibold text-accent">
+        {resent ? 'Mail opnieuw verstuurd naar je ouder' : 'Mail opnieuw sturen naar je ouder'}
+      </button>
+    </div>
+  )
 }
 
 function renderVandaag(

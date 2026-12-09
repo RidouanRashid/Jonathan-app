@@ -7,7 +7,13 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `../docs/figma-screenshots/actual/${name}.png` })
 }
 
-test('atleet: volledige onboarding tot coach zoeken', async ({ page }) => {
+test('atleet: volledige onboarding tot coach zoeken', async ({ page }, testInfo) => {
+  // Mobiel-specifieke tekst (bv. "E-mail van je ouder of verzorger" i.p.v. desktop's
+  // kortere "E-mail van je ouder") — bewust geen viewport-brede test. De desktop-variant van
+  // dezelfde minderjarige-registratieflow zit al in tier5-web-auth.spec.ts. Dit is een
+  // pre-existing, niet eerder op laptop-viewport gedraaide test (RegisterDesktop negeerde
+  // tot deze sessie de rolkeuze van /welkom sowieso, zie RegisterDesktop.tsx).
+  test.skip(testInfo.project.name !== 'mobiel', 'mobiel-specifieke labeltekst, desktop-equivalent zit in tier5-web-auth.spec.ts')
   await page.goto('/welkom')
   await shot(page, '1.1-welkom')
 
@@ -29,9 +35,12 @@ test('atleet: volledige onboarding tot coach zoeken', async ({ page }) => {
   await page.getByLabel('E-mail van je ouder of verzorger').fill('ouder@voorbeeld.nl')
   await page.getByRole('button', { name: 'Volgende' }).click()
 
-  await page.waitForURL('**/onboarding/toestemming-klachten')
-  await shot(page, '1.7-toestemming-klachtgegevens')
-  await page.getByRole('button', { name: 'Akkoord' }).click()
+  // 1.11 "Toestemming – onder 16" vervangt 1.7 voor minderjarigen (zie sectie1-onder-16.spec.ts
+  // voor de uitgebreide dekking van dit scherm) — een minderjarige kan zelf niet akkoord gaan
+  // met het opslaan van eigen gezondheidsgegevens.
+  await page.waitForURL('**/onboarding/toestemming-onder-16')
+  await shot(page, '1.11-toestemming-onder-16')
+  await page.getByRole('button', { name: 'Verder' }).click()
 
   await page.waitForURL('**/onboarding/meldingen')
   await shot(page, '1.8-meldingen-toestaan')

@@ -25,7 +25,7 @@ export function AgeDesktop({ navigate }: { navigate: ReturnType<typeof useNaviga
     setSubmitting(true)
     try {
       await apiFetch('/onboarding/age', { method: 'POST', body: JSON.stringify({ birth_date: birthDate, parent_email: isMinor ? parentEmail : undefined }) })
-      navigate('/onboarding/toestemming-klachten')
+      navigate(isMinor ? '/onboarding/toestemming-onder-16' : '/onboarding/toestemming-klachten')
     } catch (e) {
       setError(e instanceof ApiError ? errorMessage(e.message) : 'Er ging iets mis.')
     } finally {

@@ -74,11 +74,12 @@ test('laptop/web: volledige atleet-onboarding tot coach zoeken, minderjarige flo
   await page.getByLabel('E-mail van je ouder').fill('ouder@voorbeeld.nl')
   await page.getByRole('button', { name: 'Volgende' }).click()
 
-  // 9.2 Toestemming klachtgegevens
-  await page.waitForURL('**/onboarding/toestemming-klachten')
-  await page.getByText('Jouw klachten en blessures').waitFor()
-  await shot(page, '9.2-toestemming-klachtgegevens-web')
-  await page.getByRole('button', { name: 'Akkoord' }).click()
+  // 1.11 "Toestemming – onder 16" vervangt 9.2 voor minderjarigen (zie
+  // sectie1-onder-16.spec.ts voor de uitgebreide dekking van dit scherm).
+  await page.waitForURL('**/onboarding/toestemming-onder-16')
+  await page.getByText('Je ouder beslist').waitFor()
+  await shot(page, '1.11-toestemming-onder-16-web')
+  await page.getByRole('button', { name: 'Verder' }).click()
 
   // 9.4 Meldingen toestaan
   await page.waitForURL('**/onboarding/meldingen')
