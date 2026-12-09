@@ -3,6 +3,7 @@ import type { useNavigate } from 'react-router-dom'
 import { Avatar } from '../../components/Avatar'
 import { ChatBubble, ChatTrainingCard } from '../../components/ChatBubble'
 import { Button } from '../../components/Button'
+import { MeldenBlokkerenDialog } from '../../components/MeldenBlokkerenDialog'
 import { apiFetch } from '../../lib/api'
 
 interface ChatSummary {
@@ -38,6 +39,9 @@ export function ChatDesktop({ navigate }: { navigate: ReturnType<typeof useNavig
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
   const [draft, setDraft] = useState('')
+  const [clubName, setClubName] = useState<string | null>(null)
+  const [blocked, setBlocked] = useState(false)
+  const [showMenu, setShowMenu] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -52,8 +56,11 @@ export function ChatDesktop({ navigate }: { navigate: ReturnType<typeof useNavig
     if (selectedId === null) return
     let cancelled = false
     const load = () =>
-      apiFetch<{ messages: Message[] }>(`/chats/${selectedId}/messages`).then((res) => {
-        if (!cancelled) setMessages(res.messages)
+      apiFetch<{ messages: Message[]; clubName: string | null; blocked: boolean }>(`/chats/${selectedId}/messages`).then((res) => {
+        if (cancelled) return
+        setMessages(res.messages)
+        setClubName(res.clubName)
+        setBlocked(res.blocked)
       })
     load()
     const interval = setInterval(load, 5000)
@@ -121,7 +128,10 @@ export function ChatDesktop({ navigate }: { navigate: ReturnType<typeof useNavig
           <div className="flex min-w-0 flex-1 flex-col rounded-2xl border border-line bg-card px-[18px] py-4">
             <div className="flex shrink-0 items-center gap-2.5 pb-3">
               <Avatar name={selected.otherUserName} size={36} />
-              <span className="font-semibold">{selected.otherUserName}</span>
+              <span className="flex-1 font-semibold">{selected.otherUserName}</span>
+              <Button variant="outline" onClick={() => setShowMenu(true)}>
+                Melden of blokkeren
+              </Button>
             </div>
 
             <div className="flex-1 space-y-3 overflow-y-auto">
@@ -143,28 +153,44 @@ export function ChatDesktop({ navigate }: { navigate: ReturnType<typeof useNavig
               <div ref={bottomRef} />
             </div>
 
-            <div className="mt-3 flex shrink-0 gap-2 overflow-x-auto">
-              {QUICK_REPLIES.map((reply) => (
-                <button key={reply} type="button" onClick={() => send(reply)} className="shrink-0 rounded-full bg-subtle px-3 py-1 text-xs">
-                  {reply}
-                </button>
-              ))}
-            </div>
-            <div className="mt-2 flex shrink-0 items-center gap-2.5">
-              <input
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && send(draft)}
-                placeholder="Typ een bericht…"
-                className="h-11 flex-1 rounded-xl border border-line bg-bg px-3.5 text-sm"
-              />
-              <Button variant="primary" onClick={() => send(draft)}>
-                Versturen
-              </Button>
-            </div>
+            {blocked ? (
+              <p className="mt-3 py-2 text-center text-sm text-muted">Je kunt geen berichten meer sturen in deze chat.</p>
+            ) : (
+              <>
+                <div className="mt-3 flex shrink-0 gap-2 overflow-x-auto">
+                  {QUICK_REPLIES.map((reply) => (
+                    <button key={reply} type="button" onClick={() => send(reply)} className="shrink-0 rounded-full bg-subtle px-3 py-1 text-xs">
+                      {reply}
+                    </button>
+                  ))}
+                </div>
+                <div className="mt-2 flex shrink-0 items-center gap-2.5">
+                  <input
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && send(draft)}
+                    placeholder="Typ een bericht…"
+                    className="h-11 flex-1 rounded-xl border border-line bg-bg px-3.5 text-sm"
+                  />
+                  <Button variant="primary" onClick={() => send(draft)}>
+                    Versturen
+                  </Button>
+                </div>
+              </>
+            )}
           </div>
         )}
       </div>
+
+      {showMenu && selected && (
+        <MeldenBlokkerenDialog
+          chatId={selected.chatId}
+          otherUserName={selected.otherUserName}
+          clubName={clubName}
+          onClose={() => setShowMenu(false)}
+          onBlocked={() => setBlocked(true)}
+        />
+      )}
     </div>
   )
 }

@@ -122,6 +122,8 @@ $router->get('/api/chats', [ChatController::class, 'index']);
 $router->get('/api/chats/with/:userId', [ChatController::class, 'withUser']);
 $router->get('/api/chats/:id/messages', [ChatController::class, 'messages']);
 $router->post('/api/chats/:id/messages', [ChatController::class, 'send']);
+$router->post('/api/chats/:id/report', [ChatController::class, 'report']);
+$router->post('/api/chats/:id/block', [ChatController::class, 'block']);
 $router->post('/api/groups/:id/messages', [ChatController::class, 'sendToGroup']);
 
 $router->get('/api/athletes', [AthleteController::class, 'index']);

@@ -94,7 +94,7 @@ training, waardoor die nergens in de weekweergave verscheen — nu krijgt een ni
 | `/klacht/:id` | 3.3 Klachtmelding (`12:570`) | 8.19 (`203:2259`) | `GET /api/complaints/:id` | klaar (mobiel + 8.19 web)********************************* |
 | `/presentie` | 3.4 (`103:950`) | 8.20 (`203:2386`) | `GET /api/presence` · `GET /api/presence/export.csv` | klaar (mobiel + 8.20 web)********************************** |
 | `/chats` | 3.5 Chats (`147:1284`) | 8.21 Chat, lijst+paneel (`203:2539`) | `GET /api/chats` | klaar (mobiel + 8.21 web)******************* |
-| `/chat/:id` | 3.6 Chat met atleet (`133:850`) | 8.21 (`203:2539`) | `GET/POST /api/chats/:id/messages` · `GET /api/chats/with/:userId` | klaar (mobiel)** |
+| `/chat/:id` | 3.6 Chat met atleet (`133:850`) · 5.27 Melden of blokkeren (`248:2850`, dialog) | 8.21 (`203:2539`) · 8.32 (`253:3517`, dialog) | `GET/POST /api/chats/:id/messages` · `GET /api/chats/with/:userId` · `POST /api/chats/:id/report` · `POST /api/chats/:id/block` | klaar (mobiel)** **************************************************** |
 | `/atleten` | 3.7 Atleten (`159:1133`) | 8.23 Atleten & groepen (`203:2819`) | `GET /api/athletes` | klaar (mobiel + 8.23 web)******************** |
 | `/atleet/:id` | 3.8 Atleetprofiel (`12:634`) | paneel binnen 8.23 | `GET /api/athletes/:id` | klaar (mobiel) |
 | `/koppelverzoeken` | 3.9 Koppelverzoeken (`12:727`) | onderdeel van 8.23 | `GET /api/links/requests` · `POST /api/links/:id/{accept,decline}` | klaar (mobiel) |
@@ -168,7 +168,7 @@ in 5.3 Afronden – klachten.
 | `/afronden/opgeslagen` | 5.17 opgeslagen zonder internet | — | — (lokale `localStorage`-wachtrij) | klaar (mobiel)******** |
 | `/nog-invullen` | 5.7 (`169:1472`) | onderdeel van `/vandaag` / `/afrondingen` | `GET /api/athlete/pending-completions` | klaar (mobiel) |
 | `/chat` | 5.18 Chats (`187:1588`) | 9.16 Chat (`205:2352`) | `GET /api/chats` | klaar (mobiel + 9.16 web)******* ************************ |
-| `/chat/:id` | 5.8 Chat met coach (`147:1077`) | 9.16 (`205:2352`) · 9.17 Toevoegen aan bericht (`206:3344`) | `GET/POST /api/chats/:id/messages` | klaar (mobiel + 9.16 web)******* ************************ |
+| `/chat/:id` | 5.8 Chat met coach (`147:1077`) · 5.27 (zie boven) | 9.16 (`205:2352`) · 9.17 Toevoegen aan bericht (`206:3344`) · 9.28 (`254:3474`, dialog) | `GET/POST /api/chats/:id/messages` | klaar (mobiel + 9.16 web)******* ************************ **************************************************** |
 | `/chat/toevoegen` | 5.19 Toevoegen aan bericht (`187:1652`) | — | — | klaar (mobiel)************* |
 | `/chat/training-koppelen` | 5.9 Training koppelen (`147:1169`) | — | `GET /api/athlete/trainings/feed` | klaar (mobiel) |
 | `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/prs` · `GET /api/athlete/profile` · `GET /api/athlete/trainings/history` | klaar (mobiel + 9.18 web)*********** ************************* |
@@ -899,3 +899,24 @@ database staan ("je eigen gegevens blijven van jou"). Desktop-vereenvoudiging: F
 los van de coach-rijen een generieke "Coach loskoppelen ›"-link onder de lijst; hier is elke
 coach-rij zelf klikbaar (zelfde patroon als mobiel), omdat een generieke link bij meerdere
 gekoppelde coaches niet zou zeggen welke coach bedoeld wordt.
+
+
+`****************************************************` 5.27 "Melden of blokkeren" (`248:2850`) / 8.32 (web coach,
+`253:3517`) / 9.28 (web atleet, `254:3474`) zijn nu gebouwd: bereikbaar via een nieuwe
+"⋯"-knop (mobiel) / "Melden of blokkeren"-knop (web) in elke 1-op-1 chat, voor coach en
+atleet allebei (gedeelde `ChatThread.tsx` + nieuwe `MeldenBlokkerenDialog.tsx`, hergebruikt
+door `ChatDesktop.tsx`/`ChatAthleteDesktop.tsx`). Nieuw: migratie 024 (`chat_reports`,
+`blocked_users`), `POST /api/chats/:id/report` en `POST /api/chats/:id/block` in
+`ChatController`. "Gesprek melden" legt een echte, blijvende melding vast (niet alleen een
+toast die nergens heen gaat) — maar er bestaat nog geen club-beheerder-inbox die deze meldingen
+ook daadwerkelijk toont (dat hoort bij de nog niet gebouwde "Club-beheerder-rol", 8.28); de
+melding wordt dus wel écht opgeslagen, maar nog door niemand actief gelezen. "Blokkeren" is
+bewust bidirectioneel (bevriest het gesprek voor allebei, los van wie wie blokkeerde) en geldt
+per gebruikerspaar, niet per chat; `ChatController::send()` weigert nieuwe berichten met een
+nieuwe foutcode `blocked` (403) zodra er een `blocked_users`-rij tussen de twee bestaat. Geen
+"blokkering opheffen"-scherm gebouwd: Figma toont nergens zo'n scherm. "Vertrouwenspunt sport"
+is hier, net als in 5.23/9.23 Help & contact, puur informatief (geen eigen link/telefoonnummer).
+Bijvangst: `bg-danger`/`text-danger`/`bg-danger-soft` werden al gebruikt in
+`AccountDeleteDesktop.tsx`/`ComplaintDetailDesktop.tsx` zonder dat deze kleuren ooit in
+`tailwind.config.ts` stonden — onbedoeld dode classes zonder enig effect. Nu toegevoegd, dus
+die knoppen/banners zijn met terugwerkende kracht ook echt rood geworden.

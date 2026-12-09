@@ -35,6 +35,12 @@ export default {
         success: '#2f6b3f',
         'success-soft': '#e1efe4',
         'success-text': '#22502f',
+        // `danger`/`danger-soft` (Figma-var `--color/danger`/`--color/danger-soft`) ontbraken
+        // hier, waardoor `bg-danger`/`text-danger`/`bg-danger-soft` elders in de app (o.a.
+        // AccountDeleteDesktop.tsx, ComplaintDetailDesktop.tsx) onbedoeld dode classes zonder
+        // enig effect waren — Tailwind genereert alleen utilities voor bekende kleurnamen.
+        danger: '#b42318',
+        'danger-soft': '#fdecea',
         muted: '#5f6368',
         'muted-2': '#4a4e54',
         'on-dark-muted': '#b9bcc2',

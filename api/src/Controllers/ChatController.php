@@ -123,13 +123,17 @@ final class ChatController
         }
 
         $other = $pdo->prepare(
-            'SELECT u.name FROM chat_participants cp JOIN users u ON u.id = cp.user_id
+            'SELECT u.id, u.name FROM chat_participants cp JOIN users u ON u.id = cp.user_id
              WHERE cp.chat_id = ? AND cp.user_id != ?'
         );
         $other->execute([$chatId, $userId]);
+        $otherRow = $other->fetch();
+        $otherUserId = $otherRow !== false ? (int) $otherRow['id'] : null;
 
         Response::json([
-            'otherUserName' => $other->fetchColumn() ?: null,
+            'otherUserName' => $otherRow !== false ? $otherRow['name'] : null,
+            'blocked' => $otherUserId !== null && self::isBlocked($pdo, $userId, $otherUserId),
+            'clubName' => $otherUserId !== null ? self::clubNameFor($pdo, $userId, $otherUserId) : null,
             'messages' => array_map(static fn (array $m) => [
                 'id' => (int) $m['id'],
                 'senderId' => (int) $m['sender_id'],
@@ -158,6 +162,12 @@ final class ChatController
             return;
         }
 
+        $otherUserId = self::otherParticipant($pdo, (int) $chatId, $userId);
+        if ($otherUserId !== null && self::isBlocked($pdo, $userId, $otherUserId)) {
+            Response::error('blocked', 403);
+            return;
+        }
+
         $input = Json::body();
         $body = trim((string) ($input['body'] ?? ''));
         if ($body === '') {
@@ -169,6 +179,64 @@ final class ChatController
             ->execute([$chatId, $userId, $body, self::nullable($input['training_id'] ?? null)]);
 
         Response::json(['id' => (int) $pdo->lastInsertId()], 201);
+    }
+
+    // 5.27/9.28 "Gesprek melden": gaat naar de vertrouwenspersoon van de club (anoniem
+    // tegenover de ander — die ziet nergens dat er gemeld is). Geen club-beheerder-inbox
+    // bestaat nog om dit af te handelen (aparte, nog te bouwen rol); de melding wordt wel
+    // écht en blijvend vastgelegd, geen nep-knop die nergens heen gaat.
+    public static function report(string $chatId): void
+    {
+        $userId = Auth::requireLogin();
+        if ($userId === null) {
+            return;
+        }
+
+        $pdo = Database::connection();
+        if (!self::isParticipant($pdo, $userId, (int) $chatId)) {
+            Response::error('forbidden', 403);
+            return;
+        }
+
+        $otherUserId = self::otherParticipant($pdo, (int) $chatId, $userId);
+        if ($otherUserId === null) {
+            Response::error('not_found', 404);
+            return;
+        }
+
+        $pdo->prepare('INSERT INTO chat_reports (chat_id, reporter_id, reported_user_id) VALUES (?, ?, ?)')
+            ->execute([$chatId, $userId, $otherUserId]);
+
+        Response::json(['status' => 'ok'], 201);
+    }
+
+    // 5.27/9.28 "Blokkeren": de ander kan geen berichten meer sturen (en, voor de
+    // eenvoud, jij ook niet meer naar hen — het gesprek bevriest voor allebei). Geldt per
+    // gebruikerspaar, los van de chat. Geen "blokkering opheffen" gebouwd: Figma toont
+    // nergens zo'n scherm.
+    public static function block(string $chatId): void
+    {
+        $userId = Auth::requireLogin();
+        if ($userId === null) {
+            return;
+        }
+
+        $pdo = Database::connection();
+        if (!self::isParticipant($pdo, $userId, (int) $chatId)) {
+            Response::error('forbidden', 403);
+            return;
+        }
+
+        $otherUserId = self::otherParticipant($pdo, (int) $chatId, $userId);
+        if ($otherUserId === null) {
+            Response::error('not_found', 404);
+            return;
+        }
+
+        $pdo->prepare('INSERT IGNORE INTO blocked_users (blocker_id, blocked_id) VALUES (?, ?)')
+            ->execute([$userId, $otherUserId]);
+
+        Response::json(['status' => 'ok'], 201);
     }
 
     // 3.13 "Bericht aan groep": fan-out naar ieders eigen 1-op-1 chat, geen groepschat.
@@ -233,6 +301,40 @@ final class ChatController
         $stmt->execute([$chatId, $userId]);
 
         return $stmt->fetch() !== false;
+    }
+
+    private static function otherParticipant(PDO $pdo, int $chatId, int $userId): ?int
+    {
+        $stmt = $pdo->prepare('SELECT user_id FROM chat_participants WHERE chat_id = ? AND user_id != ?');
+        $stmt->execute([$chatId, $userId]);
+        $otherId = $stmt->fetchColumn();
+
+        return $otherId !== false ? (int) $otherId : null;
+    }
+
+    // Blokkeren bevriest het gesprek voor allebei: het maakt niet uit wie wie blokkeerde.
+    private static function isBlocked(PDO $pdo, int $userId, int $otherUserId): bool
+    {
+        $stmt = $pdo->prepare(
+            'SELECT 1 FROM blocked_users WHERE (blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)'
+        );
+        $stmt->execute([$userId, $otherUserId, $otherUserId, $userId]);
+
+        return $stmt->fetch() !== false;
+    }
+
+    // "Gaat naar de vertrouwenspersoon van [CLUBNAAM]" — de club van wie van de 2 chatters
+    // coach is (geen genormaliseerde `clubs`-tabel in dit project, zie CoachController).
+    private static function clubNameFor(PDO $pdo, int $userId, int $otherUserId): ?string
+    {
+        $stmt = $pdo->prepare(
+            "SELECT cp.club_name FROM users u JOIN coach_profiles cp ON cp.user_id = u.id
+             WHERE u.id IN (?, ?) AND u.is_coach = 1 LIMIT 1"
+        );
+        $stmt->execute([$userId, $otherUserId]);
+        $clubName = $stmt->fetchColumn();
+
+        return $clubName !== false ? $clubName : null;
     }
 
     private static function nullable(mixed $value): ?string

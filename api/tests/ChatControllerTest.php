@@ -94,4 +94,52 @@ final class ChatControllerTest extends DatabaseTestCase
         $messages = $this->capture(static fn () => ChatController::messages((string) $chatId));
         self::assertSame('Morgen verzamelen bij de ingang.', $messages['body']['messages'][0]['body']);
     }
+
+    public function testReportRecordsChatReport(): void
+    {
+        $coachId = $this->createUser('mark5@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
+        $athleteId = $this->createUser('sanne5@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $this->pdo->prepare('UPDATE coach_profiles SET club_name = ? WHERE user_id = ?')->execute(['AV Sprint', $coachId]);
+
+        $this->loginAs($athleteId);
+        $chatId = $this->capture(static fn () => ChatController::withUser((string) $coachId))['body']['chatId'];
+
+        $messagesBefore = $this->capture(static fn () => ChatController::messages((string) $chatId));
+        self::assertSame('AV Sprint', $messagesBefore['body']['clubName']);
+        self::assertFalse($messagesBefore['body']['blocked']);
+
+        $result = $this->capture(static fn () => ChatController::report((string) $chatId));
+        self::assertSame(201, $result['status']);
+
+        $stmt = $this->pdo->prepare('SELECT reporter_id, reported_user_id FROM chat_reports WHERE chat_id = ?');
+        $stmt->execute([$chatId]);
+        $report = $stmt->fetch();
+        self::assertSame($athleteId, (int) $report['reporter_id']);
+        self::assertSame($coachId, (int) $report['reported_user_id']);
+    }
+
+    public function testBlockPreventsFurtherMessagesInBothDirections(): void
+    {
+        $coachId = $this->createUser('mark6@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
+        $athleteId = $this->createUser('sanne6@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+
+        $this->loginAs($athleteId);
+        $chatId = $this->capture(static fn () => ChatController::withUser((string) $coachId))['body']['chatId'];
+
+        $blockResult = $this->capture(static fn () => ChatController::block((string) $chatId));
+        self::assertSame(201, $blockResult['status']);
+
+        Json::setTestBody(['body' => 'Nog een bericht?']);
+        $sendByBlocker = $this->capture(static fn () => ChatController::send((string) $chatId));
+        self::assertSame(403, $sendByBlocker['status']);
+        self::assertSame('blocked', $sendByBlocker['body']['error']);
+
+        $this->loginAs($coachId);
+        Json::setTestBody(['body' => 'Hallo nog daar?']);
+        $sendByBlocked = $this->capture(static fn () => ChatController::send((string) $chatId));
+        self::assertSame(403, $sendByBlocked['status']);
+
+        $messages = $this->capture(static fn () => ChatController::messages((string) $chatId));
+        self::assertTrue($messages['body']['blocked']);
+    }
 }
