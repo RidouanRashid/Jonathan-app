@@ -17,8 +17,8 @@ Ochtendcheck `135:1087`, Koppelingen `135:998`) wordt **niet gebouwd**.
 | Route | Mobiel scherm(en) | Web scherm(en) | API | Status |
 |---|---|---|---|---|
 | `/welkom` | 1.1 Welkom – rol kiezen (`9:195`) | n.v.t. (web begint bij `/inloggen`) | — | klaar (mobiel) |
-| `/registreren` | 1.2 Account aanmaken (`9:235`) · 1.3 Account aanmaken – coach (`100:797`) | 8.2 Account aanmaken (`201:1746`) | `POST /api/auth/register` | klaar (mobiel + 8.2 web)****************************** |
-| `/inloggen` | 1.4 Inloggen (`9:292`) | 8.1 Inloggen (`201:1695`) | `POST /api/auth/login` | klaar (mobiel + 8.1 web)****************************** |
+| `/registreren` | 1.2 Account aanmaken (`9:235`) · 1.3 Account aanmaken – coach (`100:797`) · 1.14 e-mail in gebruik (`247:2759`, state) | 8.2 Account aanmaken (`201:1746`) | `POST /api/auth/register` | klaar (mobiel + 8.2 web)****************************** |
+| `/inloggen` | 1.4 Inloggen (`9:292`) · 1.13 inloggen – fout (`247:2706`, state) | 8.1 Inloggen (`201:1695`) · 8.29 (`253:2975`, state) | `POST /api/auth/login` | klaar (mobiel + 8.1/8.29 web)`**************************************************` |
 | `/ontgrendelen` | 1.5 Snel ontgrendelen (`169:1224`) | n.v.t. | — (client-only, zie opmerking) | klaar (mobiel)* |
 | `/onboarding/leeftijd` | 1.6 Leeftijd en ouder (`183:1227`) | 9.1 (`206:2622`) | `POST /api/onboarding/age` | klaar (mobiel + 9.1 web)****************************** |
 | `/onboarding/toestemming-klachten` | 1.7 Toestemming klachtgegevens (`183:1255`) | 9.2 (`206:2642`) | `POST /api/onboarding/consent/health` | klaar (mobiel + 9.2 web)****************************** |
@@ -122,7 +122,7 @@ grafiek gewoon minder balkjes.
 
 | Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
 |---|---|---|---|---|
-| `/vandaag` | 4.2 wachten op coach (`159:1496`) · 4.3 vóór de training (`13:560`) · 4.4 na de training (`156:1236`) · 4.5 rustdag (`159:1447`) · 4.11 afgemeld (`169:1369`) · 4.13 zonder internet (`186:1412`) · 4.14 afgelast (`186:1412`) · 4.16 donkere modus (`186:1487`) · 4.19 wachten op ouder (`249:2784`) · 1.15 Je bent 16 (`247:2812`, overlay) | 9.5 wachten op coach (`206:2699`) · 9.6 Vandaag en week (`193:1556`) · 9.7 na de training (`206:2758`) · 9.9 afgerond (`206:2917`) · 9.12 rustdag (`206:2996`) · 9.13 afgelast (`204:2696`) · 9.31 wachten op ouder (`254:3858`) · 9.35 Je bent 16 (`254:4225`, overlay) | `GET /api/athlete/today` · `POST /api/onboarding/consent/parent/resend` | klaar (mobiel + 9.6/9.5/9.12/9.13/9.31/9.35 web)`***************************************************` |
+| `/vandaag` | 4.2 wachten op coach (`159:1496`) · 4.3 vóór de training (`13:560`) · 4.4 na de training (`156:1236`) · 4.5 rustdag (`159:1447`) · 4.11 afgemeld (`169:1369`) · 4.13 zonder internet (`186:1412`) · 4.14 afgelast (`186:1412`) · 4.16 donkere modus (`186:1487`) · 4.19 wachten op ouder (`249:2784`) · 1.15 Je bent 16 (`247:2812`, overlay) | 9.5 wachten op coach (`206:2699`) · 9.6 Vandaag en week (`193:1556`) · 9.7 na de training (`206:2758`) · 9.9 afgerond (`206:2917`) · 9.12 rustdag (`206:2996`) · 9.13 afgelast (`204:2696`) · 9.31 wachten op ouder (`254:3858`) · 9.35 Je bent 16 (`254:4225`, overlay) | `GET /api/athlete/today` · `POST /api/onboarding/consent/parent/resend` | klaar (mobiel + 9.6/9.5/9.12/9.13/9.31/9.35 web)`*************************************************` |
 | `/week` | 4.6 Week (`13:701`) | 9.6 (`193:1556`, gecombineerd paneel) · 9.14 Week & eerdere trainingen (`204:2776`) | `GET /api/athlete/trainings` | klaar (mobiel + 9.14 web)*********************** |
 | `/week/eerder` | 4.7 Eerdere trainingen (`144:963`) | onderdeel van 9.14 | `GET /api/athlete/trainings/history` | klaar (mobiel) |
 | `/training/:id/terugkijken` | 4.8 (`144:1104`) | 9.15 (`204:2908`) | `GET /api/athlete/trainings/:id/review` | klaar (mobiel + 9.15 web)*********************** |
@@ -862,3 +862,25 @@ atleet-registratietest voor het eerst ook op de laptop-viewport bleek te draaien
 `test.skip`-guard) en daar op `/overzicht` in plaats van `/onboarding/leeftijd` belandde — die
 test is nu bewust mobiel-only gemaakt (zelfde minderjarige-flow op desktop zit al apart en
 volledig in `tier5-web-auth.spec.ts`).
+
+`**************************************************` 1.13 "Inloggen – fout" (`247:2706`) /
+8.29 (web) + 1.14 "Account aanmaken – e-mail in gebruik" (`247:2759`) zijn nu gebouwd. Beide
+foutcodes (`invalid_credentials`/`email_in_use`) bestonden al in `AuthController` — dit scherm
+voegt de ontbrekende UI/gedrag eromheen toe:
+- 1.13: Figma's tekst "Na 5 pogingen wacht je 15 minuten" was tot nu toe niet waar — er bestond
+  geen lockout-mechanisme, dus een aanvaller kon onbeperkt wachtwoorden raden. Nieuw, écht
+  gebouwd (niet alleen de tekst): migratie 023 voegt `users.failed_login_attempts`/
+  `locked_until` toe; `AuthController::login()` telt mislukte pogingen per account en blokkeert
+  precies 15 minuten na de 5e. Een geslaagde login of wachtwoord-reset zet de teller terug op 0.
+  Nieuwe foutcode `account_locked` (429) i.p.v. altijd dezelfde `invalid_credentials`-tekst te
+  tonen ongeacht het echte aantal pogingen — eerlijker dan Figma's statische, altijd-zichtbare
+  zin. `invalid_credentials`'s vertaalde tekst in `lib/errors.ts` is nu ook letterlijk Figma's
+  "E-mail of wachtwoord klopt niet.".
+- 1.14: `Register.tsx`/`RegisterDesktop.tsx` toonden al een foutmelding bij een dubbel
+  e-mailadres, maar zonder Figma's 2 uitwegen ("Inloggen"/"Wachtwoord vergeten") — die 2 knoppen
+  zijn er nu bij, zichtbaar zodra de API specifiek `email_in_use` teruggeeft. Tekst aangepast
+  naar Figma's letterlijke "Dit e-mailadres heeft al een account.".
+
+Gedekt door `sectie1-login-fouten.spec.ts` (nieuw) + `AuthControllerTest`-uitbreidingen (5x
+mislukt inloggen → `account_locked` op de 6e poging, ook met het juiste wachtwoord; teller reset
+na een geslaagde login).

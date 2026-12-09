@@ -25,6 +25,7 @@ export function Register() {
   const [clubName, setClubName] = useState('')
   const [agreed, setAgreed] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [emailInUse, setEmailInUse] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   if (isDesktop) {
@@ -33,6 +34,7 @@ export function Register() {
 
   async function handleSubmit() {
     setError(null)
+    setEmailInUse(false)
     if (!agreed) {
       setError('Ga akkoord met de privacyverklaring om door te gaan.')
       return
@@ -54,6 +56,11 @@ export function Register() {
       await refresh()
       navigate(isCoach ? '/overzicht' : '/onboarding/leeftijd')
     } catch (e) {
+      // Figma 1.14 "Account aanmaken – e-mail in gebruik" (node 247:2759): 2 uitwegen i.p.v.
+      // alleen een foutmelding — inloggen of het wachtwoord vergeten.
+      if (e instanceof ApiError && e.message === 'email_in_use') {
+        setEmailInUse(true)
+      }
       setError(e instanceof ApiError ? errorMessage(e.message) : 'Er ging iets mis.')
     } finally {
       setSubmitting(false)
@@ -103,6 +110,16 @@ export function Register() {
         />
 
         {error && <p className="text-sm text-accent">{error}</p>}
+        {emailInUse && (
+          <div className="flex gap-2">
+            <Button variant="outline" className="flex-1" onClick={() => navigate('/inloggen')}>
+              Inloggen
+            </Button>
+            <Button variant="outline" className="flex-1" onClick={() => navigate('/wachtwoord-vergeten')}>
+              Wachtwoord vergeten
+            </Button>
+          </div>
+        )}
 
         <Button variant="primary" disabled={submitting} onClick={handleSubmit} className="mt-2 w-full">
           Account aanmaken

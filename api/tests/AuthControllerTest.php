@@ -171,6 +171,43 @@ final class AuthControllerTest extends DatabaseTestCase
         self::assertSame('invalid_credentials', $result['body']['error']);
     }
 
+    // 1.13 "Inloggen – fout": "Na 5 pogingen wacht je 15 minuten".
+    public function testLoginLocksAccountAfterFiveFailedAttempts(): void
+    {
+        $this->createUser('login3@voorbeeld.nl', 'geheimwachtwoord', 'Login Test 3');
+
+        for ($i = 0; $i < 5; $i++) {
+            Json::setTestBody(['email' => 'login3@voorbeeld.nl', 'password' => 'fout']);
+            $result = $this->capture(static fn () => AuthController::login());
+            self::assertSame(401, $result['status']);
+        }
+
+        // De 6e poging, zelfs met het JUISTE wachtwoord, moet nu geblokkeerd zijn.
+        Json::setTestBody(['email' => 'login3@voorbeeld.nl', 'password' => 'geheimwachtwoord']);
+        $result = $this->capture(static fn () => AuthController::login());
+
+        self::assertSame(429, $result['status']);
+        self::assertSame('account_locked', $result['body']['error']);
+    }
+
+    public function testLoginResetsFailedAttemptsAfterSuccess(): void
+    {
+        $userId = $this->createUser('login4@voorbeeld.nl', 'geheimwachtwoord', 'Login Test 4');
+
+        Json::setTestBody(['email' => 'login4@voorbeeld.nl', 'password' => 'fout']);
+        $this->capture(static fn () => AuthController::login());
+
+        Json::setTestBody(['email' => 'login4@voorbeeld.nl', 'password' => 'geheimwachtwoord']);
+        $result = $this->capture(static fn () => AuthController::login());
+        self::assertSame(200, $result['status']);
+
+        $stmt = $this->pdo->prepare('SELECT failed_login_attempts, locked_until FROM users WHERE id = ?');
+        $stmt->execute([$userId]);
+        $row = $stmt->fetch();
+        self::assertSame(0, (int) $row['failed_login_attempts']);
+        self::assertNull($row['locked_until']);
+    }
+
     public function testMeReturnsNullWhenNotLoggedIn(): void
     {
         $result = $this->capture(static fn () => AuthController::me());

@@ -120,6 +120,10 @@ final class AuthController
         Response::json(self::publicUser($pdo, $userId), 201);
     }
 
+    // 1.13 "Inloggen – fout" (`247:2706`): "Na 5 pogingen wacht je 15 minuten" — tegen raden.
+    private const MAX_LOGIN_ATTEMPTS = 5;
+    private const LOCKOUT_MINUTES = 15;
+
     public static function login(): void
     {
         $input = Json::body();
@@ -132,10 +136,26 @@ final class AuthController
         $stmt->execute([$email]);
         $user = $stmt->fetch();
 
+        if ($user !== false && $user['locked_until'] !== null && new DateTimeImmutable($user['locked_until']) > new DateTimeImmutable()) {
+            Response::error('account_locked', 429);
+            return;
+        }
+
         if ($user === false || !password_verify($password, $user['password_hash'])) {
+            if ($user !== false) {
+                $attempts = (int) $user['failed_login_attempts'] + 1;
+                $lockedUntil = $attempts >= self::MAX_LOGIN_ATTEMPTS
+                    ? (new DateTimeImmutable('+' . self::LOCKOUT_MINUTES . ' minutes'))->format('Y-m-d H:i:s')
+                    : null;
+                $pdo->prepare('UPDATE users SET failed_login_attempts = ?, locked_until = ? WHERE id = ?')
+                    ->execute([$attempts, $lockedUntil, $user['id']]);
+            }
             Response::error('invalid_credentials', 401);
             return;
         }
+
+        $pdo->prepare('UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE id = ?')
+            ->execute([$user['id']]);
 
         Auth::login((int) $user['id'], $remember);
         Response::json(self::publicUser($pdo, (int) $user['id']));
@@ -206,7 +226,9 @@ final class AuthController
             return;
         }
 
-        $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
+        // Een geslaagde wachtwoord-reset bewijst dat de eigenaar de link heeft — zelfde
+        // moment om een eventuele lockout (1.13) op te heffen, net als bij een geslaagde login.
+        $pdo->prepare('UPDATE users SET password_hash = ?, failed_login_attempts = 0, locked_until = NULL WHERE id = ?')
             ->execute([password_hash($password, PASSWORD_DEFAULT), $row['user_id']]);
         $pdo->prepare('UPDATE verification_tokens SET used_at = NOW() WHERE id = ?')->execute([$row['id']]);
 
