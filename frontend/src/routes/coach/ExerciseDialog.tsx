@@ -4,6 +4,7 @@ import { Chip } from '../../components/Chip'
 import { InputField } from '../../components/InputField'
 import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
+import { ExercisePickerDialog } from './ExercisePickerDialog'
 
 type IntensityType = 'percentage_1rm' | 'kg' | 'rpe' | 'time'
 const INTENSITY_LABEL: Record<IntensityType, string> = { percentage_1rm: '% 1RM', kg: 'kg', rpe: 'RPE', time: 'Tijd' }
@@ -28,6 +29,7 @@ export function ExerciseDialog({ blockId, onClose, onSaved }: { blockId: number;
   const [contractions, setContractions] = useState<string[]>([])
   const [series, setSeries] = useState<SeriesRow[]>([{ reps: '', intensityValue: '', rest: '' }])
   const [saving, setSaving] = useState(false)
+  const [showLibrary, setShowLibrary] = useState(false)
 
   function toggleContraction(c: string) {
     setContractions((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]))
@@ -64,12 +66,27 @@ export function ExerciseDialog({ blockId, onClose, onSaved }: { blockId: number;
     }
   }
 
+  if (showLibrary) {
+    return (
+      <ExercisePickerDialog
+        onClose={() => setShowLibrary(false)}
+        onPick={(pickedName) => {
+          setName(pickedName)
+          setShowLibrary(false)
+        }}
+      />
+    )
+  }
+
   return (
     <Dialog onClose={onClose}>
       <h2 className="font-heading text-xl font-bold text-ink">Oefening</h2>
 
       <div className="mt-4">
         <InputField label="Oefening" value={name} onChange={(e) => setName(e.target.value)} state="focus" />
+        <button type="button" onClick={() => setShowLibrary(true)} className="mt-1.5 text-xs font-bold text-accent">
+          Kies uit de bibliotheek
+        </button>
       </div>
 
       <div className="mt-3 flex overflow-hidden rounded-lg border border-line">

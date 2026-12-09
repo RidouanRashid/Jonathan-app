@@ -15,6 +15,7 @@ use CoachAtleet\Controllers\CoachProfileController;
 use CoachAtleet\Controllers\CompetitionController;
 use CoachAtleet\Controllers\CompletionController;
 use CoachAtleet\Controllers\ComplaintController;
+use CoachAtleet\Controllers\ExerciseLibraryController;
 use CoachAtleet\Controllers\GroupController;
 use CoachAtleet\Controllers\LinksController;
 use CoachAtleet\Controllers\OnboardingController;
@@ -89,6 +90,9 @@ $router->delete('/api/blocks/:id', [TrainingController::class, 'deleteBlock']);
 $router->post('/api/blocks/:id/exercises', [TrainingController::class, 'createExercise']);
 $router->delete('/api/exercises/:id', [TrainingController::class, 'deleteExercise']);
 $router->post('/api/exercises/:id/series', [TrainingController::class, 'setSeries']);
+
+$router->get('/api/exercise-library', [ExerciseLibraryController::class, 'index']);
+$router->post('/api/exercise-library', [ExerciseLibraryController::class, 'create']);
 
 $router->get('/api/uploads', [UploadController::class, 'index']);
 $router->post('/api/uploads', [UploadController::class, 'create']);

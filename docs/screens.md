@@ -42,8 +42,8 @@ altijd terug op de wachtwoordlink. Apple/Google-knoppen op `/inloggen` zijn zich
 | `/planning` (dialog erbinnen) | 2.3 Week kiezen (`133:907`) | 8.9 (`201:2035`, dialog) | — (client datumlogica) | klaar (mobiel + 8.9 web)******************************* |
 | `/planning/week-kopieren` | 2.4 (`159:1386`) | 8.11 (`202:1879`, dialog) | `POST /api/trainings/weeks/copy` | klaar (mobiel + 8.11 web)******************************* |
 | `/planning/sjabloon-kiezen` | 2.5 Sjabloon kiezen (`169:1244`) | onderdeel van 8.10 | `GET /api/templates` · `POST /api/trainings` | klaar (mobiel + 8.10 web)******************************** |
-| `/training/nieuw` (en `/training/:id/bewerken`) | 2.6 Training maken (`10:327`) · 2.7 Blok toevoegen (`10:447`, dialog) · 2.8 Oefening bewerken (`10:511`, dialog) · 2.9 Oefening – per serie (`88:801`, dialog) | 8.10 Training maken (`202:1680`, alles-in-1 dialog) | `GET/PUT /api/trainings/:id` · `POST /api/trainings/:id/{publish,blocks}` · `POST /api/blocks/:id/exercises` · `POST /api/exercises/:id/series` | klaar (mobiel + 8.10 web)******************************** |
-| `/upload` | 2.10 Uploaden – bron kiezen (`11:280`) | 8.14 Uploaden (`202:2501`) | `POST /api/uploads` | klaar (mobiel + 8.14 web)**********************  |
+| `/training/nieuw` (en `/training/:id/bewerken`) | 2.6 Training maken (`10:327`) · 2.7 Blok toevoegen (`10:447`, dialog) · 2.8 Oefening bewerken (`10:511`, dialog) · 2.9 Oefening – per serie (`88:801`, dialog) · 2.18 Oefening kiezen (`251:2787`, dialog) | 8.10 Training maken (`202:1680`, alles-in-1 dialog) · 8.30 (`253:3039`, zelfde dialoog als 2.18) | `GET/PUT /api/trainings/:id` · `POST /api/trainings/:id/{publish,blocks}` · `POST /api/blocks/:id/exercises` · `POST /api/exercises/:id/series` · `GET/POST /api/exercise-library` | klaar (mobiel + 8.10/2.18/8.30 web)*********************************************** |
+| `/upload` | 2.10 Uploaden – bron kiezen (`11:280`) · 2.19 Uploaden – niet herkend (`251:2848`, state) | 8.14 Uploaden (`202:2501`) | `POST /api/uploads` | klaar (mobiel + 8.14 web, 2.19 mobiel-only)************************************************  |
 | `/upload/:id/verwerken` | 2.11 (`11:359`) | onderdeel van 8.14/8.15 | — (verwerking is synchroon, zie code) | klaar (mobiel) |
 | `/upload/:id/controleren` | 2.12 (`11:419`) | 8.15 Controleren (`202:2587`) | `GET /api/uploads/:id` · `PUT /api/upload-rows/:rowId` | klaar (mobiel + 8.15 web)**********************  |
 | `/upload/:id/toewijzen` | 2.13 Toewijzen & publiceren (`11:522`) | 8.16 (`202:2723`) | `POST /api/uploads/:id/assign` | klaar (mobiel + 8.16 web)**********************  |
@@ -740,3 +740,65 @@ iedere coach- en atleet-route heeft nu een passende laptop/web-weergave, op de b
 gedocumenteerde scope-grenzen na (8.7 "meldingen" — fase 2 pushmeldingen; diverse
 Figma-functies zonder backend-steun, elk apart gedocumenteerd bij het betreffende scherm
 hierboven).
+
+## Tier 6 — nieuwe schermen uit een bijgewerkt Figma-bestand (2026-12-09)
+
+Het Figma-bestand bleek na Tier 5 een keer bijgewerkt: 37 nieuwe schermen, verspreid over
+sectie 1 (1.11-1.15, onder-16/ouderlijke-toestemming + login/account-foutstaten), sectie 2
+(2.18 Oefening kiezen, 2.19 Uploaden – niet herkend), sectie 3 (3.15/3.16, account
+verwijderen-coach + tweestapsverificatie), sectie 4 (4.17-4.20, nieuwe `/vandaag`-edge-states),
+sectie 5 (5.24-5.29, beveiliging/coach-loskoppelen/moderatie/gezondheidsgegevens/versturen-
+mislukt), en de web-secties 8 (8.27-8.33, inclusief **8.28 "Clubbeheer – coaches"** — een
+volledig nieuwe clubbeheerder-rol zonder atleet-tegenhanger) en 9 (9.25-9.35, spiegelt bijna
+1-op-1 de nieuwe mobiele atleet-schermen). Dit document labelt ze bewust als "Tier 6" i.p.v.
+ze in Tier 5's telling (135 schermen) te persen — het zijn geen laptop/web-retrofits van
+bestaande mobiele schermen, maar nieuwe functionaliteit die zowel mobiel als web nog moet
+krijgen. Volgorde van bouwen: per user-instructie, startend met de oefeningenbibliotheek.
+
+`***********************************************` 2.18 "Oefening kiezen" (`251:2787`)
++ 8.30 (`253:3039`, dezelfde dialoog, zie onder) zijn nu gebouwd: een doorzoekbare/filterbare
+bibliotheek van oefeningnamen, met bekende afkortingen ("Ook gevonden als: BS, backsquat") en
+een "+ Nieuwe oefening voor de club"-actie — precies waarvoor de upload-flow's eigen Figma-tekst
+al "Herkend uit de bibliotheek: BS → Back squat" aankondigde, maar waar tot nu toe geen enkele
+backend-steun voor bestond (`exercises.name` is een losse vrije-tekst-VARCHAR, geen alias- of
+catalogusconcept). Bewust **geen** 2 aparte implementaties: `ExerciseDialog.tsx` (2.8/2.9) werd
+in een eerdere sessie al hergebruikt als modaal venster i.p.v. een 3e permanent desktop-paneel
+(zie 8.10's footnote) — dus "Kies uit de bibliotheek" daar wiring toevoegen dekt zowel 2.18 als
+8.30 in één keer, zonder enige losse desktop-component.
+
+Architectuurkeuze: de "Standaard" (globale) laag van de bibliotheek staat **niet** in
+`coach-atleet` als voorgevulde rijen — CLAUDE.md verbiedt expliciet "handmatig rijen toevoegen"
+aan die database buiten schema/migraties om. In plaats daarvan is het een vaste code-constante
+(`api/src/Services/StandardExerciseLibrary.php`, 21 oefeningen over Kracht/Sprint/Plyo/
+Mobiliteit, inclusief de exacte Figma-voorbeelden Back squat/BS, Front squat/FS, Hang clean/HC),
+hetzelfde idee als een vaste keuzelijst (`REASONS`/`STATUS_OPTIONS`) elders in de frontend, maar
+dan backend-side. Alleen door coaches toegevoegde "Club"-oefeningen (Figma's eigen voorbeeld
+"Bulgaarse split squat, toegevoegd door Esther Visser" is bewust NIET in de standaardlijst
+gezet) staan echt in de nieuwe `exercise_library`-tabel (migratie 022). Er bestaat geen
+genormaliseerde `clubs`-tabel in dit project (`coach_profiles.club_name` is vrije tekst) — "Club"
+-zichtbaarheid is daarom gescoped op een exacte match van `club_name` tussen coaches, dezelfde
+soort vrije-tekst-matching die `CoachController::search()` al gebruikt om coaches op club te
+vinden (geen nieuw architectuurconcept). Een coach zonder `club_name` ziet alleen eigen
+toevoegingen. Bewust niet gebouwd in deze stap: het daadwerkelijk wiren van alias-herkenning in
+de upload-parsers zelf (`ScheduleRowParser`/`parseSpreadsheetFile`) zodat de "Herkend uit de
+bibliotheek"-infobanner in 2.12/8.15 ook echt gevuld wordt — dat is een apart stuk werk
+(upload-parsing aanpassen, niet de picker), voor een latere stap.
+
+Desktop-vereenvoudiging: Figma's 8.30 toont na het selecteren van een rij nog een expliciet
+"Annuleren"/"Kiezen"-knoppenpaar; hier kiest elke rij-klik direct (zoals mobiel's eigen "X ⟶
+BACK"-rijen) zonder die tweede bevestigingsstap — die voegt geen echte functionaliteit toe.
+
+`************************************************` 2.19 "Uploaden – niet herkend"
+(`251:2848`) is nu gebouwd, **mobiel-only** voor nu: als een PDF/foto-upload 0 regels oplevert
+(`ScheduleRowParser` herkent niets in de geëxtraheerde tekst — bv. een te donkere/scheve foto,
+of een PDF zonder tekstlaag), faalt `UploadController::create()` voortaan bewust met
+`not_recognized` (422) vóórdat er een lege upload wordt aangemaakt, i.p.v. de coach een lege
+"Controleren"-pagina te tonen die "0 trainingen" meldt als succes. Blijft een state van
+`UploadSourcePicker.tsx` i.p.v. een eigen route — zelfde patroon als andere in-flow foutstaten.
+Geldt bewust niet voor tekst/Excel/CSV (die hebben altijd minstens de ingevoerde/gestructureerde
+rijen). Desktop (`UploadSourceDesktop.tsx`, 8.14) heeft deze state nog niet als volwaardig
+scherm — valt voorlopig terug op de al bestaande generieke "Verwerken is mislukt."-foutmelding;
+**8.31 "Upload – niet herkend" (web) staat nog open** voor een volgende stap. Getest met een
+programmatisch gegenereerde minimale lege PDF (`e2e/fixtures/leeg-schema.pdf`, geen
+tekst-laag) die écht door de browser wordt geüpload (`setInputFiles`) — de eerste e2e-test in
+deze hele retrofit die een echt bestand door de upload-flow haalt i.p.v. de API te omzeilen.

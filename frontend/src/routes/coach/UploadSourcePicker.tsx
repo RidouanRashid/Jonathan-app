@@ -29,6 +29,7 @@ export function UploadSourcePicker() {
   const [error, setError] = useState<string | null>(null)
   const [pastedText, setPastedText] = useState('')
   const [showPaste, setShowPaste] = useState(false)
+  const [notRecognized, setNotRecognized] = useState<string | null>(null)
   const fileInputs = useRef<Record<string, HTMLInputElement | null>>({})
 
   useEffect(() => {
@@ -65,7 +66,11 @@ export function UploadSourcePicker() {
       if (sourceKey === 'excel') await handleExcel(file)
       else await handleFile(sourceKey, file)
     } catch (e) {
-      setError(e instanceof Error && e.message === 'ocr_not_available' ? 'OCR is niet beschikbaar. Gebruik "Tekst plakken".' : 'Verwerken is mislukt.')
+      if (e instanceof Error && e.message === 'not_recognized') {
+        setNotRecognized(file.name)
+      } else {
+        setError(e instanceof Error && e.message === 'ocr_not_available' ? 'OCR is niet beschikbaar. Gebruik "Tekst plakken".' : 'Verwerken is mislukt.')
+      }
       setBusy(false)
     }
   }
@@ -89,6 +94,49 @@ export function UploadSourcePicker() {
       <CoachLayout>
         <UploadSourceDesktop navigate={navigate} />
       </CoachLayout>
+    )
+  }
+
+  // 2.19 "Uploaden – niet herkend" (node 251:2848): PDF/foto leverden 0 herkende regels op —
+  // zie UploadController::create()'s `not_recognized`-check. Blijft een state van dit scherm
+  // i.p.v. een eigen route, zelfde patroon als andere in-flow foutstaten in deze app.
+  if (notRecognized) {
+    return (
+      <div className="flex min-h-screen flex-col bg-bg px-6 pb-6 text-ink">
+        <TopBar title="Uploaden" subtitle={notRecognized} onBack={() => setNotRecognized(null)} />
+
+        <div className="mt-2 flex flex-1 flex-col items-center gap-3 text-center">
+          <div className="flex size-[72px] items-center justify-center rounded-[22px] bg-accent-soft">
+            <span aria-hidden="true" className="text-2xl">
+              ⬆
+            </span>
+          </div>
+          <h1 className="font-heading text-xl font-bold">Dit konden we niet lezen</h1>
+          <p className="text-sm text-muted-2">De foto is te donker en het schema staat schuin.</p>
+        </div>
+
+        <div className="mt-4 divide-y divide-divider rounded-lg bg-card">
+          <p className="p-3 text-sm font-semibold">Fotografeer recht van boven, met goed licht</p>
+          <p className="p-3 text-sm font-semibold">Excel of PDF werkt het best</p>
+          <p className="p-3 text-sm font-semibold">Of vul de training zelf in</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => navigate('/training/nieuw')}
+          className="mt-4 h-[50px] w-full rounded-[14px] border border-border text-sm font-bold"
+        >
+          Zelf invullen
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setNotRecognized(null)}
+          className="mt-3 h-[50px] w-full rounded-[14px] bg-accent text-sm font-bold text-white"
+        >
+          Ander bestand kiezen
+        </button>
+      </div>
     )
   }
 

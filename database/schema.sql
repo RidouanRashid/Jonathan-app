@@ -497,3 +497,23 @@ ALTER TABLE `notification_settings`
   ADD COLUMN `calendar_sync_enabled` TINYINT(1) NOT NULL DEFAULT 1,
   ADD COLUMN `face_id_enabled` TINYINT(1) NOT NULL DEFAULT 1;
 
+-- NB: 019_competitions.sql, 020_expected_effort.sql en 021_theme_preference.sql waren hier
+-- nooit aan toegevoegd (bestaande drift, niet door deze sessie veroorzaakt) — niet met
+-- terugwerkende kracht hersteld, alleen vanaf hier weer bijgehouden.
+
+-- === 022_exercise_library.sql ===
+-- 2.18/8.30 "Oefening kiezen": club-specifieke oefeningen die een coach toevoegt aan de
+-- bibliotheek ("+ Nieuwe oefening voor de club"). De "Standaard" (globale) bibliotheek komt
+-- bewust NIET uit deze tabel — CLAUDE.md verbiedt handmatig rijen toevoegen aan `coach-atleet`
+-- buiten migraties/schema om, dus die vaste lijst staat als code-constante in
+-- `api/src/Services/StandardExerciseLibrary.php`, net als andere vaste keuzelijsten elders in
+-- de app (bv. `REASONS`/`STATUS_OPTIONS` in de frontend).
+CREATE TABLE IF NOT EXISTS `exercise_library` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `name` VARCHAR(255) NOT NULL,
+  `category` ENUM('kracht', 'sprint', 'plyo', 'mobiliteit') NOT NULL,
+  `added_by_coach_id` INT UNSIGNED NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT `fk_exercise_library_coach` FOREIGN KEY (`added_by_coach_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+

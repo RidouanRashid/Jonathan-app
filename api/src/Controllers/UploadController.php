@@ -32,6 +32,15 @@ final class UploadController
         try {
             if (!empty($_FILES['file'])) {
                 [$sourceType, $filename, $rows] = self::handleFileUpload($_FILES['file'], (string) ($_POST['source_type'] ?? ''));
+                // 2.19 "Uploaden – niet herkend": PDF/foto gebruiken ScheduleRowParser's
+                // heuristiek op ruwe geëxtraheerde tekst — als die niets herkent (lege tekst,
+                // onleesbare foto) heeft een lege "controleren"-pagina geen zin. Geldt bewust
+                // niet voor tekst/excel/csv: die hebben altijd minstens de ingevoerde/
+                // gestructureerde rijen, of de coach ziet direct zelf dat het veld leeg is.
+                if (in_array($sourceType, ['pdf', 'foto'], true) && $rows === []) {
+                    Response::error('not_recognized', 422);
+                    return;
+                }
             } else {
                 $input = Json::body();
                 $sourceType = (string) ($input['source_type'] ?? '');
