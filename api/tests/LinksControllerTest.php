@@ -91,4 +91,41 @@ final class LinksControllerTest extends DatabaseTestCase
 
         self::assertSame(404, $result['status']);
     }
+
+    public function testUnlinkRemovesAcceptedLinkAndClosesChat(): void
+    {
+        $athleteId = $this->createUser('sanne7@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $coachId = $this->createUser('mark5@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
+        $this->pdo->prepare(
+            "INSERT INTO coach_athlete_links (coach_id, athlete_id, status, initiated_by, accepted_at) VALUES (?, ?, 'accepted', 'athlete', NOW())"
+        )->execute([$coachId, $athleteId]);
+
+        $this->pdo->prepare("INSERT INTO chats (type) VALUES ('direct')")->execute();
+        $chatId = (int) $this->pdo->lastInsertId();
+        $this->pdo->prepare('INSERT INTO chat_participants (chat_id, user_id) VALUES (?, ?), (?, ?)')
+            ->execute([$chatId, $athleteId, $chatId, $coachId]);
+
+        $this->loginAs($athleteId);
+        $result = $this->capture(static fn () => LinksController::unlink((string) $coachId));
+
+        self::assertSame(200, $result['status']);
+
+        $link = $this->pdo->prepare('SELECT id FROM coach_athlete_links WHERE coach_id = ? AND athlete_id = ?');
+        $link->execute([$coachId, $athleteId]);
+        self::assertFalse($link->fetch());
+
+        $participants = $this->pdo->prepare('SELECT COUNT(*) FROM chat_participants WHERE chat_id = ?');
+        $participants->execute([$chatId]);
+        self::assertSame(0, (int) $participants->fetchColumn());
+    }
+
+    public function testUnlinkUnknownCoachReturns404(): void
+    {
+        $athleteId = $this->createUser('sanne8@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $this->loginAs($athleteId);
+
+        $result = $this->capture(static fn () => LinksController::unlink('999999'));
+
+        self::assertSame(404, $result['status']);
+    }
 }

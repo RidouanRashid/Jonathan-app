@@ -154,4 +154,40 @@ final class LinksController
 
         Response::json(['status' => 'declined']);
     }
+
+    // 5.25/9.26 "Coach loskoppelen": atleet verbreekt op eigen initiatief een geaccepteerde
+    // koppeling. De coach verliest zo direct alle toegang (elke query filtert al op
+    // status = 'accepted'), en de 1-op-1 chat wordt voor allebei gesloten — berichten
+    // blijven bestaan, maar niemand ziet de chat nog terug of kan er nieuwe sturen.
+    public static function unlink(string $coachId): void
+    {
+        $athleteId = Auth::requireLogin();
+        if ($athleteId === null) {
+            return;
+        }
+        $pdo = Database::connection();
+
+        $stmt = $pdo->prepare("SELECT id FROM coach_athlete_links WHERE coach_id = ? AND athlete_id = ? AND status = 'accepted'");
+        $stmt->execute([$coachId, $athleteId]);
+        if ($stmt->fetch() === false) {
+            Response::error('not_found', 404);
+            return;
+        }
+
+        $pdo->prepare('DELETE FROM coach_athlete_links WHERE coach_id = ? AND athlete_id = ?')->execute([$coachId, $athleteId]);
+
+        $chat = $pdo->prepare(
+            'SELECT cp1.chat_id FROM chat_participants cp1
+             JOIN chat_participants cp2 ON cp2.chat_id = cp1.chat_id
+             WHERE cp1.user_id = ? AND cp2.user_id = ?'
+        );
+        $chat->execute([$athleteId, $coachId]);
+        $chatId = $chat->fetchColumn();
+        if ($chatId !== false) {
+            $pdo->prepare('DELETE FROM chat_participants WHERE chat_id = ? AND user_id IN (?, ?)')
+                ->execute([$chatId, $athleteId, $coachId]);
+        }
+
+        Response::json(['status' => 'ok']);
+    }
 }

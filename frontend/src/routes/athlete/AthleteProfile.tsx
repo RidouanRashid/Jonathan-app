@@ -7,6 +7,7 @@ import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/AuthContext'
 import { AthleteLayout } from './AthleteLayout'
 import { AthleteProfielDesktop } from './AthleteProfielDesktop'
+import { CoachUnlinkDialog } from './CoachUnlinkDialog'
 import { useIsDesktop } from '../../lib/useIsDesktop'
 
 interface Coach {
@@ -27,6 +28,7 @@ export function AthleteProfile() {
   const isDesktop = useIsDesktop()
   const { user, setUser } = useAuth()
   const [profile, setProfile] = useState<Profile | null>(null)
+  const [unlinkTarget, setUnlinkTarget] = useState<Coach | null>(null)
 
   useEffect(() => {
     apiFetch<Profile>('/athlete/profile').then(setProfile)
@@ -58,7 +60,7 @@ export function AthleteProfile() {
         <p className="mt-6 text-xs font-semibold text-muted">MIJN COACHES</p>
         <div className="mt-2 divide-y divide-divider rounded-lg bg-card">
           {profile.coaches.map((c) => (
-            <div key={c.id} className="flex items-center gap-3 p-3">
+            <button key={c.id} type="button" onClick={() => setUnlinkTarget(c)} className="flex w-full items-center gap-3 p-3 text-left">
               <Avatar name={c.name} size={36} />
               <span className="flex-1">
                 <span className="block font-semibold">{c.name}</span>
@@ -67,7 +69,7 @@ export function AthleteProfile() {
                 </span>
               </span>
               <span aria-hidden="true">›</span>
-            </div>
+            </button>
           ))}
           <button type="button" onClick={() => navigate('/coach-zoeken')} className="block w-full border border-dashed border-border p-3 text-left font-semibold">
             + Coach toevoegen
@@ -113,6 +115,17 @@ export function AthleteProfile() {
           Uitloggen
         </Button>
       </div>
+
+      {unlinkTarget && (
+        <CoachUnlinkDialog
+          coach={unlinkTarget}
+          onClose={() => setUnlinkTarget(null)}
+          onUnlinked={() => {
+            setProfile({ ...profile, coaches: profile.coaches.filter((c) => c.id !== unlinkTarget.id) })
+            setUnlinkTarget(null)
+          }}
+        />
+      )}
     </AthleteLayout>
   )
 }

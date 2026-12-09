@@ -173,7 +173,7 @@ in 5.3 Afronden – klachten.
 | `/chat/training-koppelen` | 5.9 Training koppelen (`147:1169`) | — | `GET /api/athlete/trainings/feed` | klaar (mobiel) |
 | `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/prs` · `GET /api/athlete/profile` · `GET /api/athlete/trainings/history` | klaar (mobiel + 9.18 web)*********** ************************* |
 | `/prs` | 5.12 Mijn PR's (`88:943`) | 9.19 (`205:2450`) | `GET /api/prs` | klaar (mobiel + 9.19 web)************************** |
-| `/profiel` | 5.13 Profiel atleet (`14:1072`) · 3.11 Profiel coach (`159:1324`) | 9.21 Profiel & instellingen (`205:2692`) | `GET /api/athlete/profile` · `GET/PUT /api/athlete/settings` · `GET/PUT /api/privacy-settings` | klaar (mobiel + 9.21 web)********* **************************** |
+| `/profiel` | 5.13 Profiel atleet (`14:1072`) · 3.11 Profiel coach (`159:1324`) · 5.25 Coach loskoppelen (`249:2904`, dialog) | 9.21 Profiel & instellingen (`205:2692`) · 9.26 (`254:3119`, dialog) | `GET /api/athlete/profile` · `GET/PUT /api/athlete/settings` · `GET/PUT /api/privacy-settings` · `DELETE /api/links/coach/:coachId` | klaar (mobiel + 9.21 web)********* **************************** *************************************************** |
 | `/wedstrijd/afronden/:trainingId` | 5.14 (`187:1428`) | 9.20 Wedstrijd invullen & nieuw PR (`205:2558`) | `POST/GET /api/trainings/:id/competition` | klaar (mobiel + 9.20 web)************ *************************** |
 | `/pr/nieuw` | 5.15 Nieuw PR (`187:1472`) | onderdeel van 9.20 | — (navigatie-state vanuit 5.14) | klaar (mobiel) |
 | `/afronding/:trainingId/wijzigen` | 5.16 (`187:1496`) | bewerk-actie binnen 8.18/9.9 | `PUT /api/completions/:id` | klaar (mobiel)********** |
@@ -884,3 +884,18 @@ voegt de ontbrekende UI/gedrag eromheen toe:
 Gedekt door `sectie1-login-fouten.spec.ts` (nieuw) + `AuthControllerTest`-uitbreidingen (5x
 mislukt inloggen → `account_locked` op de 6e poging, ook met het juiste wachtwoord; teller reset
 na een geslaagde login).
+
+
+`***************************************************` 5.25 "Coach loskoppelen" (`249:2904`) / 9.26 (web,
+`254:3119`) zijn nu gebouwd: vanuit Profiel (5.13/9.21) per coach een bevestigingsvenster
+(gedeelde `Dialog.tsx`, dus mobiele bottom sheet / desktop gecentreerde kaart in één component,
+nieuwe `CoachUnlinkDialog.tsx`). Nieuw: `DELETE /api/links/coach/:coachId` — verwijdert de
+`coach_athlete_links`-rij (status `accepted`), waarna elke bestaande query die al op
+`status = 'accepted'` filtert de coach vanzelf overal kwijt is (trainingen, afrondingen,
+klachten). "Jullie chat wordt gesloten" (Figma) is ook echt gebouwd, niet alleen de tekst:
+beide `chat_participants`-rijen van hun 1-op-1 chat worden verwijderd, dus verdwijnt de chat uit
+ieders lijst en kan niemand nog een nieuw bericht sturen — de berichten zelf blijven in de
+database staan ("je eigen gegevens blijven van jou"). Desktop-vereenvoudiging: Figma toont er
+los van de coach-rijen een generieke "Coach loskoppelen ›"-link onder de lijst; hier is elke
+coach-rij zelf klikbaar (zelfde patroon als mobiel), omdat een generieke link bij meerdere
+gekoppelde coaches niet zou zeggen welke coach bedoeld wordt.

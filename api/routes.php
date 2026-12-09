@@ -61,6 +61,7 @@ $router->get('/api/coaches/by-code/:code', [CoachController::class, 'byCode']);
 
 $router->post('/api/links/request', [LinksController::class, 'request']);
 $router->delete('/api/links/:id', [LinksController::class, 'cancel']);
+$router->delete('/api/links/coach/:coachId', [LinksController::class, 'unlink']);
 
 $router->get('/api/athlete-invites/me', [AthleteInviteController::class, 'getOrCreate']);
 

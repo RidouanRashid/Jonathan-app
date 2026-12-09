@@ -4,6 +4,7 @@ import { Avatar } from '../../components/Avatar'
 import { Button } from '../../components/Button'
 import { apiFetch } from '../../lib/api'
 import { useAuth } from '../../lib/AuthContext'
+import { CoachUnlinkDialog } from './CoachUnlinkDialog'
 
 interface Coach {
   id: number
@@ -67,6 +68,7 @@ export function AthleteProfielDesktop({ navigate }: { navigate: ReturnType<typeo
   const [settings, setSettings] = useState<AthleteSettings | null>(null)
   const [privacy, setPrivacy] = useState<PrivacySettings | null>(null)
   const [exported, setExported] = useState(false)
+  const [unlinkTarget, setUnlinkTarget] = useState<Coach | null>(null)
 
   useEffect(() => {
     apiFetch<Profile>('/athlete/profile').then(setProfile)
@@ -114,13 +116,18 @@ export function AthleteProfielDesktop({ navigate }: { navigate: ReturnType<typeo
 
           <p className="mt-2 text-xs font-bold uppercase tracking-wide text-muted">Mijn coaches</p>
           {profile.coaches.map((c) => (
-            <div key={c.id} className="flex items-center gap-2.5 border-t border-divider py-[11px] first:border-t-0 first:pt-0">
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setUnlinkTarget(c)}
+              className="flex items-center gap-2.5 border-t border-divider py-[11px] text-left first:border-t-0 first:pt-0"
+            >
               <Avatar name={c.name} size={32} />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-semibold">{c.name}</span>
                 <span className="block text-xs text-muted">{c.disciplines.join(' + ')}</span>
               </span>
-            </div>
+            </button>
           ))}
           <button type="button" onClick={() => navigate('/coach-zoeken')} className="flex min-h-9 items-center gap-1.5 text-[13px] font-bold text-accent">
             Coach toevoegen of uitnodigen ›
@@ -233,6 +240,17 @@ export function AthleteProfielDesktop({ navigate }: { navigate: ReturnType<typeo
           </button>
         </div>
       </div>
+
+      {unlinkTarget && (
+        <CoachUnlinkDialog
+          coach={unlinkTarget}
+          onClose={() => setUnlinkTarget(null)}
+          onUnlinked={() => {
+            setProfile({ ...profile, coaches: profile.coaches.filter((c) => c.id !== unlinkTarget.id) })
+            setUnlinkTarget(null)
+          }}
+        />
+      )}
     </div>
   )
 }
