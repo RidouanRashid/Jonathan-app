@@ -193,6 +193,10 @@ final class ClubControllerTest extends DatabaseTestCase
 
         $athleteId = $this->createUser('sanne6@voorbeeld.nl', 'wachtwoord123', 'Sanne');
         $outsiderCoachId = $this->createUser('milan2@voorbeeld.nl', 'wachtwoord123', 'Milan', isAthlete: false, isCoach: true);
+        // withUser() vereist sinds de security-fix een geaccepteerde koppeling.
+        $this->pdo->prepare(
+            "INSERT INTO coach_athlete_links (coach_id, athlete_id, status, initiated_by, accepted_at) VALUES (?, ?, 'accepted', 'athlete', NOW()), (?, ?, 'accepted', 'athlete', NOW())"
+        )->execute([$adminId, $athleteId, $outsiderCoachId, $athleteId]);
 
         $this->loginAs($athleteId);
         $chatId = $this->capture(static fn () => \CoachAtleet\Controllers\ChatController::withUser((string) $adminId))['body']['chatId'];
@@ -218,6 +222,9 @@ final class ClubControllerTest extends DatabaseTestCase
         $this->capture(static fn () => ClubController::create());
 
         $athleteId = $this->createUser('sanne7@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $this->pdo->prepare(
+            "INSERT INTO coach_athlete_links (coach_id, athlete_id, status, initiated_by, accepted_at) VALUES (?, ?, 'accepted', 'athlete', NOW())"
+        )->execute([$adminId, $athleteId]);
         $this->loginAs($athleteId);
         $chatId = $this->capture(static fn () => \CoachAtleet\Controllers\ChatController::withUser((string) $adminId))['body']['chatId'];
         $reportResult = $this->capture(static fn () => \CoachAtleet\Controllers\ChatController::report((string) $chatId));
@@ -247,6 +254,9 @@ final class ClubControllerTest extends DatabaseTestCase
         $this->capture(static fn () => ClubController::create());
 
         $athleteId = $this->createUser('sanne8@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $this->pdo->prepare(
+            "INSERT INTO coach_athlete_links (coach_id, athlete_id, status, initiated_by, accepted_at) VALUES (?, ?, 'accepted', 'athlete', NOW())"
+        )->execute([$adminId, $athleteId]);
         $this->loginAs($athleteId);
         $chatId = $this->capture(static fn () => \CoachAtleet\Controllers\ChatController::withUser((string) $adminId))['body']['chatId'];
         $this->capture(static fn () => \CoachAtleet\Controllers\ChatController::report((string) $chatId));

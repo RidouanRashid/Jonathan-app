@@ -9,10 +9,21 @@ use CoachAtleet\Json;
 
 final class ChatControllerTest extends DatabaseTestCase
 {
+    // withUser() vereist sinds de security-fix een geaccepteerde koppeling (zie
+    // ChatController::withUser() se eigen uitleg) — zonder deze helper zou elke test z'n
+    // eigen raw-SQL-insert nodig hebben.
+    private function link(int $coachId, int $athleteId): void
+    {
+        $this->pdo->prepare(
+            "INSERT INTO coach_athlete_links (coach_id, athlete_id, status, initiated_by, accepted_at) VALUES (?, ?, 'accepted', 'athlete', NOW())"
+        )->execute([$coachId, $athleteId]);
+    }
+
     public function testSendAndReceiveMessageBetweenCoachAndAthlete(): void
     {
         $coachId = $this->createUser('mark@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
         $athleteId = $this->createUser('sanne@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $this->link($coachId, $athleteId);
 
         $this->loginAs($coachId);
         $with = $this->capture(static fn () => ChatController::withUser((string) $athleteId));
@@ -39,6 +50,7 @@ final class ChatControllerTest extends DatabaseTestCase
         $trainingId = (int) $this->pdo->lastInsertId();
         $this->pdo->prepare("INSERT INTO completions (training_id, athlete_id, status, perceived_effort, submitted_at) VALUES (?, ?, 'deels', 8, NOW())")
             ->execute([$trainingId, $athleteId]);
+        $this->link($coachId, $athleteId);
 
         $this->loginAs($athleteId);
         $chatId = $this->capture(static fn () => ChatController::withUser((string) $coachId))['body']['chatId'];
@@ -53,11 +65,30 @@ final class ChatControllerTest extends DatabaseTestCase
         self::assertSame(8, $message['perceivedEffort']);
     }
 
+    // Echte bug gevonden tijdens een security-review: withUser() maakte voorheen zonder
+    // enige controle een chat aan tussen willekeurig welke 2 ingelogde gebruikers — een
+    // atleet of coach kon zo ongevraagd met wie dan ook een gesprek beginnen, zonder ooit
+    // een koppeling/goedkeuring, puur door een (oplopend, dus goed te raden) user-id te
+    // noemen. Nu vereist is: een geaccepteerde coach_athlete_links-rij.
+    public function testWithUserForbiddenWithoutAcceptedLink(): void
+    {
+        $coachId = $this->createUser('mark10@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
+        $athleteId = $this->createUser('sanne10@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+
+        $this->loginAs($athleteId);
+        $result = $this->capture(static fn () => ChatController::withUser((string) $coachId));
+
+        self::assertSame(403, $result['status']);
+        $chats = $this->pdo->query('SELECT COUNT(*) FROM chats')->fetchColumn();
+        self::assertSame('0', (string) $chats);
+    }
+
     public function testMessagesForbiddenForNonParticipant(): void
     {
         $coachId = $this->createUser('mark2@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
         $athleteId = $this->createUser('sanne2@voorbeeld.nl', 'wachtwoord123', 'Sanne');
         $outsiderId = $this->createUser('milan@voorbeeld.nl', 'wachtwoord123', 'Milan');
+        $this->link($coachId, $athleteId);
 
         $this->loginAs($coachId);
         $chatId = $this->capture(static fn () => ChatController::withUser((string) $athleteId))['body']['chatId'];
@@ -77,6 +108,8 @@ final class ChatControllerTest extends DatabaseTestCase
         $groupId = (int) $this->pdo->lastInsertId();
         $this->pdo->prepare('INSERT INTO group_members (group_id, athlete_id) VALUES (?, ?), (?, ?)')
             ->execute([$groupId, $athlete1, $groupId, $athlete2]);
+        $this->link($coachId, $athlete1);
+        $this->link($coachId, $athlete2);
 
         $this->loginAs($coachId);
         Json::setTestBody(['body' => 'Morgen verzamelen bij de ingang.']);
@@ -100,6 +133,7 @@ final class ChatControllerTest extends DatabaseTestCase
         $coachId = $this->createUser('mark5@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
         $athleteId = $this->createUser('sanne5@voorbeeld.nl', 'wachtwoord123', 'Sanne');
         $this->pdo->prepare('UPDATE coach_profiles SET club_name = ? WHERE user_id = ?')->execute(['AV Sprint', $coachId]);
+        $this->link($coachId, $athleteId);
 
         $this->loginAs($athleteId);
         $chatId = $this->capture(static fn () => ChatController::withUser((string) $coachId))['body']['chatId'];
@@ -122,6 +156,7 @@ final class ChatControllerTest extends DatabaseTestCase
     {
         $coachId = $this->createUser('mark6@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
         $athleteId = $this->createUser('sanne6@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $this->link($coachId, $athleteId);
 
         $this->loginAs($athleteId);
         $chatId = $this->capture(static fn () => ChatController::withUser((string) $coachId))['body']['chatId'];

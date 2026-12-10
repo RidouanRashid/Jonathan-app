@@ -69,6 +69,14 @@ final class ChatController
     }
 
     // Vindt (of maakt) de 1-op-1 chat tussen de ingelogde gebruiker en een andere gebruiker.
+    // Alleen toegestaan tussen een geaccepteerd coach-atleet-paar — zonder deze check kon elke
+    // ingelogde gebruiker met ieders (makkelijk te raden, oplopend) user-id een ongevraagd
+    // gesprek beginnen met een volslagen vreemde, inclusief minderjarige atleten, zonder dat
+    // daar ooit een koppeling/goedkeuring aan vooraf ging. Gevonden tijdens een gerichte
+    // security-review, niet gemeld door een bestaande test — alle bestaande aanroepers
+    // (AfrondingenDesktop.tsx, ComplaintDetail(.tsx/Desktop), CompletionDetail.tsx, Vandaag's
+    // "Chat met je coach") gaan altijd al via een al-gekoppeld paar, dus dit is puur een extra
+    // slot op de deur, geen functionele wijziging voor bestaand, legitiem gebruik.
     public static function withUser(string $otherUserId): void
     {
         $userId = Auth::requireLogin();
@@ -77,6 +85,16 @@ final class ChatController
         }
 
         $pdo = Database::connection();
+        $linked = $pdo->prepare(
+            "SELECT 1 FROM coach_athlete_links
+             WHERE status = 'accepted' AND ((coach_id = ? AND athlete_id = ?) OR (coach_id = ? AND athlete_id = ?))"
+        );
+        $linked->execute([$userId, $otherUserId, $otherUserId, $userId]);
+        if ($linked->fetch() === false) {
+            Response::error('forbidden', 403);
+            return;
+        }
+
         $chatId = self::findOrCreateDirectChat($pdo, $userId, (int) $otherUserId);
 
         Response::json(['chatId' => $chatId]);
