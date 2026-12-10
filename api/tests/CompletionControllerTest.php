@@ -13,8 +13,8 @@ final class CompletionControllerTest extends DatabaseTestCase
     {
         $coachId = $this->createUser('mark6@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
         $athleteId = $this->createUser('sanne7@voorbeeld.nl', 'wachtwoord123', 'Sanne');
-        $this->pdo->prepare("INSERT INTO trainings (created_by_coach_id, title, training_date, status) VALUES (?, 'Tempo', '2026-12-02', 'gepubliceerd')")
-            ->execute([$coachId]);
+        $this->pdo->prepare("INSERT INTO trainings (created_by_coach_id, title, training_date, status) VALUES (?, 'Tempo', ?, 'gepubliceerd')")
+            ->execute([$coachId, date('Y-m-d')]);
         $trainingId = (int) $this->pdo->lastInsertId();
         $this->pdo->prepare("INSERT INTO training_assignments (training_id, athlete_id, source) VALUES (?, ?, 'individual')")
             ->execute([$trainingId, $athleteId]);
@@ -40,8 +40,8 @@ final class CompletionControllerTest extends DatabaseTestCase
     {
         $coachId = $this->createUser('mark7@voorbeeld.nl', 'wachtwoord123', 'Mark', isAthlete: false, isCoach: true);
         $athleteId = $this->createUser('sanne8@voorbeeld.nl', 'wachtwoord123', 'Sanne');
-        $this->pdo->prepare("INSERT INTO trainings (created_by_coach_id, title, training_date, status) VALUES (?, 'Tempo', '2026-12-02', 'gepubliceerd')")
-            ->execute([$coachId]);
+        $this->pdo->prepare("INSERT INTO trainings (created_by_coach_id, title, training_date, status) VALUES (?, 'Tempo', ?, 'gepubliceerd')")
+            ->execute([$coachId, date('Y-m-d')]);
         $trainingId = (int) $this->pdo->lastInsertId();
 
         $this->loginAs($athleteId);
@@ -99,11 +99,16 @@ final class CompletionControllerTest extends DatabaseTestCase
         self::assertSame(409, $result['status']);
     }
 
+    // Datum moet altijd "vandaag" zijn, niet een hardcoded kalenderdatum: CompletionController::
+    // update() wijst wijzigingen af buiten het 24-uurs-bewerkvenster (zie self::STATUSES-check
+    // eronder), dus een vaste datum in het verleden breekt deze fixture vanzelf zodra de
+    // kalender 'm voorbijstreeft — precies wat hier gebeurde (`2026-12-02` was ooit "morgen",
+    // werd onopgemerkt "8 dagen geleden" en liet `testUpdateChangesOwnCompletionOnly` falen).
     private function seedCompletion(int $coachId, int $athleteId, string $status = 'gedaan'): int
     {
         $this->pdo->prepare(
-            "INSERT INTO trainings (created_by_coach_id, title, training_date, status) VALUES (?, 'Tempo', '2026-12-02', 'gepubliceerd')"
-        )->execute([$coachId]);
+            "INSERT INTO trainings (created_by_coach_id, title, training_date, status) VALUES (?, 'Tempo', ?, 'gepubliceerd')"
+        )->execute([$coachId, date('Y-m-d')]);
         $trainingId = (int) $this->pdo->lastInsertId();
 
         $this->pdo->prepare(
