@@ -225,4 +225,47 @@ final class AuthControllerTest extends DatabaseTestCase
 
         self::assertSame($userId, $result['body']['user']['id']);
     }
+
+    public function testUpdateEmailRequiresCurrentPasswordAndUniqueness(): void
+    {
+        $userId = $this->createUser('oud@voorbeeld.nl', 'geheimwachtwoord', 'Sanne');
+        $this->createUser('bezet@voorbeeld.nl', 'geheimwachtwoord', 'Mark');
+        $this->loginAs($userId);
+
+        Json::setTestBody(['email' => 'nieuw@voorbeeld.nl', 'current_password' => 'verkeerd']);
+        $wrongPassword = $this->capture(static fn () => AuthController::updateEmail());
+        self::assertSame(401, $wrongPassword['status']);
+
+        Json::setTestBody(['email' => 'bezet@voorbeeld.nl', 'current_password' => 'geheimwachtwoord']);
+        $taken = $this->capture(static fn () => AuthController::updateEmail());
+        self::assertSame(409, $taken['status']);
+
+        Json::setTestBody(['email' => 'nieuw@voorbeeld.nl', 'current_password' => 'geheimwachtwoord']);
+        $ok = $this->capture(static fn () => AuthController::updateEmail());
+        self::assertSame(200, $ok['status']);
+        self::assertSame('nieuw@voorbeeld.nl', $ok['body']['email']);
+    }
+
+    public function testUpdatePasswordRequiresCurrentPasswordAndMinLength(): void
+    {
+        $userId = $this->createUser('wachtwoordtest@voorbeeld.nl', 'geheimwachtwoord', 'Sanne');
+        $this->loginAs($userId);
+
+        Json::setTestBody(['current_password' => 'fout', 'new_password' => 'nieuwwachtwoord']);
+        $wrong = $this->capture(static fn () => AuthController::updatePassword());
+        self::assertSame(401, $wrong['status']);
+
+        Json::setTestBody(['current_password' => 'geheimwachtwoord', 'new_password' => 'kort']);
+        $tooShort = $this->capture(static fn () => AuthController::updatePassword());
+        self::assertSame(422, $tooShort['status']);
+
+        Json::setTestBody(['current_password' => 'geheimwachtwoord', 'new_password' => 'nieuwwachtwoord']);
+        $ok = $this->capture(static fn () => AuthController::updatePassword());
+        self::assertSame(200, $ok['status']);
+
+        $_SESSION = [];
+        Json::setTestBody(['email' => 'wachtwoordtest@voorbeeld.nl', 'password' => 'nieuwwachtwoord']);
+        $login = $this->capture(static fn () => AuthController::login());
+        self::assertSame(200, $login['status']);
+    }
 }

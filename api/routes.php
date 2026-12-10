@@ -24,6 +24,7 @@ use CoachAtleet\Controllers\PrController;
 use CoachAtleet\Controllers\PrivacyController;
 use CoachAtleet\Controllers\PushController;
 use CoachAtleet\Controllers\TrainingController;
+use CoachAtleet\Controllers\TwoFactorController;
 use CoachAtleet\Controllers\UploadController;
 use CoachAtleet\Database;
 use CoachAtleet\Response;
@@ -48,6 +49,14 @@ $router->post('/api/auth/logout', [AuthController::class, 'logout']);
 $router->get('/api/auth/me', [AuthController::class, 'me']);
 $router->post('/api/auth/password/forgot', [AuthController::class, 'forgotPassword']);
 $router->post('/api/auth/password/reset', [AuthController::class, 'resetPassword']);
+$router->put('/api/auth/email', [AuthController::class, 'updateEmail']);
+$router->put('/api/auth/password', [AuthController::class, 'updatePassword']);
+
+// 3.16/5.24/8.33/9.27 "Tweestapsverificatie" / "Inloggen & beveiliging".
+$router->post('/api/auth/2fa/setup', [TwoFactorController::class, 'setup']);
+$router->post('/api/auth/2fa/confirm', [TwoFactorController::class, 'confirm']);
+$router->post('/api/auth/2fa/disable', [TwoFactorController::class, 'disable']);
+$router->post('/api/auth/2fa/verify', [TwoFactorController::class, 'verify']);
 
 $router->post('/api/onboarding/age', [OnboardingController::class, 'setAge']);
 $router->post('/api/onboarding/consent/health', [OnboardingController::class, 'setHealthConsent']);

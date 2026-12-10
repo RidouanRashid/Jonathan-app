@@ -43,7 +43,8 @@ export function RegisterDesktop({ navigate }: { navigate: ReturnType<typeof useN
         body: JSON.stringify({ name, email, password, club_name: clubName || undefined, is_athlete: !isCoach, is_coach: isCoach }),
       })
       await refresh()
-      navigate(isCoach ? '/overzicht' : '/onboarding/leeftijd')
+      // 3.16: 2FA is verplicht voor coaches — direct na registratie nog nooit ingesteld.
+      navigate(isCoach ? '/beveiliging' : '/onboarding/leeftijd')
     } catch (e) {
       // Figma 1.14 "Account aanmaken – e-mail in gebruik" (geen apart web-node, zelfde
       // formulier): 2 uitwegen i.p.v. alleen een foutmelding.

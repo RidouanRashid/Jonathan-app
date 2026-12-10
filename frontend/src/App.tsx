@@ -59,6 +59,7 @@ import { TrainingPicker } from './routes/TrainingPicker'
 import { ProfileRouter } from './routes/ProfileRouter'
 import { PrivacyRouter } from './routes/PrivacyRouter'
 import { AccountDelete } from './routes/AccountDelete'
+import { LoginBeveiliging } from './routes/LoginBeveiliging'
 import { HelpContact } from './routes/HelpContact'
 import { MyData } from './routes/MyData'
 import { Settings } from './routes/athlete/Settings'
@@ -152,6 +153,7 @@ export default function App() {
         <Route path="/privacy" element={<AnyUser><PrivacyRouter /></AnyUser>} />
         <Route path="/privacy/mijn-gegevens" element={<AnyUser><MyData /></AnyUser>} />
         <Route path="/account/verwijderen" element={<AnyUser><AccountDelete /></AnyUser>} />
+        <Route path="/beveiliging" element={<AnyUser><LoginBeveiliging /></AnyUser>} />
         <Route path="/help" element={<AnyUser><HelpContact /></AnyUser>} />
 
         <Route path="*" element={<Welcome />} />

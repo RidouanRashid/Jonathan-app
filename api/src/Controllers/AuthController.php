@@ -69,8 +69,8 @@ final class AuthController
         $pdo->beginTransaction();
         try {
             $stmt = $pdo->prepare(
-                'INSERT INTO users (email, password_hash, name, birth_date, parent_email, is_coach, is_athlete, active_role)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+                'INSERT INTO users (email, password_hash, name, birth_date, parent_email, is_coach, is_athlete, active_role, password_changed_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())'
             );
             $stmt->execute([
                 $email,
@@ -157,6 +157,16 @@ final class AuthController
         $pdo->prepare('UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE id = ?')
             ->execute([$user['id']]);
 
+        // 3.16 "Tweestapsverificatie": alleen gevraagd op een onbekend apparaat (geen
+        // `known_devices`-rij met het huidige `device_token`-cookie). Eenmaal bevestigd op dit
+        // apparaat, nooit meer per login opnieuw gevraagd (zelfde gedrag als elders).
+        if ((bool) $user['two_factor_enabled'] && !TwoFactorController::isDeviceKnown($pdo, (int) $user['id'])) {
+            $_SESSION['pending_2fa_user_id'] = (int) $user['id'];
+            $_SESSION['pending_2fa_remember'] = $remember;
+            Response::error('two_factor_required', 401);
+            return;
+        }
+
         Auth::login((int) $user['id'], $remember);
         Response::json(self::publicUser($pdo, (int) $user['id']));
     }
@@ -164,6 +174,74 @@ final class AuthController
     public static function logout(): void
     {
         Auth::logout();
+        Response::json(['status' => 'ok']);
+    }
+
+    // 5.24/8.33/9.27 "Inloggen & beveiliging" — "E-mail wijzigen".
+    public static function updateEmail(): void
+    {
+        $userId = Auth::requireLogin();
+        if ($userId === null) {
+            return;
+        }
+
+        $input = Json::body();
+        $email = trim((string) ($input['email'] ?? ''));
+        $currentPassword = (string) ($input['current_password'] ?? '');
+
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            Response::error('invalid_email', 422);
+            return;
+        }
+
+        $pdo = Database::connection();
+        $user = $pdo->prepare('SELECT password_hash FROM users WHERE id = ?');
+        $user->execute([$userId]);
+        if (!password_verify($currentPassword, (string) $user->fetchColumn())) {
+            Response::error('invalid_credentials', 401);
+            return;
+        }
+
+        $existing = $pdo->prepare('SELECT id FROM users WHERE email = ? AND id != ?');
+        $existing->execute([$email, $userId]);
+        if ($existing->fetch() !== false) {
+            Response::error('email_in_use', 409);
+            return;
+        }
+
+        $pdo->prepare('UPDATE users SET email = ? WHERE id = ?')->execute([$email, $userId]);
+        Response::json(self::publicUser($pdo, $userId));
+    }
+
+    // 5.24/8.33/9.27 — "Wachtwoord wijzigen" (ingelogd, met het huidige wachtwoord — anders
+    // dan `resetPassword()` hierboven, dat via een e-mail-token werkt voor wie is uitgelogd).
+    public static function updatePassword(): void
+    {
+        $userId = Auth::requireLogin();
+        if ($userId === null) {
+            return;
+        }
+
+        $input = Json::body();
+        $currentPassword = (string) ($input['current_password'] ?? '');
+        $newPassword = (string) ($input['new_password'] ?? '');
+
+        if (strlen($newPassword) < 8) {
+            Response::error('weak_password', 422);
+            return;
+        }
+
+        $pdo = Database::connection();
+        $user = $pdo->prepare('SELECT password_hash FROM users WHERE id = ?');
+        $user->execute([$userId]);
+        if (!password_verify($currentPassword, (string) $user->fetchColumn())) {
+            Response::error('invalid_credentials', 401);
+            return;
+        }
+
+        $pdo->prepare('UPDATE users SET password_hash = ?, password_changed_at = NOW() WHERE id = ?')
+            ->execute([password_hash($newPassword, PASSWORD_DEFAULT), $userId]);
+
         Response::json(['status' => 'ok']);
     }
 
@@ -250,11 +328,11 @@ final class AuthController
     }
 
     /** @return array<string, mixed> */
-    private static function publicUser(PDO $pdo, int $userId): array
+    public static function publicUser(PDO $pdo, int $userId): array
     {
         $stmt = $pdo->prepare(
             'SELECT id, email, name, avatar_path, birth_date, is_coach, is_athlete, active_role, theme_preference,
-                    parent_consent_at, health_data_consent_at
+                    parent_consent_at, health_data_consent_at, two_factor_enabled, password_changed_at
              FROM users WHERE id = ?'
         );
         $stmt->execute([$userId]);
@@ -290,6 +368,11 @@ final class AuthController
             'healthDataConsentAt' => $user['health_data_consent_at'],
             'clubName' => $clubName,
             'groupName' => $groupName,
+            'twoFactorEnabled' => (bool) $user['two_factor_enabled'],
+            'passwordChangedAt' => $user['password_changed_at'],
+            // 3.16: coaches móeten 2FA instellen; dit zet alleen een eenmalige redirect na
+            // login/registratie in gang (geen harde route-blokkade elders in de app).
+            'twoFactorSetupRequired' => (bool) $user['is_coach'] && !$user['two_factor_enabled'],
         ];
     }
 

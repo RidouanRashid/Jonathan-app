@@ -15,6 +15,9 @@ const MESSAGES: Record<string, string> = {
   coach_not_found: 'Coach niet gevonden.',
   link_already_exists: 'Je hebt deze coach al een verzoek gestuurd.',
   invalid_endpoint: 'Meldingen konden niet worden ingesteld.',
+  invalid_code: 'Deze code klopt niet of is verlopen.',
+  required_for_coaches: 'Tweestapsverificatie is verplicht voor coaches.',
+  already_enabled: 'Tweestapsverificatie staat al aan.',
 }
 
 export function errorMessage(code: string): string {

@@ -142,6 +142,10 @@ export function CoachProfile() {
         <button type="button" onClick={() => navigate('/privacy')} className="p-3 text-left font-semibold">
           Privacy &amp; account
         </button>
+        <button type="button" onClick={() => navigate('/beveiliging')} className="p-3 text-left">
+          <span className="block font-semibold">Inloggen &amp; beveiliging</span>
+          <span className="block text-xs text-muted">Wachtwoord, tweestapsverificatie</span>
+        </button>
         <button type="button" onClick={() => navigate('/help')} className="p-3 text-left font-semibold">
           Help &amp; contact
         </button>

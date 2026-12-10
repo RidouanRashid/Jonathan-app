@@ -100,7 +100,7 @@ training, waardoor die nergens in de weekweergave verscheen — nu krijgt een ni
 | `/koppelverzoeken` | 3.9 Koppelverzoeken (`12:727`) | onderdeel van 8.23 | `GET /api/links/requests` · `POST /api/links/:id/{accept,decline}` | klaar (mobiel) |
 | `/groep/nieuw` | geen eigen node, zie 2.15 stap 1 | — | `POST /api/groups` | klaar (mobiel + 8.24 web)************************************ |
 | `/groep/:id/beheren` | 3.10 Groep beheren (`159:1253`) | 8.24 Groep beheren & uitnodigen (`203:3015`) | `GET/PUT /api/groups/:id` · `DELETE /api/groups/:id/members/:athleteId` | klaar (mobiel + 8.24 web)************************************ |
-| `/profiel` (coach) | 3.11 Profiel coach (`159:1324`) | 8.25 Profiel & instellingen (`203:3311`) | `GET/PUT /api/coach/profile` · `POST /api/profile/switch-role` | klaar (mobiel + 8.25 web)********************* |
+| `/profiel` (coach) | 3.11 Profiel coach (`159:1324`) | 8.25 Profiel & instellingen (`203:3311`) | `GET/PUT /api/coach/profile` · `POST /api/profile/switch-role` | klaar (mobiel + 8.25 web)********************* ***************************************************** |
 | `/groep/:id/uitnodigen` | 3.12 Atleten uitnodigen (`185:1424`) | onderdeel van 8.24 | `GET /api/groups/:id/join-link` · `POST /api/groups/join` | klaar (mobiel + 8.24 web)************************************ |
 | `/bericht-aan-groep` | 3.13 Bericht aan groep (`185:1643`) | 8.22 (`203:2665`) | `POST /api/groups/:id/messages` | klaar (mobiel + 8.22 web)*********************************** |
 | `/privacy` (coach) | 3.14 Privacy & account (`185:1691`) | onderdeel van 8.25 | `GET /api/privacy/my-data` · `POST /api/privacy/export` | klaar (mobiel) |
@@ -173,7 +173,8 @@ in 5.3 Afronden – klachten.
 | `/chat/training-koppelen` | 5.9 Training koppelen (`147:1169`) | — | `GET /api/athlete/trainings/feed` | klaar (mobiel) |
 | `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/prs` · `GET /api/athlete/profile` · `GET /api/athlete/trainings/history` | klaar (mobiel + 9.18 web)*********** ************************* |
 | `/prs` | 5.12 Mijn PR's (`88:943`) | 9.19 (`205:2450`) | `GET /api/prs` | klaar (mobiel + 9.19 web)************************** |
-| `/profiel` | 5.13 Profiel atleet (`14:1072`) · 3.11 Profiel coach (`159:1324`) · 5.25 Coach loskoppelen (`249:2904`, dialog) | 9.21 Profiel & instellingen (`205:2692`) · 9.26 (`254:3119`, dialog) | `GET /api/athlete/profile` · `GET/PUT /api/athlete/settings` · `GET/PUT /api/privacy-settings` · `DELETE /api/links/coach/:coachId` | klaar (mobiel + 9.21 web)********* **************************** *************************************************** |
+| `/profiel` | 5.13 Profiel atleet (`14:1072`) · 3.11 Profiel coach (`159:1324`) · 5.25 Coach loskoppelen (`249:2904`, dialog) | 9.21 Profiel & instellingen (`205:2692`) · 9.26 (`254:3119`, dialog) | `GET /api/athlete/profile` · `GET/PUT /api/athlete/settings` · `GET/PUT /api/privacy-settings` · `DELETE /api/links/coach/:coachId` | klaar (mobiel + 9.21 web)********* **************************** *************************************************** ***************************************************** |
+| `/beveiliging` | 5.24 Inloggen & beveiliging (`248:2777`) · 3.16 Tweestapsverificatie (`251:2965`) | 8.33 (`253:3682`) · 9.27 (`254:3283`) | `PUT /api/auth/email` · `PUT /api/auth/password` · `POST /api/auth/2fa/{setup,confirm,disable,verify}` | klaar (mobiel + web)***************************************************** |
 | `/wedstrijd/afronden/:trainingId` | 5.14 (`187:1428`) | 9.20 Wedstrijd invullen & nieuw PR (`205:2558`) | `POST/GET /api/trainings/:id/competition` | klaar (mobiel + 9.20 web)************ *************************** |
 | `/pr/nieuw` | 5.15 Nieuw PR (`187:1472`) | onderdeel van 9.20 | — (navigatie-state vanuit 5.14) | klaar (mobiel) |
 | `/afronding/:trainingId/wijzigen` | 5.16 (`187:1496`) | bewerk-actie binnen 8.18/9.9 | `PUT /api/completions/:id` | klaar (mobiel)********** |
@@ -920,3 +921,32 @@ Bijvangst: `bg-danger`/`text-danger`/`bg-danger-soft` werden al gebruikt in
 `AccountDeleteDesktop.tsx`/`ComplaintDetailDesktop.tsx` zonder dat deze kleuren ooit in
 `tailwind.config.ts` stonden — onbedoeld dode classes zonder enig effect. Nu toegevoegd, dus
 die knoppen/banners zijn met terugwerkende kracht ook echt rood geworden.
+
+`*****************************************************` 5.24 "Inloggen & beveiliging" (`248:2777`) / 3.16
+"Tweestapsverificatie" (`251:2965`) / 8.33 (`253:3682`) / 9.27 (`254:3283`) zijn nu gebouwd —
+gedeeld bestand `LoginBeveiliging.tsx` (mobiel + desktop via `useIsDesktop()`, zelfde opzet als
+`HelpContact.tsx`), bereikbaar vanuit `/profiel` (beide rollen, mobiel + web). Echte 2FA
+(TOTP/RFC 6238, `api/src/Totp.php`, geverifieerd tegen de officiële testvector in
+`TotpTest.php`) i.p.v. sms (Figma noemt ook sms, maar dat vereist een betaalde sms-gateway,
+hier niet beschikbaar) — werkt met elke standaard authenticator-app. Nieuw: migratie 025
+(`users.two_factor_enabled/two_factor_secret/password_changed_at`, `known_devices`),
+`TwoFactorController` (`setup`/`confirm`/`disable`/`verify`), en een nieuwe
+`device_token`-cookie waarmee `AuthController::login()` een code alleen vraagt op een nog
+onbekend apparaat (eenmaal bevestigd, nooit meer per login opnieuw). "E-mail wijzigen"/
+"Wachtwoord wijzigen" zijn ook echt gebouwd (`PUT /api/auth/email`/`/password`, met het
+huidige wachtwoord ter controle) — bestonden nog nergens als losse, ingelogde mutatie
+(`resetPassword()` was alleen de uitgelogde flow via een e-mail-token).
+
+Scope bewust beperkt: Figma's "Ingelogd op" (apparaten/sessies) + "Overal anders
+uitloggen" zijn NIET gebouwd — er bestaat geen sessie/apparaat-tracking-infrastructuur in dit
+project (native PHP file-sessions, geen sessietabel); die erbij bouwen is een aparte, grote
+architectuurverandering, en zonder die infrastructuur zou dit alleen een neplijst met verzonnen
+apparaten kunnen tonen — precies wat CLAUDE.md verbiedt. "Verplicht voor coaches" is ook bewust
+beperkt: een coach wordt alleen direct NA REGISTRATIE naar dit scherm gestuurd (zie
+`Register.tsx`/`RegisterDesktop.tsx`), niet bij elke latere login — dat laatste zou elke coach
+die het nog niet instelde voorgoed vastzetten op dit scherm en de hele bestaande
+coach-inlogflow (en alle bestaande tests die daarop steunen) breken. Bevestigd met een eigen
+TOTP-implementatie in TypeScript in de e2e-test (`sectie5-tweestapsverificatie.spec.ts`,
+onafhankelijk gekruiscontroleerd tegen dezelfde RFC 6238-testvector), die een nieuw apparaat
+simuleert via een aparte browser-context (geen `device_token`-cookie) om de code-stap bij
+inloggen echt te testen.

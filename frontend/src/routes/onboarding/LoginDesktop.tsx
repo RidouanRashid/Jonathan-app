@@ -18,20 +18,61 @@ export function LoginDesktop({ navigate }: { navigate: ReturnType<typeof useNavi
   const [remember, setRemember] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [needsCode, setNeedsCode] = useState(false)
+  const [code, setCode] = useState('')
+
+  // 3.16: de verplichte 2FA-setup voor coaches wordt alleen direct ná registratie
+  // afgedwongen (zie Register.tsx/RegisterDesktop.tsx) — niet bij elke latere login, anders
+  // zou elke coach die 'm nog niet instelde voorgoed vastzitten op dit scherm.
+  function afterLogin(user: User) {
+    localStorage.setItem('lastUserName', user.name)
+    navigate(user.isCoach && !user.isAthlete ? '/overzicht' : '/vandaag')
+  }
 
   async function handleSubmit() {
     setError(null)
     setSubmitting(true)
     try {
       const user = await apiFetch<User>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password, remember }) })
-      localStorage.setItem('lastUserName', user.name)
       await refresh()
-      navigate(user.isCoach && !user.isAthlete ? '/overzicht' : '/vandaag')
+      afterLogin(user)
+    } catch (e) {
+      if (e instanceof ApiError && e.message === 'two_factor_required') {
+        setNeedsCode(true)
+        return
+      }
+      setError(e instanceof ApiError ? errorMessage(e.message) : 'Er ging iets mis.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function handleVerifyCode() {
+    setError(null)
+    setSubmitting(true)
+    try {
+      const user = await apiFetch<User>('/auth/2fa/verify', { method: 'POST', body: JSON.stringify({ code }) })
+      await refresh()
+      afterLogin(user)
     } catch (e) {
       setError(e instanceof ApiError ? errorMessage(e.message) : 'Er ging iets mis.')
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (needsCode) {
+    return (
+      <AuthSplitLayout>
+        <h1 className="font-heading text-3xl font-bold">Verificatiecode</h1>
+        <p className="text-sm text-muted">Vul de 6-cijferige code uit je authenticator-app in.</p>
+        <InputField label="Code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" inputMode="numeric" autoFocus />
+        {error && <p className="text-sm text-accent">{error}</p>}
+        <Button variant="primary" disabled={submitting} onClick={handleVerifyCode} className="w-full">
+          Verifiëren
+        </Button>
+      </AuthSplitLayout>
+    )
   }
 
   return (

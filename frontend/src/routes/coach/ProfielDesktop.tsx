@@ -154,6 +154,17 @@ export function ProfielDesktop({ navigate }: { navigate: ReturnType<typeof useNa
           </button>
           <button
             type="button"
+            onClick={() => navigate('/beveiliging')}
+            className="flex items-center gap-2.5 border-t border-divider py-[11px] text-left"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold">Inloggen &amp; beveiliging</span>
+              <span className="block text-xs text-muted">Wachtwoord, tweestapsverificatie</span>
+            </span>
+            <span aria-hidden="true">›</span>
+          </button>
+          <button
+            type="button"
             onClick={() => navigate('/help')}
             className="flex items-center gap-2.5 border-t border-divider py-[11px] text-left"
           >

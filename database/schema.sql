@@ -550,3 +550,22 @@ CREATE TABLE IF NOT EXISTS `blocked_users` (
   CONSTRAINT `fk_blocked_users_blocker` FOREIGN KEY (`blocker_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_blocked_users_blocked` FOREIGN KEY (`blocked_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- === 025_two_factor.sql ===
+-- 3.16 "Tweestapsverificatie" (`251:2965`) / 5.24 "Inloggen & beveiliging" (`248:2777`):
+-- verplicht voor coaches, optioneel voor atleten. TOTP (authenticator-app), geen sms (vereist
+-- een betaalde sms-gateway, hier niet beschikbaar). `two_factor_secret` is pending totdat de
+-- eerste code bevestigd is (`two_factor_enabled` gaat dan pas op 1).
+ALTER TABLE `users`
+  ADD COLUMN `two_factor_enabled` TINYINT(1) NOT NULL DEFAULT 0,
+  ADD COLUMN `two_factor_secret` VARCHAR(64) NULL,
+  ADD COLUMN `password_changed_at` DATETIME NULL;
+
+CREATE TABLE IF NOT EXISTS `known_devices` (
+  `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  `user_id` INT UNSIGNED NOT NULL,
+  `device_token` VARCHAR(64) NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `uniq_known_devices_token` (`device_token`),
+  CONSTRAINT `fk_known_devices_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -16,6 +16,9 @@ export interface User {
   healthDataConsentAt: string | null
   clubName: string | null
   groupName: string | null
+  twoFactorEnabled: boolean
+  twoFactorSetupRequired: boolean
+  passwordChangedAt: string | null
 }
 
 interface AuthContextValue {
