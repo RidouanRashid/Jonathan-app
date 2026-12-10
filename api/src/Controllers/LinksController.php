@@ -161,9 +161,12 @@ final class LinksController
     }
 
     // 5.25/9.26 "Coach loskoppelen": atleet verbreekt op eigen initiatief een geaccepteerde
-    // koppeling. De coach verliest zo direct alle toegang (elke query filtert al op
-    // status = 'accepted'), en de 1-op-1 chat wordt voor allebei gesloten — berichten
-    // blijven bestaan, maar niemand ziet de chat nog terug of kan er nieuwe sturen.
+    // koppeling. De coach verliest zo direct alle toegang: naast de link zelf ook het
+    // groepslidmaatschap bij deze coach (anders zou een NIEUW gepubliceerde training de
+    // atleet via group_members alsnog bereiken, los van coach_athlete_links — zie de
+    // uitleg bij de group_members-DELETE eronder), en de 1-op-1 chat wordt voor allebei
+    // gesloten — berichten blijven bestaan, maar niemand ziet de chat nog terug of kan er
+    // nieuwe sturen.
     public static function unlink(string $coachId): void
     {
         $athleteId = Auth::requireLogin();
@@ -180,6 +183,19 @@ final class LinksController
         }
 
         $pdo->prepare('DELETE FROM coach_athlete_links WHERE coach_id = ? AND athlete_id = ?')->execute([$coachId, $athleteId]);
+
+        // Zonder dit blijft de atleet lid van de groep(en) van deze coach (group_members
+        // wordt alleen bij het accepteren van een koppeling gevuld, nooit opgeruimd) — een
+        // coach die daarna een NIEUWE training naar de groep publiceert
+        // (TrainingController::publish()/UploadController, die beide rechtstreeks op
+        // group_members assigned, los van coach_athlete_links) zou de "losgekoppelde" atleet
+        // dan alsnog bereiken. Dat zou de eigen belofte hierboven ("De coach verliest zo
+        // direct alle toegang") feitelijk onwaar maken.
+        $pdo->prepare(
+            'DELETE gm FROM group_members gm
+             JOIN `groups` g ON g.id = gm.group_id
+             WHERE gm.athlete_id = ? AND g.owner_coach_id = ?'
+        )->execute([$athleteId, $coachId]);
 
         $chat = $pdo->prepare(
             'SELECT cp1.chat_id FROM chat_participants cp1
