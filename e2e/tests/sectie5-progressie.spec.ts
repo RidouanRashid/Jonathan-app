@@ -6,6 +6,9 @@ async function shot(page: Page, name: string) {
 
 test('atleet: progressie (lopen/kracht) en mijn PR\'s', async ({ page }) => {
   const stamp = Date.now()
+  // Lokale datum, geen toISOString() (zie lib/isoWeek.ts).
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   const email = `sanne-${stamp}@voorbeeld.nl`
   const coachEmail = `mark-progressie-${stamp}@voorbeeld.nl`
   await page.request.post('/api/auth/register', {
@@ -30,7 +33,7 @@ test('atleet: progressie (lopen/kracht) en mijn PR\'s', async ({ page }) => {
   const groupRes = await coachCtx.post('/api/groups', { data: { name: 'Duurgroep' } })
   const { id: groupId } = await groupRes.json()
   const coachId = (await (await coachCtx.get('/api/auth/me')).json()).user.id
-  const trainingRes = await coachCtx.post('/api/trainings', { data: { title: 'Duurloop', date: '2026-12-01', group_id: groupId } })
+  const trainingRes = await coachCtx.post('/api/trainings', { data: { title: 'Duurloop', date: today, group_id: groupId } })
   const { id: trainingId } = await trainingRes.json()
   const blockRes = await coachCtx.post(`/api/trainings/${trainingId}/blocks`, { data: { title: 'Baan', block_type: 'baan' } })
   const { id: blockId } = await blockRes.json()

@@ -29,6 +29,12 @@ test('atleet: gesprek melden en coach blokkeren (mobiel)', async ({ page }, test
   await page.getByRole('button', { name: 'Inloggen' }).click()
   await page.waitForURL('**/vandaag')
 
+  // chats/with vereist sinds de security-fix (ChatController::withUser()) een geaccepteerde
+  // koppeling — anders was dit een ongevraagd gesprek met een willekeurige coach.
+  await page.request.post('/api/links/request', { data: { coach_id: coachId } })
+  const linkRequests = await (await coachCtx.get('/api/links/requests')).json()
+  await coachCtx.post(`/api/links/${linkRequests.requests[0].id}/accept`, {})
+
   const chatRes = await page.request.get(`/api/chats/with/${coachId}`)
   const { chatId } = await chatRes.json()
   await page.goto(`/chat/${chatId}`)
@@ -84,6 +90,13 @@ test('coach: gesprek melden en atleet blokkeren (web)', async ({ page }, testInf
   await page.getByLabel('Wachtwoord').fill('wachtwoord123')
   await page.getByRole('button', { name: 'Inloggen' }).click()
   await page.waitForURL('**/overzicht')
+  const coachId = (await (await page.request.get('/api/auth/me')).json()).user.id
+
+  // chats/with vereist sinds de security-fix (ChatController::withUser()) een geaccepteerde
+  // koppeling — anders was dit een ongevraagd gesprek met een willekeurige atleet.
+  await athleteCtx.post('/api/links/request', { data: { coach_id: coachId } })
+  const linkRequests = await (await page.request.get('/api/links/requests')).json()
+  await page.request.post(`/api/links/${linkRequests.requests[0].id}/accept`, {})
 
   const chatRes = await page.request.get(`/api/chats/with/${athleteId}`)
   const { chatId } = await chatRes.json()

@@ -56,8 +56,10 @@ test('atleet: laptop/web Vandaag toont wachten-op-coach, rustdag en afgelast', a
   await coachCtx.post(`/api/trainings/${trainingId}/cancel`, { data: { reason: 'Baan dicht', message: 'De baan is bevroren. Donderdag pakken we het op.' } })
 
   // 9.13 afgelast
+  // .first(): de "Deze week"-strip toont vandaag óók een "Afgelast"-badge (zelfde dag),
+  // dus getByText('Afgelast') alleen matcht 2 elementen (zie tier4-dark-mode.spec.ts).
   await page.goto('/vandaag')
-  await page.getByText('Afgelast', { exact: true }).waitFor()
+  await page.getByText('Afgelast', { exact: true }).first().waitFor()
   await expect(page.locator(':visible', { hasText: 'Tempo 300m + kracht' }).first()).toBeVisible()
   await expect(page.locator(':visible', { hasText: 'De baan is bevroren' }).first()).toBeVisible()
   await shot(page, '9.13-vandaag-afgelast-web')

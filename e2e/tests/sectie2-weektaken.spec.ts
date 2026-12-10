@@ -4,6 +4,24 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `../docs/figma-screenshots/actual/${name}.png` })
 }
 
+// isoWeekKey()/startOfIsoWeek()/addWeeks() uit lib/isoWeek.ts, hier herhaald omdat de e2e-tests
+// geen cross-package import van de frontend-broncode gebruiken (zie andere tests in dit bestand).
+function isoWeekKey(date: Date): string {
+  const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()))
+  const dayNum = d.getUTCDay() || 7
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum)
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
+  const weekNo = Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7)
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`
+}
+function startOfIsoWeek(date: Date): Date {
+  const d = new Date(date)
+  const day = d.getDay() || 7
+  d.setDate(d.getDate() - day + 1)
+  d.setHours(0, 0, 0, 0)
+  return d
+}
+
 test('coach: week kiezen en week kopiëren', async ({ page }) => {
   const email = `mark-${Date.now()}@voorbeeld.nl`
   await page.goto('/inloggen')
@@ -13,8 +31,11 @@ test('coach: week kiezen en week kopiëren', async ({ page }) => {
   const groupRes = await page.request.post('/api/groups', { data: { name: 'Sprintgroep' } })
   const { id: groupId } = await groupRes.json()
 
+  // Lokale datum, geen toISOString() (zie lib/isoWeek.ts).
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   const trainingRes = await page.request.post('/api/trainings', {
-    data: { title: 'Tempo 300m', date: '2026-12-02', time: '17:30', group_id: groupId },
+    data: { title: 'Tempo 300m', date: today, time: '17:30', group_id: groupId },
   })
   const { id: trainingId } = await trainingRes.json()
   await page.request.post(`/api/trainings/${trainingId}/publish`, { data: { group_id: groupId } })
@@ -43,6 +64,11 @@ test('coach: week kiezen en week kopiëren', async ({ page }) => {
   await page.getByText(/trainingen gekopieerd/).waitFor()
   await page.waitForURL('**/planning')
 
-  const copyCount = await page.request.get('/api/trainings?week=2026-W50').then((r) => r.json())
-  if (copyCount.trainings.length === 0) throw new Error('Kopie niet gevonden in week 50')
+  // De eerste chip in "Week kopiëren" is altijd "huidige week + 1" (WeekCopy.tsx: options[0]),
+  // niet gekoppeld aan de week van de training zelf.
+  const nextWeek = new Date(startOfIsoWeek(now))
+  nextWeek.setDate(nextWeek.getDate() + 7)
+  const targetWeek = isoWeekKey(nextWeek)
+  const copyCount = await page.request.get(`/api/trainings?week=${targetWeek}`).then((r) => r.json())
+  if (copyCount.trainings.length === 0) throw new Error(`Kopie niet gevonden in week ${targetWeek}`)
 })
