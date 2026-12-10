@@ -145,6 +145,39 @@ final class TwoFactorControllerTest extends DatabaseTestCase
         self::assertNull($_SESSION['user_id'] ?? null);
     }
 
+    // Zonder deze lockout kon een aanvaller die het wachtwoord al kent de 6-cijferige
+    // TOTP-code onbeperkt gokken (1 op 1.000.000 per poging) — zelfde teller/lockout als
+    // AuthController::login() se eigen wachtwoord-brute-force-bescherming.
+    public function testVerifyLocksAccountAfterFiveWrongCodes(): void
+    {
+        $athleteId = $this->createUser('sanne6@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $this->loginAs($athleteId);
+        $this->capture(static fn () => TwoFactorController::setup());
+        $secret = $this->secretFor($athleteId);
+        Json::setTestBody(['code' => self::currentCode($secret)]);
+        $this->capture(static fn () => TwoFactorController::confirm());
+        $_COOKIE = [];
+        $_SESSION = [];
+
+        Json::setTestBody(['email' => 'sanne6@voorbeeld.nl', 'password' => 'wachtwoord123']);
+        $login = $this->capture(static fn () => AuthController::login());
+        self::assertSame('two_factor_required', $login['body']['error']);
+
+        $wrongCode = self::currentCode($secret, time() + 500);
+        for ($i = 0; $i < 5; $i++) {
+            Json::setTestBody(['code' => $wrongCode]);
+            $attempt = $this->capture(static fn () => TwoFactorController::verify());
+            self::assertSame(401, $attempt['status']);
+        }
+
+        // 6e poging: zelfs met de JUISTE code blijft het account geblokkeerd.
+        Json::setTestBody(['code' => self::currentCode($secret)]);
+        $sixth = $this->capture(static fn () => TwoFactorController::verify());
+        self::assertSame(429, $sixth['status']);
+        self::assertSame('account_locked', $sixth['body']['error']);
+        self::assertNull($_SESSION['user_id'] ?? null);
+    }
+
     private static function currentCode(string $secret, ?int $timestamp = null): string
     {
         $ref = new \ReflectionClass(Totp::class);

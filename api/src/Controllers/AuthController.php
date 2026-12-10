@@ -141,8 +141,10 @@ final class AuthController
     }
 
     // 1.13 "Inloggen – fout" (`247:2706`): "Na 5 pogingen wacht je 15 minuten" — tegen raden.
-    private const MAX_LOGIN_ATTEMPTS = 5;
-    private const LOCKOUT_MINUTES = 15;
+    // Public: TwoFactorController::verify() deelt dezelfde teller/lockout tegen het
+    // brute-forcen van de 6-cijferige 2FA-code (zie uitleg daar).
+    public const MAX_LOGIN_ATTEMPTS = 5;
+    public const LOCKOUT_MINUTES = 15;
 
     public static function login(): void
     {

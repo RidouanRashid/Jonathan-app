@@ -9,6 +9,7 @@ use CoachAtleet\Database;
 use CoachAtleet\Json;
 use CoachAtleet\Response;
 use CoachAtleet\Totp;
+use DateTimeImmutable;
 
 // 3.16 "Tweestapsverificatie" / 5.24 "Inloggen & beveiliging" (zelfde scherm, coach + atleet).
 final class TwoFactorController
@@ -100,6 +101,10 @@ final class TwoFactorController
 
     // Stap 2 van het inlogproces (na een al-correct wachtwoord in AuthController::login(),
     // dat een `pending_2fa_user_id` in de sessie zet zodra 2FA nodig is op dit apparaat).
+    // Deelt de bestaande wachtwoord-lockout (AuthController::MAX_LOGIN_ATTEMPTS/
+    // LOCKOUT_MINUTES, `users.failed_login_attempts`/`locked_until`) — zonder dat zou een
+    // aanvaller die het wachtwoord al kent de 6-cijferige TOTP-code onbeperkt kunnen
+    // brute-forcen (1 op 1.000.000 per gok, binnen een uur haalbaar zonder rate-limit).
     public static function verify(): void
     {
         $pendingUserId = $_SESSION['pending_2fa_user_id'] ?? null;
@@ -109,15 +114,29 @@ final class TwoFactorController
         }
 
         $pdo = Database::connection();
-        $user = $pdo->prepare('SELECT two_factor_secret FROM users WHERE id = ?');
+        $user = $pdo->prepare('SELECT two_factor_secret, locked_until, failed_login_attempts FROM users WHERE id = ?');
         $user->execute([$pendingUserId]);
-        $secret = $user->fetchColumn();
+        $row = $user->fetch();
+
+        if ($row !== false && $row['locked_until'] !== null && new DateTimeImmutable($row['locked_until']) > new DateTimeImmutable()) {
+            Response::error('account_locked', 429);
+            return;
+        }
 
         $input = Json::body();
+        $secret = $row !== false ? $row['two_factor_secret'] : null;
         if (!$secret || !Totp::verify($secret, (string) ($input['code'] ?? ''))) {
+            $attempts = (int) ($row['failed_login_attempts'] ?? 0) + 1;
+            $lockedUntil = $attempts >= AuthController::MAX_LOGIN_ATTEMPTS
+                ? (new DateTimeImmutable('+' . AuthController::LOCKOUT_MINUTES . ' minutes'))->format('Y-m-d H:i:s')
+                : null;
+            $pdo->prepare('UPDATE users SET failed_login_attempts = ?, locked_until = ? WHERE id = ?')
+                ->execute([$attempts, $lockedUntil, $pendingUserId]);
             Response::error('invalid_code', 401);
             return;
         }
+
+        $pdo->prepare('UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE id = ?')->execute([$pendingUserId]);
 
         unset($_SESSION['pending_2fa_user_id']);
         $remember = !empty($_SESSION['pending_2fa_remember']);
