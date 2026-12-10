@@ -183,4 +183,80 @@ final class ClubControllerTest extends DatabaseTestCase
         $request = $this->capture(static fn () => \CoachAtleet\Controllers\LinksController::request());
         self::assertSame(404, $request['status']);
     }
+
+    public function testShowListsUnresolvedReportsInvolvingClubCoaches(): void
+    {
+        $adminId = $this->createUser('mark5@voorbeeld.nl', 'wachtwoord123', 'Mark Koster', isAthlete: false, isCoach: true);
+        $this->loginAs($adminId);
+        Json::setTestBody(['name' => 'AV Sprint']);
+        $this->capture(static fn () => ClubController::create());
+
+        $athleteId = $this->createUser('sanne6@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $outsiderCoachId = $this->createUser('milan2@voorbeeld.nl', 'wachtwoord123', 'Milan', isAthlete: false, isCoach: true);
+
+        $this->loginAs($athleteId);
+        $chatId = $this->capture(static fn () => \CoachAtleet\Controllers\ChatController::withUser((string) $adminId))['body']['chatId'];
+        $this->capture(static fn () => \CoachAtleet\Controllers\ChatController::report((string) $chatId));
+
+        // Een melding tussen 2 buitenstaanders (geen van beiden deze club) hoort hier niet in.
+        $otherChatId = $this->capture(static fn () => \CoachAtleet\Controllers\ChatController::withUser((string) $outsiderCoachId))['body']['chatId'];
+        $this->capture(static fn () => \CoachAtleet\Controllers\ChatController::report((string) $otherChatId));
+
+        $this->loginAs($adminId);
+        $result = $this->capture(static fn () => ClubController::show());
+
+        self::assertCount(1, $result['body']['reports']);
+        self::assertSame('Sanne', $result['body']['reports'][0]['reporterName']);
+        self::assertSame('Mark Koster', $result['body']['reports'][0]['reportedName']);
+    }
+
+    public function testResolveReportHidesItFromTheList(): void
+    {
+        $adminId = $this->createUser('mark6@voorbeeld.nl', 'wachtwoord123', 'Mark Koster', isAthlete: false, isCoach: true);
+        $this->loginAs($adminId);
+        Json::setTestBody(['name' => 'AV Sprint']);
+        $this->capture(static fn () => ClubController::create());
+
+        $athleteId = $this->createUser('sanne7@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $this->loginAs($athleteId);
+        $chatId = $this->capture(static fn () => \CoachAtleet\Controllers\ChatController::withUser((string) $adminId))['body']['chatId'];
+        $reportResult = $this->capture(static fn () => \CoachAtleet\Controllers\ChatController::report((string) $chatId));
+        self::assertSame(201, $reportResult['status']);
+
+        $this->loginAs($adminId);
+        $before = $this->capture(static fn () => ClubController::show());
+        $reportId = $before['body']['reports'][0]['id'];
+
+        $resolve = $this->capture(static fn () => ClubController::resolveReport((string) $reportId));
+        self::assertSame(200, $resolve['status']);
+
+        $after = $this->capture(static fn () => ClubController::show());
+        self::assertCount(0, $after['body']['reports']);
+    }
+
+    public function testCannotResolveReportFromAnotherClub(): void
+    {
+        $adminId = $this->createUser('mark7@voorbeeld.nl', 'wachtwoord123', 'Mark Koster', isAthlete: false, isCoach: true);
+        $this->loginAs($adminId);
+        Json::setTestBody(['name' => 'AV Sprint']);
+        $this->capture(static fn () => ClubController::create());
+
+        $otherAdminId = $this->createUser('jan@voorbeeld.nl', 'wachtwoord123', 'Jan Bakker', isAthlete: false, isCoach: true);
+        $this->loginAs($otherAdminId);
+        Json::setTestBody(['name' => 'Andere club']);
+        $this->capture(static fn () => ClubController::create());
+
+        $athleteId = $this->createUser('sanne8@voorbeeld.nl', 'wachtwoord123', 'Sanne');
+        $this->loginAs($athleteId);
+        $chatId = $this->capture(static fn () => \CoachAtleet\Controllers\ChatController::withUser((string) $adminId))['body']['chatId'];
+        $this->capture(static fn () => \CoachAtleet\Controllers\ChatController::report((string) $chatId));
+
+        $this->loginAs($adminId);
+        $show = $this->capture(static fn () => ClubController::show());
+        $reportId = $show['body']['reports'][0]['id'];
+
+        $this->loginAs($otherAdminId);
+        $resolve = $this->capture(static fn () => ClubController::resolveReport((string) $reportId));
+        self::assertSame(404, $resolve['status']);
+    }
 }

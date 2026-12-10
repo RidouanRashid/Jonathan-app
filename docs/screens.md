@@ -165,7 +165,7 @@ in 5.3 Afronden – klachten.
 | Route | Mobiel scherm(en) | Web scherm(en) | API (gepland) | Status |
 |---|---|---|---|---|
 | `/afronden/:trainingId` | 5.1 snel (`156:1153`) · 5.2 hoe ging het (`14:608`) · 5.3 klachten (`14:808`) · 5.4 resultaten (`14:685`) · 5.5 versturen (`14:906`) · 5.6 Verzonden (`14:957`) | 9.8 Afronden – uitgebreid (`204:2178`) · 9.9 Vandaag – afgerond (`206:2917`) | `POST /api/completions` · `POST /api/complaints` | klaar (mobiel + 9.8/9.9 web)*************************************** |
-| `/afronden/opgeslagen` | 5.17 opgeslagen zonder internet | — | — (lokale `localStorage`-wachtrij) | klaar (mobiel)******** |
+| `/afronden/opgeslagen` | 5.17 opgeslagen zonder internet (`187:1566`) | — | — (lokale `localStorage`-wachtrij) | klaar (mobiel + web)******************************************************* |
 | `/nog-invullen` | 5.7 (`169:1472`) | onderdeel van `/vandaag` / `/afrondingen` | `GET /api/athlete/pending-completions` | klaar (mobiel) |
 | `/chat` | 5.18 Chats (`187:1588`) | 9.16 Chat (`205:2352`) | `GET /api/chats` | klaar (mobiel + 9.16 web)******* ************************ |
 | `/chat/:id` | 5.8 Chat met coach (`147:1077`) · 5.27 (zie boven) | 9.16 (`205:2352`) · 9.17 Toevoegen aan bericht (`206:3344`) · 9.28 (`254:3474`, dialog) | `GET/POST /api/chats/:id/messages` | klaar (mobiel + 9.16 web)******* ************************ **************************************************** |
@@ -175,12 +175,11 @@ in 5.3 Afronden – klachten.
 | `/prs` | 5.12 Mijn PR's (`88:943`) | 9.19 (`205:2450`) | `GET /api/prs` | klaar (mobiel + 9.19 web)************************** |
 | `/profiel` | 5.13 Profiel atleet (`14:1072`) · 3.11 Profiel coach (`159:1324`) · 5.25 Coach loskoppelen (`249:2904`, dialog) | 9.21 Profiel & instellingen (`205:2692`) · 9.26 (`254:3119`, dialog) | `GET /api/athlete/profile` · `GET/PUT /api/athlete/settings` · `GET/PUT /api/privacy-settings` · `DELETE /api/links/coach/:coachId` | klaar (mobiel + 9.21 web)********* **************************** *************************************************** ***************************************************** |
 | `/onboarding/goedkeuring-club` | 1.12 Wachten op goedkeuring club (`247:2666`) | 8.27 (`253:2830`) | `GET /api/auth/me` | klaar (mobiel + web)****************************************************** |
-| `/clubbeheer` | geen eigen node, zie 1.12 | 8.28 Clubbeheer – coaches (`253:2858`) | `GET/POST /api/club` · `POST /api/club/invite-link` · `POST /api/club/coaches/:id/{approve,decline}` | klaar (web, responsive)****************************************************** |
+| `/clubbeheer` | geen eigen node, zie 1.12 | 8.28 Clubbeheer – coaches (`253:2858`) | `GET/POST /api/club` · `POST /api/club/invite-link` · `POST /api/club/coaches/:id/{approve,decline}` · `POST /api/club/reports/:id/resolve` | klaar (web, responsive)****************************************************** ******************************************************** |
 | `/beveiliging` | 5.24 Inloggen & beveiliging (`248:2777`) · 3.16 Tweestapsverificatie (`251:2965`) | 8.33 (`253:3682`) · 9.27 (`254:3283`) | `PUT /api/auth/email` · `PUT /api/auth/password` · `POST /api/auth/2fa/{setup,confirm,disable,verify}` | klaar (mobiel + web)***************************************************** |
 | `/wedstrijd/afronden/:trainingId` | 5.14 (`187:1428`) | 9.20 Wedstrijd invullen & nieuw PR (`205:2558`) | `POST/GET /api/trainings/:id/competition` | klaar (mobiel + 9.20 web)************ *************************** |
 | `/pr/nieuw` | 5.15 Nieuw PR (`187:1472`) | onderdeel van 9.20 | — (navigatie-state vanuit 5.14) | klaar (mobiel) |
 | `/afronding/:trainingId/wijzigen` | 5.16 (`187:1496`) | bewerk-actie binnen 8.18/9.9 | `PUT /api/completions/:id` | klaar (mobiel)********** |
-| `/opgeslagen-offline` | 5.17 (`187:1566`) | n.v.t. | — (lokale wachtrij) | todo (PWA-werk, zie 4.13) |
 | `/privacy` | 5.20 Privacy atleet (`188:1482`) · 3.14 Privacy coach (`185:1691`) | onderdeel van 9.21 | `GET/PUT /api/privacy-settings` | klaar (mobiel)********* |
 | `/privacy/mijn-gegevens` | gedeeld, geen eigen node | 9.22 | `GET /api/privacy/my-data` | klaar (mobiel) |
 | `/account/verwijderen` | 5.21 (`188:1529`) — gedeeld met coach | 9.24 (`206:3630`) | `POST /api/account/delete` | klaar (mobiel + 8.26/9.24 web)************************************* |
@@ -1007,3 +1006,32 @@ gevonden, dus één responsive `ClubManagement.tsx` (desktop: 2 kolommen, mobiel
 i.p.v. een apart scherm per viewport. Geen melding/notificatie bij goedkeuring ("volgt een
 melding" in Figma) — geen push-infrastructuur voor dit soort gebeurtenissen; de gating valt
 vanzelf weg zodra `GET /api/auth/me`/coach-zoeken opnieuw wordt opgevraagd.
+
+`*******************************************************` 5.17 "Opgeslagen op je telefoon"
+(`187:1566`) is nu volledig gebouwd, inclusief de volledige-wachtrij-weergave. Was al deels
+gebouwd (de melding direct na een offline afronding, via navigatie-state vanuit
+`Afronden.tsx`) maar `OpgeslagenOffline.tsx` toonde dan alleen het laatst-ingevoerde item —
+als er al een ándere afronding in de wachtrij stond (bv. de app werd tussendoor gesloten
+vóórdat de sync lukte), was die nergens meer terug te zien. Nu toont dit scherm, wanneer het
+zonder navigatie-state wordt geopend, de volledige lokale wachtrij via
+`getPendingCompletions()`. Nieuw bereikbaar via een klein "N opgeslagen, wacht op
+internet"-linkje bovenaan `/vandaag` (`Vandaag.tsx`, zichtbaar in élke staat, mobiel én
+desktop) zodra er iets in de wachtrij staat — niet alleen direct ná het afronden zelf.
+
+Bijvangst: dit document had hierboven nóg een rij voor hetzelfde scherm
+(`/opgeslagen-offline`, nog als `todo` gemarkeerd) — een verouderd duplicaat dat nooit is
+opgeruimd nadat de route al eerder als `/afronden/opgeslagen` was gebouwd; verwijderd. Ook een
+pre-existing, losstaand footnote-verwijzingsbugje gevonden en gefixt: die rij wees per ongeluk
+naar de 8-asterisken-footnote van `/afronden/:trainingId` (een compleet andere,
+niet-gerelateerde uitleg over `Afronden.tsx`'s interne stappen) — heeft nu zijn eigen,
+hierboven staande footnote.
+
+`********************************************************` 8.28 "Clubbeheer – coaches"
+heeft er een "Meldingen"-paneel bij gekregen — geen eigen Figma-node, een vrije toevoeging.
+"Gesprek melden" (5.27/8.32/9.28, melden/blokkeren-thema) sloeg een melding al écht op in
+`chat_reports`, maar had tot nu toe nergens een leesbare inbox — gedocumenteerd als bewuste
+gap in dat thema's eigen footnote. Migratie 027 voegt `chat_reports.resolved_at` toe; nieuw
+`POST /api/club/reports/:id/resolve` laat de clubbeheerder een melding afhandelen/archiveren
+(verbergt 'm alleen uit de eigen inbox, verandert niets aan de gemelde chat zelf — "Gesprek
+melden" blijft anoniem tegenover de gemelde partij). Getoond zijn meldingen waarbij een van
+de club z'n eigen coaches betrokken is, als melder óf als gemelde partij.

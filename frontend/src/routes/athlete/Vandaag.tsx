@@ -13,6 +13,7 @@ import { AthleteLayout } from './AthleteLayout'
 import { VandaagWeekDesktop } from './VandaagWeekDesktop'
 import { AfgelastDesktop, AfgemeldDesktop, RustdagDesktop, WachtenOpCoachDesktop, WachtenOpOuderDesktop } from './VandaagStatesDesktop'
 import { JeBent16 } from './JeBent16'
+import { getPendingCompletions } from '../../lib/offlineQueue'
 
 interface SchemaRowData {
   schemaRowId: number
@@ -125,8 +126,10 @@ function isJeBent16Moment(user: ReturnType<typeof useAuth>['user']): boolean {
 }
 
 export function Vandaag() {
+  const navigate = useNavigate()
   const { user } = useAuth()
   const [showJeBent16, setShowJeBent16] = useState(false)
+  const [pendingCount, setPendingCount] = useState(0)
 
   useEffect(() => {
     if (isJeBent16Moment(user) && localStorage.getItem(JE_BENT_16_KEY) !== String(user?.id)) {
@@ -134,8 +137,29 @@ export function Vandaag() {
     }
   }, [user])
 
+  // 5.17 "Opgeslagen – offline": zodra er nog iets in de lokale wachtrij staat (bv. na het
+  // sluiten en heropenen van de app terwijl de sync nog niet is gelukt), een klein, overal
+  // zichtbaar linkje naar de volledige wachtrij — i.p.v. alleen de eenmalige melding direct
+  // na het offline afronden zelf (OpgeslagenOffline.tsx).
+  useEffect(() => {
+    const check = () => setPendingCount(getPendingCompletions().length)
+    const onOnline = () => setTimeout(check, 2000)
+    check()
+    window.addEventListener('online', onOnline)
+    return () => window.removeEventListener('online', onOnline)
+  }, [])
+
   return (
     <>
+      {pendingCount > 0 && (
+        <button
+          type="button"
+          onClick={() => navigate('/afronden/opgeslagen')}
+          className="block w-full bg-chip px-6 py-2 text-left text-xs font-semibold text-ink"
+        >
+          📵 {pendingCount} opgeslagen, wacht op internet ›
+        </button>
+      )}
       <VandaagContent />
       {showJeBent16 && (
         <JeBent16

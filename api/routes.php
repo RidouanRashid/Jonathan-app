@@ -81,6 +81,7 @@ $router->get('/api/club', [ClubController::class, 'show']);
 $router->post('/api/club/invite-link', [ClubController::class, 'inviteLink']);
 $router->post('/api/club/coaches/:id/approve', [ClubController::class, 'approve']);
 $router->post('/api/club/coaches/:id/decline', [ClubController::class, 'decline']);
+$router->post('/api/club/reports/:id/resolve', [ClubController::class, 'resolveReport']);
 
 // Sectie 2 — coach: plannen & uploaden (zie docs/screens.md).
 $router->get('/api/coach/overview', [CoachOverviewController::class, 'show']);

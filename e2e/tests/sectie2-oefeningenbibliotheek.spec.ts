@@ -69,14 +69,12 @@ test('coach: oefeningenbibliotheek zoeken, filteren en een club-oefening toevoeg
   expect(clubEntry.addedByName).toBe('Mark Koster')
 })
 
-// 2.19 "Uploaden – niet herkend" (node 251:2848): een PDF zonder leesbare tekst levert 0
+// 2.19 "Uploaden – niet herkend" (node 251:2848) / 8.31 (web, geen eigen node gevonden, zelfde
+// state in UploadSourceDesktop.tsx se eigen zijpaneel): een PDF zonder leesbare tekst levert 0
 // regels op — UploadController::create() faalt dan bewust vóór er een upload wordt
-// aangemaakt (`not_recognized`), i.p.v. een lege "Controleren"-pagina te tonen. Bewust
-// mobiel-only: `UploadSourceDesktop.tsx` (8.14) heeft dezelfde `not_recognized`-fout nog niet
-// als volwaardig scherm (8.31 "Upload – niet herkend", komt in een volgende batch) — op
-// desktop valt 'm voorlopig terug op de al bestaande generieke "Verwerken is mislukt."-tekst.
+// aangemaakt (`not_recognized`), i.p.v. een lege "Controleren"-pagina te tonen.
 test('coach: PDF zonder leesbare tekst toont "Dit konden we niet lezen"', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'mobiel', '8.31 (desktop) bestaat nog niet, zie 2.19-commentaar hierboven')
+  const isDesktop = testInfo.project.name === 'laptop'
   const stamp = Date.now()
   const coachEmail = `mark-niet-herkend-${stamp}@voorbeeld.nl`
 
@@ -95,12 +93,19 @@ test('coach: PDF zonder leesbare tekst toont "Dit konden we niet lezen"', async 
   await page.getByRole('heading', { name: 'Dit konden we niet lezen' }).waitFor()
   await expect(page.getByText('De foto is te donker en het schema staat schuin.')).toBeVisible()
   await expect(page.getByText('Excel of PDF werkt het best')).toBeVisible()
-  await shot(page, '2.19-uploaden-niet-herkend')
+  await shot(page, isDesktop ? '8.31-upload-niet-herkend' : '2.19-uploaden-niet-herkend')
 
-  await page.getByRole('button', { name: 'Ander bestand kiezen' }).click()
-  await page.getByText('Sleep je bestand hierheen').or(page.getByText('OF KIES EEN BRON')).waitFor()
+  if (isDesktop) {
+    // Geen apart "ander bestand"-knopje nodig: het sleepvlak + bestandskiezers blijven op
+    // desktop altijd zichtbaar naast de foutmelding, dus gewoon opnieuw hetzelfde bestand
+    // kiezen via dezelfde, nog zichtbare input.
+    await page.setInputFiles('input[type="file"][accept=".pdf"]', path.join(__dirname, '..', 'fixtures', 'leeg-schema.pdf'))
+  } else {
+    await page.getByRole('button', { name: 'Ander bestand kiezen' }).click()
+    await page.getByText('OF KIES EEN BRON').waitFor()
+    await page.setInputFiles('input[type="file"][accept=".pdf"]', path.join(__dirname, '..', 'fixtures', 'leeg-schema.pdf'))
+  }
 
-  await page.setInputFiles('input[type="file"][accept=".pdf"]', path.join(__dirname, '..', 'fixtures', 'leeg-schema.pdf'))
   await page.getByRole('heading', { name: 'Dit konden we niet lezen' }).waitFor()
   await page.getByRole('button', { name: 'Zelf invullen' }).click()
   await page.waitForURL('**/training/nieuw')

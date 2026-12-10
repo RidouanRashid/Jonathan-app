@@ -19,6 +19,12 @@ interface ClubCoach {
   isClubAdmin: boolean
   registeredAt: string
 }
+interface ClubReport {
+  id: number
+  reporterName: string
+  reportedName: string
+  createdAt: string
+}
 interface ClubInfo {
   name: string
   trustPersonEmail: string | null
@@ -26,6 +32,7 @@ interface ClubInfo {
   pending: ClubCoach[]
   approved: ClubCoach[]
   exerciseLibrary: { standardCount: number; clubCount: number }
+  reports: ClubReport[]
 }
 
 // Figma 8.28 "Clubbeheer – coaches" (`253:2858`) / 1.12 (zie WachtenOpGoedkeuringClub.tsx) —
@@ -96,6 +103,16 @@ export function ClubManagement() {
     setBusy(true)
     try {
       await apiFetch(`/club/coaches/${id}/decline`, { method: 'POST' })
+      load()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function resolveReport(id: number) {
+    setBusy(true)
+    try {
+      await apiFetch(`/club/reports/${id}/resolve`, { method: 'POST' })
       load()
     } finally {
       setBusy(false)
@@ -215,6 +232,31 @@ export function ClubManagement() {
     </div>
   )
 
+  // Meldingen uit "Gesprek melden" (melden/blokkeren) die een van de club z'n eigen coaches
+  // raken — geen eigen Figma-node, een vrije toevoeging bovenop 8.28 zodat deze meldingen
+  // (die al wél echt werden opgeslagen) ook ergens leesbaar zijn.
+  const reportsPanel = (
+    <div className="flex w-full flex-col gap-1 rounded-2xl border border-line bg-card px-[18px] py-4 md:w-[360px] md:shrink-0">
+      <p className="font-heading text-base font-bold">Meldingen ({club.reports.length})</p>
+      {club.reports.length === 0 && <p className="py-3 text-sm text-muted">Geen openstaande meldingen.</p>}
+      {club.reports.map((r) => (
+        <div key={r.id} className="flex items-center gap-2.5 border-t border-divider py-3 first:border-t-0">
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">
+              {r.reporterName} meldde {r.reportedName}
+            </span>
+            <span className="block text-xs text-muted">
+              {new Date(r.createdAt).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })}
+            </span>
+          </span>
+          <Button variant="outline" disabled={busy} onClick={() => resolveReport(r.id)}>
+            Afgehandeld
+          </Button>
+        </div>
+      ))}
+    </div>
+  )
+
   if (isDesktop) {
     return (
       <CoachLayout>
@@ -228,6 +270,7 @@ export function ClubManagement() {
           <div className="mt-4 flex min-h-0 flex-1 gap-4">
             {pendingPanel}
             {clubPanel}
+            {reportsPanel}
           </div>
         </div>
       </CoachLayout>
@@ -241,6 +284,7 @@ export function ClubManagement() {
         <div className="mt-4 flex flex-col gap-4">
           {pendingPanel}
           {clubPanel}
+          {reportsPanel}
         </div>
       </div>
     </CoachLayout>

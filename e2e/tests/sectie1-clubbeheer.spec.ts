@@ -82,3 +82,45 @@ test('coach: clubbeheer starten, uitnodigingslink, nieuwe coach wacht op goedkeu
   const searchAfter = await (await athleteCtx.get('/api/coaches/search?q=Esther')).json()
   expect(searchAfter.coaches.find((c: { id: number }) => c.id === pendingId)).toBeTruthy()
 })
+
+// Vrije toevoeging bovenop 8.28 (geen eigen Figma-node): "Gesprek melden" (melden/blokkeren)
+// sloeg al wel écht een melding op, maar had nergens een leesbare inbox voor de
+// clubbeheerder — zie ClubControllerTest.php voor de backend-dekking.
+test('clubbeheerder ziet een "Gesprek melden"-melding en kan deze afhandelen', async ({ page }) => {
+  const stamp = Date.now()
+  const adminEmail = `mark-meldingen-${stamp}@voorbeeld.nl`
+  const athleteEmail = `sanne-meldingen-${stamp}@voorbeeld.nl`
+
+  await page.request.post('/api/auth/register', {
+    data: { name: 'Mark Koster', email: adminEmail, password: 'wachtwoord123', is_coach: true, club_name: `Meldingen Test ${stamp}` },
+  })
+  await page.goto('/inloggen')
+  await page.getByLabel('E-mail').fill(adminEmail)
+  await page.getByLabel('Wachtwoord').fill('wachtwoord123')
+  await page.getByRole('button', { name: 'Inloggen' }).click()
+  await page.waitForURL('**/overzicht')
+  const adminId = (await (await page.request.get('/api/auth/me')).json()).user.id
+
+  await page.goto('/profiel')
+  await page.getByRole('button', { name: 'Clubbeheer' }).click()
+  await page.getByRole('button', { name: /Beheerder worden van/ }).click()
+  await page.getByText('Coaches goedkeuren').waitFor()
+  await page.getByText('Geen openstaande meldingen.').waitFor()
+
+  const athleteCtx = await request.newContext({ extraHTTPHeaders: { 'X-E2E-Test': '1' } })
+  await athleteCtx.post('/api/auth/register', {
+    data: { name: 'Sanne de Vries', email: athleteEmail, password: 'wachtwoord123', birth_date: '2000-01-01', is_athlete: true },
+  })
+  await athleteCtx.post('/api/auth/login', { data: { email: athleteEmail, password: 'wachtwoord123' } })
+  const chatRes = await athleteCtx.get(`/api/chats/with/${adminId}`)
+  const { chatId } = await chatRes.json()
+  await athleteCtx.post(`/api/chats/${chatId}/report`)
+
+  await page.reload()
+  await page.getByText('Meldingen (1)').waitFor()
+  await page.getByText('Sanne de Vries meldde Mark Koster').waitFor()
+  await shot(page, '8.28-clubbeheer-meldingen')
+
+  await page.getByRole('button', { name: 'Afgehandeld' }).click()
+  await expect(page.getByText('Geen openstaande meldingen.')).toBeVisible()
+})

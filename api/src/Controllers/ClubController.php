@@ -100,6 +100,21 @@ final class ClubController
             ];
         }
 
+        // "Gesprek melden" (melden/blokkeren, migratie 024): een melding waarbij een van de
+        // club z'n eigen coaches betrokken is (gemeld óf zelf meldde) — werd al écht
+        // opgeslagen, maar had tot nu toe nergens een leesbare inbox.
+        $reports = $pdo->prepare(
+            "SELECT r.id, r.created_at, reporter.name AS reporter_name, reported.name AS reported_name
+             FROM chat_reports r
+             JOIN users reporter ON reporter.id = r.reporter_id
+             JOIN users reported ON reported.id = r.reported_user_id
+             LEFT JOIN coach_profiles cp_reporter ON cp_reporter.user_id = r.reporter_id
+             LEFT JOIN coach_profiles cp_reported ON cp_reported.user_id = r.reported_user_id
+             WHERE r.resolved_at IS NULL AND (cp_reporter.club_id = :clubId1 OR cp_reported.club_id = :clubId2)
+             ORDER BY r.created_at DESC"
+        );
+        $reports->execute(['clubId1' => $club['id'], 'clubId2' => $club['id']]);
+
         Response::json([
             'name' => $club['name'],
             'trustPersonEmail' => $club['trust_person_email'],
@@ -110,7 +125,46 @@ final class ClubController
                 'standardCount' => $standardCount,
                 'clubCount' => (int) $clubExerciseCount->fetchColumn(),
             ],
+            'reports' => array_map(static fn (array $r) => [
+                'id' => (int) $r['id'],
+                'reporterName' => $r['reporter_name'],
+                'reportedName' => $r['reported_name'],
+                'createdAt' => $r['created_at'],
+            ], $reports->fetchAll()),
         ]);
+    }
+
+    // Puur informatief/archiverend — "Gesprek melden" is en blijft anoniem tegenover de
+    // gemelde partij (zie ChatController::report()); dit verbergt de melding alleen uit de
+    // eigen inbox van de beheerder, het verandert niets aan de gemelde chat zelf.
+    public static function resolveReport(string $reportId): void
+    {
+        $coachId = Auth::requireLogin();
+        if ($coachId === null) {
+            return;
+        }
+
+        $pdo = Database::connection();
+        $club = self::requireOwnClub($pdo, $coachId);
+        if ($club === null) {
+            return;
+        }
+
+        $stmt = $pdo->prepare(
+            "UPDATE chat_reports r
+             LEFT JOIN coach_profiles cp_reporter ON cp_reporter.user_id = r.reporter_id
+             LEFT JOIN coach_profiles cp_reported ON cp_reported.user_id = r.reported_user_id
+             SET r.resolved_at = NOW()
+             WHERE r.id = ? AND r.resolved_at IS NULL AND (cp_reporter.club_id = ? OR cp_reported.club_id = ?)"
+        );
+        $stmt->execute([$reportId, $club['id'], $club['id']]);
+
+        if ($stmt->rowCount() === 0) {
+            Response::error('not_found', 404);
+            return;
+        }
+
+        Response::json(['status' => 'resolved']);
     }
 
     public static function inviteLink(): void

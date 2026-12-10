@@ -15,6 +15,7 @@ const RECOGNIZED_COLUMNS = ['Datum en tijd', 'Oefening', 'Volume (bijv. 4×300m 
 export function UploadSourceDesktop({ navigate }: { navigate: ReturnType<typeof useNavigate> }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [notRecognized, setNotRecognized] = useState<string | null>(null)
   const [fileName, setFileName] = useState<string | null>(null)
   const [dragOver, setDragOver] = useState(false)
   const [showPaste, setShowPaste] = useState(false)
@@ -50,13 +51,20 @@ export function UploadSourceDesktop({ navigate }: { navigate: ReturnType<typeof 
   async function process(file: File) {
     setBusy(true)
     setError(null)
+    setNotRecognized(null)
     try {
       const isExcelLike = /\.(xlsx|xls|csv)$/i.test(file.name)
       if (isExcelLike) await handleExcel(file)
       else if (file.type === 'application/pdf') await handleFile('pdf', file)
       else await handleFile('foto', file)
     } catch (e) {
-      setError(e instanceof Error && e.message === 'ocr_not_available' ? 'OCR is niet beschikbaar. Gebruik "Tekst plakken".' : 'Verwerken is mislukt.')
+      // 8.31 "Upload – niet herkend" (geen eigen node gevonden; zelfde state als mobiel's
+      // 2.19, nu ook hier i.p.v. de generieke "Verwerken is mislukt." eronder).
+      if (e instanceof Error && e.message === 'not_recognized') {
+        setNotRecognized(file.name)
+      } else {
+        setError(e instanceof Error && e.message === 'ocr_not_available' ? 'OCR is niet beschikbaar. Gebruik "Tekst plakken".' : 'Verwerken is mislukt.')
+      }
       setBusy(false)
     }
   }
@@ -152,26 +160,52 @@ export function UploadSourceDesktop({ navigate }: { navigate: ReturnType<typeof 
         </div>
 
         <div className="flex w-[420px] shrink-0 flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-card px-[18px] py-4">
-          <p className="font-heading text-base font-bold">{busy ? 'Bezig met lezen' : 'Klaar om te beginnen'}</p>
-          {busy && fileName && (
+          {notRecognized ? (
             <>
               <div className="flex items-center gap-2.5">
-                <span aria-hidden="true">📄</span>
+                <div className="flex size-[44px] items-center justify-center rounded-[14px] bg-accent-soft">
+                  <span aria-hidden="true">⬆</span>
+                </div>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{fileName}</span>
+                  <h1 className="font-heading text-base font-bold">Dit konden we niet lezen</h1>
+                  <span className="block truncate text-xs text-muted">{notRecognized}</span>
                 </span>
               </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-chip">
-                <div className="h-2 w-1/2 animate-pulse rounded-full bg-accent" />
+              <p className="text-sm text-muted-2">De foto is te donker en het schema staat schuin.</p>
+              <div className="flex flex-col divide-y divide-divider rounded-xl border border-line">
+                <p className="p-3 text-[13px] font-semibold">Fotografeer recht van boven, met goed licht</p>
+                <p className="p-3 text-[13px] font-semibold">Excel of PDF werkt het best</p>
+                <p className="p-3 text-[13px] font-semibold">Of vul de training zelf in</p>
               </div>
+              <Button variant="outline" onClick={() => navigate('/training/nieuw')}>
+                Zelf invullen
+              </Button>
+              <p className="text-center text-xs text-muted">Sleep hiernaast een ander bestand om opnieuw te proberen.</p>
+            </>
+          ) : (
+            <>
+              <p className="font-heading text-base font-bold">{busy ? 'Bezig met lezen' : 'Klaar om te beginnen'}</p>
+              {busy && fileName && (
+                <>
+                  <div className="flex items-center gap-2.5">
+                    <span aria-hidden="true">📄</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold">{fileName}</span>
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-chip">
+                    <div className="h-2 w-1/2 animate-pulse rounded-full bg-accent" />
+                  </div>
+                </>
+              )}
+              <p className="text-xs font-bold uppercase tracking-wide text-muted">Deze kolommen herkent de app</p>
+              {RECOGNIZED_COLUMNS.map((col) => (
+                <p key={col} className="text-[13px] text-ink-2">
+                  ✓ {col}
+                </p>
+              ))}
             </>
           )}
-          <p className="text-xs font-bold uppercase tracking-wide text-muted">Deze kolommen herkent de app</p>
-          {RECOGNIZED_COLUMNS.map((col) => (
-            <p key={col} className="text-[13px] text-ink-2">
-              ✓ {col}
-            </p>
-          ))}
         </div>
       </div>
     </div>
