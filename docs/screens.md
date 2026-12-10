@@ -800,9 +800,9 @@ of een PDF zonder tekstlaag), faalt `UploadController::create()` voortaan bewust
 "Controleren"-pagina te tonen die "0 trainingen" meldt als succes. Blijft een state van
 `UploadSourcePicker.tsx` i.p.v. een eigen route — zelfde patroon als andere in-flow foutstaten.
 Geldt bewust niet voor tekst/Excel/CSV (die hebben altijd minstens de ingevoerde/gestructureerde
-rijen). Desktop (`UploadSourceDesktop.tsx`, 8.14) heeft deze state nog niet als volwaardig
-scherm — valt voorlopig terug op de al bestaande generieke "Verwerken is mislukt."-foutmelding;
-**8.31 "Upload – niet herkend" (web) staat nog open** voor een volgende stap. Getest met een
+rijen). Desktop (`UploadSourceDesktop.tsx`, 8.14/8.31) heeft deze state inmiddels ook als
+volwaardig scherm (zie footnote bij "Laatste 3 openstaande items" verderop) — toont 'm in het
+rechterzijpaneel i.p.v. de generieke "Verwerken is mislukt."-foutmelding. Getest met een
 programmatisch gegenereerde minimale lege PDF (`e2e/fixtures/leeg-schema.pdf`, geen
 tekst-laag) die écht door de browser wordt geüpload (`setInputFiles`) — de eerste e2e-test in
 deze hele retrofit die een echt bestand door de upload-flow haalt i.p.v. de API te omzeilen.
