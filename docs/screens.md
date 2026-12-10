@@ -17,7 +17,7 @@ Ochtendcheck `135:1087`, Koppelingen `135:998`) wordt **niet gebouwd**.
 | Route | Mobiel scherm(en) | Web scherm(en) | API | Status |
 |---|---|---|---|---|
 | `/welkom` | 1.1 Welkom – rol kiezen (`9:195`) | n.v.t. (web begint bij `/inloggen`) | — | klaar (mobiel) |
-| `/registreren` | 1.2 Account aanmaken (`9:235`) · 1.3 Account aanmaken – coach (`100:797`) · 1.14 e-mail in gebruik (`247:2759`, state) | 8.2 Account aanmaken (`201:1746`) | `POST /api/auth/register` | klaar (mobiel + 8.2 web)****************************** |
+| `/registreren` | 1.2 Account aanmaken (`9:235`) · 1.3 Account aanmaken – coach (`100:797`) · 1.14 e-mail in gebruik (`247:2759`, state) | 8.2 Account aanmaken (`201:1746`) | `POST /api/auth/register` · `POST /api/club/coaches/:id/{approve,decline}` | klaar (mobiel + 8.2 web)****************************** ****************************************************** |
 | `/inloggen` | 1.4 Inloggen (`9:292`) · 1.13 inloggen – fout (`247:2706`, state) | 8.1 Inloggen (`201:1695`) · 8.29 (`253:2975`, state) | `POST /api/auth/login` | klaar (mobiel + 8.1/8.29 web)`**************************************************` |
 | `/ontgrendelen` | 1.5 Snel ontgrendelen (`169:1224`) | n.v.t. | — (client-only, zie opmerking) | klaar (mobiel)* |
 | `/onboarding/leeftijd` | 1.6 Leeftijd en ouder (`183:1227`) | 9.1 (`206:2622`) | `POST /api/onboarding/age` | klaar (mobiel + 9.1 web)****************************** |
@@ -174,6 +174,8 @@ in 5.3 Afronden – klachten.
 | `/progressie` | 5.10 Progressie (`14:980`) · 5.11 Progressie – kracht (`135:900`) | 9.18 (`193:1751`) | `GET /api/prs` · `GET /api/athlete/profile` · `GET /api/athlete/trainings/history` | klaar (mobiel + 9.18 web)*********** ************************* |
 | `/prs` | 5.12 Mijn PR's (`88:943`) | 9.19 (`205:2450`) | `GET /api/prs` | klaar (mobiel + 9.19 web)************************** |
 | `/profiel` | 5.13 Profiel atleet (`14:1072`) · 3.11 Profiel coach (`159:1324`) · 5.25 Coach loskoppelen (`249:2904`, dialog) | 9.21 Profiel & instellingen (`205:2692`) · 9.26 (`254:3119`, dialog) | `GET /api/athlete/profile` · `GET/PUT /api/athlete/settings` · `GET/PUT /api/privacy-settings` · `DELETE /api/links/coach/:coachId` | klaar (mobiel + 9.21 web)********* **************************** *************************************************** ***************************************************** |
+| `/onboarding/goedkeuring-club` | 1.12 Wachten op goedkeuring club (`247:2666`) | 8.27 (`253:2830`) | `GET /api/auth/me` | klaar (mobiel + web)****************************************************** |
+| `/clubbeheer` | geen eigen node, zie 1.12 | 8.28 Clubbeheer – coaches (`253:2858`) | `GET/POST /api/club` · `POST /api/club/invite-link` · `POST /api/club/coaches/:id/{approve,decline}` | klaar (web, responsive)****************************************************** |
 | `/beveiliging` | 5.24 Inloggen & beveiliging (`248:2777`) · 3.16 Tweestapsverificatie (`251:2965`) | 8.33 (`253:3682`) · 9.27 (`254:3283`) | `PUT /api/auth/email` · `PUT /api/auth/password` · `POST /api/auth/2fa/{setup,confirm,disable,verify}` | klaar (mobiel + web)***************************************************** |
 | `/wedstrijd/afronden/:trainingId` | 5.14 (`187:1428`) | 9.20 Wedstrijd invullen & nieuw PR (`205:2558`) | `POST/GET /api/trainings/:id/competition` | klaar (mobiel + 9.20 web)************ *************************** |
 | `/pr/nieuw` | 5.15 Nieuw PR (`187:1472`) | onderdeel van 9.20 | — (navigatie-state vanuit 5.14) | klaar (mobiel) |
@@ -950,3 +952,58 @@ TOTP-implementatie in TypeScript in de e2e-test (`sectie5-tweestapsverificatie.s
 onafhankelijk gekruiscontroleerd tegen dezelfde RFC 6238-testvector), die een nieuw apparaat
 simuleert via een aparte browser-context (geen `device_token`-cookie) om de code-stap bij
 inloggen echt te testen.
+
+
+`******************************************************` 1.12 "Wachten op goedkeuring club" (`247:2666`) / 8.27 (web,
+`253:2830`) / 8.28 "Clubbeheer – coaches" (`253:2858`) zijn nu gebouwd — de grootste
+architecturale uitbreiding van Tier 6: een echte `clubs`-tabel (migratie 026) naast de
+bestaande vrije-tekst `coach_profiles.club_name` (die kolom blijft gewoon bestaan en vrij
+bewerkbaar, zie `CoachProfileController::update()`).
+
+**Bewust GEEN automatische koppeling op basis van gelijke vrije-tekst clubnaam**: tientallen
+e2e-tests (en waarschijnlijk ook echte clubs) delen toevallig dezelfde clubnaam-tekst (bv.
+"AV Sprint", letterlijk hergebruikt in meer dan 40 bestaande testbestanden) — "zelfde tekst"
+zou dus geen betrouwbare basis zijn geweest om coaches automatisch aan dezelfde club-rij te
+knopen en elkaar per ongeluk "pending" te maken. Een club ontstaat daarom pas expliciet
+(`POST /api/club`, de aanmaker wordt direct beheerder), en een coach wordt alleen "pending"
+als hij zich via een echte, 7-dagen-geldige uitnodigingslink van die club aanmeldt
+(`club_invite_slug`, nieuw veld naast het al bestaande `invite_slug` voor 4.15's
+atleet-uitnodigingen — bewust niet hergebruikt, 2 losse concepten). Resultaat: elke bestaande
+registratie-/testflow die nooit zo'n link gebruikt, houdt exact hetzelfde gedrag (altijd
+meteen goedgekeurd) — geverifieerd door de volledige bestaande testsuite (176 tests)
+ongewijzigd te laten slagen vóór er nieuwe tests bij kwamen.
+
+**Eerste ontwerp verworpen vóór het ooit gecommit werd**: een eerste versie backfillede
+`clubs` automatisch vanuit alle bestaande `club_name`-waarden en wees per club de
+langst-geregistreerde coach als beheerder aan. Dat bleek fataal: elke e2e-test die een coach
+met `club_name: 'AV Sprint'` registreert (tientallen bestanden) zou dan de tweede-en-verdere
+"AV Sprint"-coach ooit automatisch "pending" maken, waardoor die coach niet meer vindbaar zou
+zijn — een regressie in het grootste deel van de bestaande testsuite. Gevonden vóór commit
+door eerst te tellen hoeveel bestanden die letterlijke string gebruiken, niet pas na falende
+tests. Migratie + implementatie zijn daarom volledig herschreven naar het boven beschreven
+expliciete-aanmaak-plus-uitnodigingslink-ontwerp.
+
+Nieuw: `ClubController` (`create`/`show`/`inviteLink`/`approve`/`decline`),
+`AuthController::register()` accepteert een optionele `club_invite_slug` (ongeldig/verlopen
+→ `invalid_or_expired_invite`, 422, vóór er een account wordt aangemaakt). Findability-gates
+("niet vindbaar... geen toegang tot gezondheidsgegevens" uit de Figma-annotatie):
+`CoachController::search()`/`byCode()` en `LinksController::request()` sluiten
+`approval_status != 'approved'` uit — een pending coach kan dus simpelweg niet gekoppeld
+worden, waardoor er ook geen aparte "geen toegang tot atleten"-controle elders nodig is.
+"Weigeren" verwijdert het pending account meteen definitief (i.p.v. de bestaande 30-dagen-
+zachte verwijdering voor échte accounts, zie `AccountDelete.tsx`) — een gloednieuw, leeg
+account heeft niets te verliezen, en "Weigeren" is in Figma een directe knop zonder 2e
+bevestigingsstap.
+
+Bewust beperkt gebouwd: Figma's 4 "Club"-rijen (Verwerkingsverantwoordelijke/
+Vertrouwenspersoon/Oefeningenbibliotheek/Uitnodiginglinks) hebben geen van alle een
+chevron (›) in het ontwerp, dus puur-informatieve weergave hier (geen edit-UI verzonnen die
+Figma niet toont) — `trust_person_email` bestaat al wel als kolom (voor als de
+club-beheerder-inbox voor "Gesprek melden" ooit uitgebreid wordt) maar kan nog nergens
+ingesteld worden. Geen apart "lid, geen beheerder"-scherm: Figma toont die rol niet, dus een
+coach die ooit via een link lid wordt van andermans club ziet simpelweg geen "Clubbeheer"-
+resultaat bij `/clubbeheer` tenzij hij zelf beheerder is. Geen eigen mobiele node voor 8.28
+gevonden, dus één responsive `ClubManagement.tsx` (desktop: 2 kolommen, mobiel: onder elkaar)
+i.p.v. een apart scherm per viewport. Geen melding/notificatie bij goedkeuring ("volgt een
+melding" in Figma) — geen push-infrastructuur voor dit soort gebeurtenissen; de gating valt
+vanzelf weg zodra `GET /api/auth/me`/coach-zoeken opnieuw wordt opgevraagd.

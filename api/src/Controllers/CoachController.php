@@ -30,7 +30,7 @@ final class CoachController
                 FROM users u
                 JOIN coach_profiles cp ON cp.user_id = u.id
                 LEFT JOIN coach_athlete_links l ON l.coach_id = u.id AND l.athlete_id = ?
-                WHERE u.is_coach = 1";
+                WHERE u.is_coach = 1 AND cp.approval_status = 'approved'";
         $params = [$athleteId];
 
         if ($query !== '') {
@@ -70,7 +70,7 @@ final class CoachController
              FROM users u
              JOIN coach_profiles cp ON cp.user_id = u.id
              LEFT JOIN coach_athlete_links l ON l.coach_id = u.id AND l.athlete_id = :athleteId
-             WHERE cp.code = :code"
+             WHERE cp.code = :code AND cp.approval_status = 'approved'"
         );
         $stmt->execute(['athleteId' => $athleteId, 'code' => $code]);
         $coach = $stmt->fetch();

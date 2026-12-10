@@ -9,6 +9,7 @@ use CoachAtleet\Controllers\AthleteTodayController;
 use CoachAtleet\Controllers\AthleteTrainingController;
 use CoachAtleet\Controllers\AuthController;
 use CoachAtleet\Controllers\ChatController;
+use CoachAtleet\Controllers\ClubController;
 use CoachAtleet\Controllers\CoachController;
 use CoachAtleet\Controllers\CoachOverviewController;
 use CoachAtleet\Controllers\CoachProfileController;
@@ -73,6 +74,13 @@ $router->delete('/api/links/:id', [LinksController::class, 'cancel']);
 $router->delete('/api/links/coach/:coachId', [LinksController::class, 'unlink']);
 
 $router->get('/api/athlete-invites/me', [AthleteInviteController::class, 'getOrCreate']);
+
+// 1.12/8.27/8.28 "Clubbeheer" (zie docs/screens.md).
+$router->post('/api/club', [ClubController::class, 'create']);
+$router->get('/api/club', [ClubController::class, 'show']);
+$router->post('/api/club/invite-link', [ClubController::class, 'inviteLink']);
+$router->post('/api/club/coaches/:id/approve', [ClubController::class, 'approve']);
+$router->post('/api/club/coaches/:id/decline', [ClubController::class, 'decline']);
 
 // Sectie 2 — coach: plannen & uploaden (zie docs/screens.md).
 $router->get('/api/coach/overview', [CoachOverviewController::class, 'show']);

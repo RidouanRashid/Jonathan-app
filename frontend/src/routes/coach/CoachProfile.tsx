@@ -146,6 +146,12 @@ export function CoachProfile() {
           <span className="block font-semibold">Inloggen &amp; beveiliging</span>
           <span className="block text-xs text-muted">Wachtwoord, tweestapsverificatie</span>
         </button>
+        {user?.clubName && (
+          <button type="button" onClick={() => navigate('/clubbeheer')} className="p-3 text-left">
+            <span className="block font-semibold">Clubbeheer</span>
+            <span className="block text-xs text-muted">Coaches goedkeuren, uitnodigingslink</span>
+          </button>
+        )}
         <button type="button" onClick={() => navigate('/help')} className="p-3 text-left font-semibold">
           Help &amp; contact
         </button>

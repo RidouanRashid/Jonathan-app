@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { useLocation, type useNavigate } from 'react-router-dom'
+import { useLocation, useSearchParams, type useNavigate } from 'react-router-dom'
 import { InputField } from '../../components/InputField'
 import { Checkbox } from '../../components/Checkbox'
 import { Button } from '../../components/Button'
 import { apiFetch, ApiError } from '../../lib/api'
 import { errorMessage } from '../../lib/errors'
-import { useAuth } from '../../lib/AuthContext'
+import { useAuth, type User } from '../../lib/AuthContext'
 import { AuthSplitLayout } from './AuthSplitLayout'
 
 // 8.2 "Account aanmaken" (node 201:1746). Mobiel kiest de rol op een los scherm vooraf
@@ -18,6 +18,8 @@ import { AuthSplitLayout } from './AuthSplitLayout'
 export function RegisterDesktop({ navigate }: { navigate: ReturnType<typeof useNavigate> }) {
   const { refresh } = useAuth()
   const location = useLocation()
+  const [searchParams] = useSearchParams()
+  const clubInviteSlug = searchParams.get('club')
   const initialRole = (location.state as { role?: 'athlete' | 'coach' } | null)?.role
   const [isCoach, setIsCoach] = useState(initialRole !== 'athlete')
   const [name, setName] = useState('')
@@ -38,13 +40,26 @@ export function RegisterDesktop({ navigate }: { navigate: ReturnType<typeof useN
     }
     setSubmitting(true)
     try {
-      await apiFetch('/auth/register', {
+      const user = await apiFetch<User>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ name, email, password, club_name: clubName || undefined, is_athlete: !isCoach, is_coach: isCoach }),
+        body: JSON.stringify({
+          name,
+          email,
+          password,
+          club_name: clubName || undefined,
+          club_invite_slug: clubInviteSlug || undefined,
+          is_athlete: !isCoach,
+          is_coach: isCoach,
+        }),
       })
       await refresh()
-      // 3.16: 2FA is verplicht voor coaches — direct na registratie nog nooit ingesteld.
-      navigate(isCoach ? '/beveiliging' : '/onboarding/leeftijd')
+      // 1.12 "Wachten op goedkeuring club": alleen bij registratie via een geldige
+      // club-uitnodigingslink. 3.16: 2FA is daarna sowieso verplicht voor coaches.
+      if (user.coachApprovalPending) {
+        navigate('/onboarding/goedkeuring-club')
+      } else {
+        navigate(isCoach ? '/beveiliging' : '/onboarding/leeftijd')
+      }
     } catch (e) {
       // Figma 1.14 "Account aanmaken – e-mail in gebruik" (geen apart web-node, zelfde
       // formulier): 2 uitwegen i.p.v. alleen een foutmelding.

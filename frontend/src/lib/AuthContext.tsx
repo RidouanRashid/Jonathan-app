@@ -19,6 +19,8 @@ export interface User {
   twoFactorEnabled: boolean
   twoFactorSetupRequired: boolean
   passwordChangedAt: string | null
+  isClubAdmin: boolean
+  coachApprovalPending: boolean
 }
 
 interface AuthContextValue {

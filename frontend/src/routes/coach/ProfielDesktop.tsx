@@ -163,6 +163,19 @@ export function ProfielDesktop({ navigate }: { navigate: ReturnType<typeof useNa
             </span>
             <span aria-hidden="true">›</span>
           </button>
+          {profile.clubName && (
+            <button
+              type="button"
+              onClick={() => navigate('/clubbeheer')}
+              className="flex items-center gap-2.5 border-t border-divider py-[11px] text-left"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold">Clubbeheer</span>
+                <span className="block text-xs text-muted">Coaches goedkeuren, uitnodigingslink</span>
+              </span>
+              <span aria-hidden="true">›</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => navigate('/help')}

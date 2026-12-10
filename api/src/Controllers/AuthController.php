@@ -33,6 +33,7 @@ final class AuthController
         $clubName = self::nullableString($input['club_name'] ?? null);
         $parentEmail = self::nullableString($input['parent_email'] ?? null);
         $inviteSlug = self::nullableString($input['invite_slug'] ?? null);
+        $clubInviteSlug = self::nullableString($input['club_invite_slug'] ?? null);
 
         if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             Response::error('invalid_email', 422);
@@ -66,6 +67,20 @@ final class AuthController
             return;
         }
 
+        // 1.12/8.27/8.28 "Clubbeheer": alleen via een geldige uitnodigingslink van een
+        // bestaande club wordt een coach 'pending' (zie migratie 026 — bewust nooit op basis
+        // van een toevallig gelijke vrije-tekst clubnaam).
+        $club = null;
+        if ($isCoach && $clubInviteSlug !== null) {
+            $clubStmt = $pdo->prepare('SELECT id, name FROM clubs WHERE invite_slug = ? AND invite_expires_at > NOW()');
+            $clubStmt->execute([$clubInviteSlug]);
+            $club = $clubStmt->fetch();
+            if ($club === false) {
+                Response::error('invalid_or_expired_invite', 422);
+                return;
+            }
+        }
+
         $pdo->beginTransaction();
         try {
             $stmt = $pdo->prepare(
@@ -89,7 +104,12 @@ final class AuthController
             }
             if ($isCoach) {
                 $pdo->prepare('INSERT INTO coach_profiles (user_id, club_name, code) VALUES (?, ?, ?)')
-                    ->execute([$userId, $clubName, self::generateCoachCode($pdo, $name)]);
+                    ->execute([$userId, $club !== false && $club !== null ? $club['name'] : $clubName, self::generateCoachCode($pdo, $name)]);
+
+                if ($club !== false && $club !== null) {
+                    $pdo->prepare("UPDATE coach_profiles SET club_id = ?, approval_status = 'pending' WHERE user_id = ?")
+                        ->execute([$club['id'], $userId]);
+                }
             }
 
             // 4.15: als een COACH zich aanmeldt via de persoonlijke uitnodigingslink van een atleet,
@@ -342,10 +362,15 @@ final class AuthController
         // sectie 8/9) — bewust de EERSTE/enige club resp. groep, geen lijst nodig voor een
         // voetnoot-label.
         $clubName = null;
+        $isClubAdmin = false;
+        $coachApprovalPending = false;
         if ($user['is_coach']) {
-            $club = $pdo->prepare('SELECT club_name FROM coach_profiles WHERE user_id = ?');
+            $club = $pdo->prepare('SELECT club_name, is_club_admin, approval_status FROM coach_profiles WHERE user_id = ?');
             $club->execute([$userId]);
-            $clubName = $club->fetchColumn() ?: null;
+            $coachProfile = $club->fetch();
+            $clubName = $coachProfile['club_name'] ?: null;
+            $isClubAdmin = (bool) ($coachProfile['is_club_admin'] ?? false);
+            $coachApprovalPending = ($coachProfile['approval_status'] ?? 'approved') === 'pending';
         }
         $groupName = null;
         if ($user['is_athlete']) {
@@ -373,6 +398,8 @@ final class AuthController
             // 3.16: coaches móeten 2FA instellen; dit zet alleen een eenmalige redirect na
             // login/registratie in gang (geen harde route-blokkade elders in de app).
             'twoFactorSetupRequired' => (bool) $user['is_coach'] && !$user['two_factor_enabled'],
+            'isClubAdmin' => $isClubAdmin,
+            'coachApprovalPending' => $coachApprovalPending,
         ];
     }
 

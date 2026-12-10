@@ -18,6 +18,8 @@ const MESSAGES: Record<string, string> = {
   invalid_code: 'Deze code klopt niet of is verlopen.',
   required_for_coaches: 'Tweestapsverificatie is verplicht voor coaches.',
   already_enabled: 'Tweestapsverificatie staat al aan.',
+  invalid_or_expired_invite: 'Deze uitnodigingslink is verlopen of ongeldig.',
+  already_has_club: 'Je bent al aan een club gekoppeld.',
 }
 
 export function errorMessage(code: string): string {

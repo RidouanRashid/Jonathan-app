@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { TopBar } from '../../components/TopBar'
 import { InputField } from '../../components/InputField'
 import { Checkbox } from '../../components/Checkbox'
 import { Button } from '../../components/Button'
 import { apiFetch, ApiError } from '../../lib/api'
 import { errorMessage } from '../../lib/errors'
-import { useAuth } from '../../lib/AuthContext'
+import { useAuth, type User } from '../../lib/AuthContext'
 import { useIsDesktop } from '../../lib/useIsDesktop'
 import { RegisterDesktop } from './RegisterDesktop'
 
@@ -15,6 +15,8 @@ import { RegisterDesktop } from './RegisterDesktop'
 export function Register() {
   const navigate = useNavigate()
   const location = useLocation()
+  const [searchParams] = useSearchParams()
+  const clubInviteSlug = searchParams.get('club')
   const isDesktop = useIsDesktop()
   const { refresh } = useAuth()
   const role = (location.state as { role?: 'athlete' | 'coach' } | null)?.role ?? 'athlete'
@@ -42,20 +44,26 @@ export function Register() {
 
     setSubmitting(true)
     try {
-      await apiFetch('/auth/register', {
+      const user = await apiFetch<User>('/auth/register', {
         method: 'POST',
         body: JSON.stringify({
           name,
           email,
           password,
           club_name: clubName || undefined,
+          club_invite_slug: clubInviteSlug || undefined,
           is_athlete: !isCoach,
           is_coach: isCoach,
         }),
       })
       await refresh()
-      // 3.16: 2FA is verplicht voor coaches — direct na registratie nog nooit ingesteld.
-      navigate(isCoach ? '/beveiliging' : '/onboarding/leeftijd')
+      // 1.12 "Wachten op goedkeuring club": alleen bij registratie via een geldige
+      // club-uitnodigingslink. 3.16: 2FA is daarna sowieso verplicht voor coaches.
+      if (user.coachApprovalPending) {
+        navigate('/onboarding/goedkeuring-club')
+      } else {
+        navigate(isCoach ? '/beveiliging' : '/onboarding/leeftijd')
+      }
     } catch (e) {
       // Figma 1.14 "Account aanmaken – e-mail in gebruik" (node 247:2759): 2 uitwegen i.p.v.
       // alleen een foutmelding — inloggen of het wachtwoord vergeten.

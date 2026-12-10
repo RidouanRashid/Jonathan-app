@@ -22,7 +22,12 @@ final class LinksController
 
         $pdo = Database::connection();
 
-        $coachExists = $pdo->prepare('SELECT id FROM users WHERE id = ? AND is_coach = 1');
+        // 8.27 "Wachten op goedkeuring club": een nog-niet-goedgekeurde coach is niet vindbaar
+        // en kan dus ook niet rechtstreeks gekoppeld worden.
+        $coachExists = $pdo->prepare(
+            "SELECT u.id FROM users u JOIN coach_profiles cp ON cp.user_id = u.id
+             WHERE u.id = ? AND u.is_coach = 1 AND cp.approval_status = 'approved'"
+        );
         $coachExists->execute([$coachId]);
         if ($coachExists->fetch() === false) {
             Response::error('coach_not_found', 404);

@@ -9,6 +9,7 @@ import { QuickUnlock } from './routes/onboarding/QuickUnlock'
 import { Age } from './routes/onboarding/Age'
 import { HealthConsent } from './routes/onboarding/HealthConsent'
 import { ParentConsentPending } from './routes/onboarding/ParentConsentPending'
+import { WachtenOpGoedkeuringClub } from './routes/onboarding/WachtenOpGoedkeuringClub'
 import { ParentConsentConfirm } from './routes/onboarding/ParentConsentConfirm'
 import { NotificationsPrompt } from './routes/onboarding/NotificationsPrompt'
 import { ForgotPassword } from './routes/onboarding/ForgotPassword'
@@ -57,6 +58,7 @@ import { OpgeslagenOffline } from './routes/athlete/OpgeslagenOffline'
 import { AddToMessage } from './routes/AddToMessage'
 import { TrainingPicker } from './routes/TrainingPicker'
 import { ProfileRouter } from './routes/ProfileRouter'
+import { ClubManagement } from './routes/coach/ClubManagement'
 import { PrivacyRouter } from './routes/PrivacyRouter'
 import { AccountDelete } from './routes/AccountDelete'
 import { LoginBeveiliging } from './routes/LoginBeveiliging'
@@ -90,6 +92,7 @@ export default function App() {
         <Route path="/onboarding/leeftijd" element={<Age />} />
         <Route path="/onboarding/toestemming-klachten" element={<HealthConsent />} />
         <Route path="/onboarding/toestemming-onder-16" element={<ParentConsentPending />} />
+        <Route path="/onboarding/goedkeuring-club" element={<WachtenOpGoedkeuringClub />} />
         <Route path="/onboarding/meldingen" element={<NotificationsPrompt />} />
         <Route path="/wachtwoord-vergeten" element={<ForgotPassword />} />
         <Route path="/wachtwoord-vergeten/verzonden" element={<CheckEmail />} />
@@ -154,6 +157,7 @@ export default function App() {
         <Route path="/privacy/mijn-gegevens" element={<AnyUser><MyData /></AnyUser>} />
         <Route path="/account/verwijderen" element={<AnyUser><AccountDelete /></AnyUser>} />
         <Route path="/beveiliging" element={<AnyUser><LoginBeveiliging /></AnyUser>} />
+        <Route path="/clubbeheer" element={<Coach><ClubManagement /></Coach>} />
         <Route path="/help" element={<AnyUser><HelpContact /></AnyUser>} />
 
         <Route path="*" element={<Welcome />} />
